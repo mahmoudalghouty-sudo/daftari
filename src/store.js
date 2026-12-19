@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import { cacheGet, cacheSet, onSynced, isNetErr, markOffline, isOnline } from './offline';
 
 const Ctx = createContext(null);
 export const useShop = () => useContext(Ctx);
@@ -26,24 +27,57 @@ export function ShopProvider({ shop: initialShop, member, children }) {
   const isOwner = member && member.role === 'owner';
   const can = useCallback((p) => !!member && (member.role === 'owner' || !!member['can_' + p]), [member]);
 
+  // أول إشي من الجهاز (عشان يفتح بدون نت)، بعدين من السيرفر
+  useEffect(() => {
+    if (!shop) return;
+    (async () => {
+      const c = await cacheGet('data:' + shop.id);
+      if (c) {
+        setProducts((x) => (x.length ? x : c.products || []));
+        setCategories((x) => (x.length ? x : c.categories || []));
+        setAccounts((x) => (x.length ? x : c.accounts || []));
+        setLoading(false);
+      }
+    })();
+  }, [shop && shop.id]);
+
   const refresh = useCallback(async () => {
     if (!shop) return;
-    const [p, c, a, sh] = await Promise.all([
-      supabase.from('products').select('*').eq('shop_id', shop.id).eq('active', true).order('name'),
-      supabase.from('categories').select('*').eq('shop_id', shop.id).order('name'),
-      supabase.from('payment_accounts').select('*').eq('shop_id', shop.id).order('created_at'),
-      supabase.from('shops').select('*').eq('id', shop.id).single(),
-    ]);
-    if (!sh.error && sh.data) setShop(sh.data);
+    let p, c, a, sh;
+    if (!isOnline()) { setLoading(false); return; }
+    try {
+      [p, c, a, sh] = await Promise.all([
+        supabase.from('products').select('*').eq('shop_id', shop.id).eq('active', true).order('name'),
+        supabase.from('categories').select('*').eq('shop_id', shop.id).order('name'),
+        supabase.from('payment_accounts').select('*').eq('shop_id', shop.id).order('created_at'),
+        supabase.from('shops').select('*').eq('id', shop.id).single(),
+      ]);
+    } catch (e) { markOffline(); setLoading(false); return; }
+    if ([p, c, a].some((r) => r.error && isNetErr(r.error))) { markOffline(); setLoading(false); return; }
+    if (!sh.error && sh.data) { setShop(sh.data); cacheSet('shop', sh.data); }
     if (!p.error) setProducts(p.data || []);
     if (!c.error) setCategories(c.data || []);
     if (!a.error) setAccounts(a.data || []);
+    if (!p.error && !c.error && !a.error) cacheSet('data:' + shop.id, { products: p.data || [], categories: c.data || [], accounts: a.data || [] });
     setLoading(false);
   }, [shop && shop.id]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => onSynced(() => refresh()), [refresh]);
 
-  const value = { shop, member, isOwner, can, products, categories, accounts, loading, refresh, cur: (shop && shop.currency) || 'ILS' };
+  // بيعة انحفظت بدون نت: بننقص الكمية عندنا لحد ما السيرفر يرد
+  const takeStock = useCallback((items) => {
+    setProducts((list) => {
+      const next = list.map((p) => {
+        const it = items.find((i) => i.product_id === p.id);
+        return it ? { ...p, qty: Number(p.qty) - Number(it.qty) } : p;
+      });
+      cacheGet('data:' + shop.id).then((c) => cacheSet('data:' + shop.id, { ...(c || {}), products: next }));
+      return next;
+    });
+  }, [shop && shop.id]);
+
+  const value = { shop, member, isOwner, can, products, categories, accounts, loading, refresh, takeStock, cur: (shop && shop.currency) || 'ILS' };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

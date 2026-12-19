@@ -4,6 +4,22 @@ import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '.
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num } from '../store';
 import { SearchBox, Chips, Card } from './Inventory';
+import { cacheGet, cacheSet, saveRow, isNetErr, markOffline, onSynced, isOnline } from '../offline';
+
+// تعديل رصيد زبون على الجهاز (لما نشتغل بدون نت)
+export async function bumpCustomer(shopId, cust, delta, isPay) {
+  const key = 'customers:' + shopId;
+  const list = (await cacheGet(key, [])) || [];
+  const now = new Date().toISOString();
+  let found = false;
+  const next = list.map((c) => {
+    if (c.customer_id !== cust.customer_id) return c;
+    found = true;
+    return { ...c, balance: Number(c.balance) + delta, last_pay: isPay ? now : c.last_pay, first_take: c.first_take || (isPay ? null : now), last_move: now };
+  });
+  if (!found) next.push({ shop_id: shopId, customer_id: cust.customer_id, name: cust.name, phone: cust.phone || null, balance: delta, last_pay: isPay ? now : null, first_take: isPay ? null : now, last_move: now });
+  await cacheSet(key, next);
+}
 
 const DAY = 86400000;
 export function daysSince(c) {
@@ -29,10 +45,18 @@ export function useCustomers() {
   const { shop } = useShop();
   const [list, setList] = useState(null);
   const load = useCallback(async () => {
-    const { data } = await supabase.from('customer_balances').select('*').eq('shop_id', shop.id).order('balance', { ascending: false });
-    setList(data || []);
+    const key = 'customers:' + shop.id;
+    const cached = await cacheGet(key);
+    if (cached) setList((x) => x || cached);
+    if (!isOnline()) return setList(cached || []);
+    try {
+      const { data, error } = await supabase.from('customer_balances').select('*').eq('shop_id', shop.id).order('balance', { ascending: false });
+      if (error) { if (isNetErr(error)) markOffline(); setList(await cacheGet(key, [])); return; }
+      setList(data || []); cacheSet(key, data || []);
+    } catch (e) { markOffline(); setList(await cacheGet(key, [])); }
   }, [shop.id]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => onSynced(() => load()), [load]);
   return [list, load];
 }
 
@@ -46,7 +70,7 @@ export function Debts({ openCustomer, newDebt }) {
   useEffect(() => {
     const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
     supabase.from('debt_moves').select('amount').eq('shop_id', shop.id).eq('kind', 'pay').gte('created_at', start.toISOString())
-      .then(({ data }) => setCollected((data || []).reduce((a, r) => a + Number(r.amount), 0)));
+      .then(({ data }) => { if (data) setCollected(data.reduce((a, r) => a + Number(r.amount), 0)); }, () => {});
   }, [shop.id]);
 
   const owing = (list || []).filter((c) => Number(c.balance) > 0);
@@ -126,10 +150,12 @@ export function CustomerPicker({ value, onChange }) {
 
   async function add() {
     if (!name.trim()) return setErr('اكتب اسم الزبون');
-    const { data, error } = await supabase.from('customers').insert({ shop_id: shop.id, name: name.trim(), phone: phone.trim() || null }).select().single();
-    if (error) return setErr(niceError(error));
+    const r = await saveRow('customers', { shop_id: shop.id, name: name.trim(), phone: phone.trim() || null });
+    if (r.error) return setErr(niceError(r.error));
+    const c = { customer_id: r.row.id, name: r.row.name, phone: r.row.phone, balance: 0 };
+    if (r.offline) await bumpCustomer(shop.id, c, 0, false);
     await reload();
-    onChange({ customer_id: data.id, name: data.name, phone: data.phone, balance: 0 });
+    onChange(c);
     setAdding(false); setName(''); setPhone('');
   }
 
@@ -177,9 +203,10 @@ export function NewDebt({ close }) {
     if (!cust) return setErr('اختار الزبون');
     if (num(amount) <= 0) return setErr('اكتب المبلغ');
     setBusy(true);
-    const { error } = await supabase.from('debt_moves').insert({ shop_id: shop.id, customer_id: cust.customer_id, kind: 'take', amount: num(amount), note: note.trim() || null });
+    const r = await saveRow('debt_moves', { shop_id: shop.id, customer_id: cust.customer_id, kind: 'take', amount: num(amount), note: note.trim() || null, created_at: new Date().toISOString() });
     setBusy(false);
-    if (error) return setErr(niceError(error));
+    if (r.error) return setErr(niceError(r.error));
+    if (r.offline) await bumpCustomer(shop.id, cust, num(amount), false);
     close(cust.customer_id);
   }
   return (
@@ -210,13 +237,23 @@ export function CustomerPage({ id, close }) {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [a, b] = await Promise.all([
-      supabase.from('customer_balances').select('*').eq('customer_id', id).single(),
-      supabase.from('debt_moves').select('*, sales(invoice_no)').eq('customer_id', id).order('created_at', { ascending: false }).limit(50),
-    ]);
-    if (a.data) setC(a.data);
-    setMoves(b.data || []);
-  }, [id]);
+    const fromCache = async () => {
+      const list = (await cacheGet('customers:' + shop.id, [])) || [];
+      const cc = list.find((x) => x.customer_id === id);
+      if (cc) setC(cc);
+      setMoves(await cacheGet('moves:' + id, []));
+    };
+    if (!isOnline()) return fromCache();
+    try {
+      const [a, b] = await Promise.all([
+        supabase.from('customer_balances').select('*').eq('customer_id', id).maybeSingle(),
+        supabase.from('debt_moves').select('*, sales(invoice_no)').eq('customer_id', id).order('created_at', { ascending: false }).limit(50),
+      ]);
+      if ((a.error && isNetErr(a.error)) || (b.error && isNetErr(b.error))) { markOffline(); return fromCache(); }
+      if (a.data) setC(a.data); else return fromCache();
+      setMoves(b.data || []); cacheSet('moves:' + id, b.data || []);
+    } catch (e) { markOffline(); fromCache(); }
+  }, [id, shop.id]);
   useEffect(() => { load(); }, [load]);
 
   async function pay() {
@@ -224,10 +261,17 @@ export function CustomerPage({ id, close }) {
     const v = num(amount);
     if (v <= 0) return setErr('اكتب المبلغ اللي دفعه');
     setBusy(true);
-    const { error } = await supabase.from('debt_moves').insert({ shop_id: shop.id, customer_id: id, kind: 'pay', amount: v, method });
+    const r = await saveRow('debt_moves', { shop_id: shop.id, customer_id: id, kind: 'pay', amount: v, method, created_at: new Date().toISOString() });
     setBusy(false);
-    if (error) return setErr(niceError(error));
+    if (r.error) return setErr(niceError(r.error));
     setPaying(false); setAmount('');
+    if (r.offline) {
+      await bumpCustomer(shop.id, c, -v, true);
+      const mv = [{ ...r.row, sales: null, offline: true }, ...moves];
+      setMoves(mv); cacheSet('moves:' + id, mv);
+      setC({ ...c, balance: Number(c.balance) - v, last_pay: r.row.created_at });
+      return;
+    }
     load();
   }
 

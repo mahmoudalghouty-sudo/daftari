@@ -4,7 +4,8 @@ import { C, F, T, Screen, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num } from '../store';
 import { SearchBox, Chips, Card, Toggle } from './Inventory';
-import { CustomerPicker } from './Debts';
+import { CustomerPicker, bumpCustomer } from './Debts';
+import { sendSale, isOnline } from '../offline';
 
 export function Cashier({ goInventory }) {
   const { shop, products, categories, accounts, can, cur, refresh } = useShop();
@@ -40,7 +41,7 @@ export function Cashier({ goInventory }) {
   if (done) return <Done sale={done} onNew={reset} />;
   if (paying) {
     return <Payment total={total} lines={lines} disc={disc} close={() => setPaying(false)}
-      onPaid={async (sale) => { await refresh(); setDone(sale); }} />;
+      onPaid={async (sale) => { if (!sale.offline) refresh(); setDone(sale); }} />;
   }
 
   return (
@@ -140,7 +141,7 @@ const Row = ({ label, value }) => (
 );
 
 function Payment({ total, lines, disc, close, onPaid }) {
-  const { shop, accounts, cur, can } = useShop();
+  const { shop, accounts, cur, can, takeStock } = useShop();
   const [method, setMethod] = useState('transfer');
   const [cust, setCust] = useState(null);
   const [account, setAccount] = useState(accounts[0] ? accounts[0].id : null);
@@ -155,20 +156,29 @@ function Payment({ total, lines, disc, close, onPaid }) {
     if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
     if (method === 'debt' && !cust) return setErr('اختار الزبون اللي رح ينسجل عليه الدين');
     setBusy(true);
-    const { data, error } = await supabase.rpc('make_sale', {
+    const items = lines.filter((l) => l.n > 0).map((l) => ({ product_id: l.p.id, qty: l.n }));
+    const res = await sendSale({
       p_shop: shop.id,
-      p_items: lines.filter((l) => l.n > 0).map((l) => ({ product_id: l.p.id, qty: l.n })),
+      p_items: items,
       p_method: method,
       p_discount: disc,
       p_account: method === 'transfer' ? account : null,
       p_transfer_status: arrived ? 'confirmed' : 'pending',
+      p_receipt_url: null,
       p_cash_given: method === 'cash' && given ? num(given) : null,
       p_customer: method === 'debt' ? cust.customer_id : null,
-    });
+    }, { total, label: `بيعة ${money(total, cur)}` });
     setBusy(false);
-    if (error) return setErr(niceError(error));
-    const { data: sale } = await supabase.from('sales').select('*').eq('id', data).single();
-    onPaid({ ...(sale || {}), change: method === 'cash' && given ? change : null, customerName: method === 'debt' ? cust.name : null });
+    if (res.error) return setErr(niceError(res.error));
+    const extra = { change: method === 'cash' && given ? change : null, customerName: method === 'debt' ? cust.name : null };
+    if (res.offline) {
+      takeStock(items);
+      if (method === 'debt') await bumpCustomer(shop.id, cust, total, false);
+      return onPaid({ offline: true, total, method, transfer_status: arrived ? 'confirmed' : 'pending', ...extra });
+    }
+    let sale = null;
+    try { ({ data: sale } = await supabase.from('sales').select('*').eq('id', res.id).single()); } catch (e) {}
+    onPaid({ ...(sale || { total, method }), ...extra });
   }
 
   const tab = (id, label) => {
@@ -190,7 +200,7 @@ function Payment({ total, lines, disc, close, onPaid }) {
         </Pressable>
       </View>
       <View style={{ backgroundColor: C.page, borderRadius: 18, padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <T style={{ fontSize: 14, color: C.muted }}>المطلوب · فاتورة {shop.next_invoice}</T>
+        <T style={{ fontSize: 14, color: C.muted }}>{isOnline() ? `المطلوب · فاتورة ${shop.next_invoice}` : 'المطلوب · بدون نت'}</T>
         <T weight="bold" style={{ fontSize: 28 }}>{money(total, cur)}</T>
       </View>
       <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.page, borderRadius: 16, padding: 4 }}>
@@ -267,7 +277,8 @@ function Done({ sale, onNew }) {
           </View>
         </View>
         <T weight="bold" style={{ fontSize: 24, textAlign: 'center' }}>انباعت!</T>
-        <T style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>فاتورة رقم {sale.invoice_no} · {money(sale.total, cur)}</T>
+        <T style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>{sale.offline ? money(sale.total, cur) : `فاتورة رقم ${sale.invoice_no || ''} · ${money(sale.total, cur)}`}</T>
+        {sale.offline ? <T style={{ fontSize: 13, color: '#B45309', backgroundColor: '#FFF7ED', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' }}>انحفظت على الجهاز (ما في نت). رح تنبعت لحالها لما يرجع النت وتاخد رقم فاتورة.</T> : null}
         {sale.change != null ? <T weight="semibold" style={{ fontSize: 18, color: C.green, textAlign: 'center' }}>الباقي للزبون: {money(sale.change, cur)}</T> : null}
         {sale.customerName ? <T style={{ fontSize: 14, color: C.red, textAlign: 'center' }}>انسجل دين على {sale.customerName}</T> : null}
         {sale.method === 'transfer' && sale.transfer_status === 'pending' ? <T style={{ fontSize: 13, color: '#B45309', textAlign: 'center' }}>التحويل بانتظار التأكيد</T> : null}

@@ -3,6 +3,7 @@ import { View, ActivityIndicator, I18nManager, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold } from '@expo-google-fonts/readex-pro';
 import { supabase } from './src/supabase';
+import { cacheGet, cacheSet, markOffline } from './src/offline';
 import { C } from './src/ui';
 import { Welcome, Login, Signup, ShopInfo, ShopType, Currency, Ready } from './src/screens/Auth';
 import { Main } from './src/screens/Main';
@@ -31,6 +32,19 @@ if (Platform.OS === 'web' && typeof window !== 'undefined' && process.env.EXPO_P
     .catch(() => {});
 }
 
+// بنسجّل "العامل" اللي بيحفظ نسخة من الموقع عشان يفتح بدون نت
+if (Platform.OS === 'web' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && process.env.EXPO_PUBLIC_BUILD) {
+  const base = window.location.pathname.replace(/[^/]*$/, '');
+  const reg = () => navigator.serviceWorker.register(base + 'sw.js', { scope: base }).then(() => navigator.serviceWorker.ready).then((r) => {
+    const send = () => {
+      const files = performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(window.location.origin));
+      if (r.active) r.active.postMessage({ cache: files });
+    };
+    send(); setTimeout(send, 5000);
+  }).catch(() => {});
+  if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg);
+}
+
 const EMPTY = { phone: '', code: '', password: '', shopName: '', ownerName: '', shopType: 'market', currency: 'ILS' };
 
 export default function App() {
@@ -42,12 +56,20 @@ export default function App() {
   const [member, setMember] = useState(null);
 
   const loadShop = useCallback(async () => {
-    const { data: u } = await supabase.auth.getUser();
-    if (!u || !u.user) return null;
-    const { data: m } = await supabase.from('shop_members').select('*, shops(*)').eq('user_id', u.user.id).eq('active', true).limit(1).maybeSingle();
-    setMember(m || null);
-    setShop(m ? m.shops : null);
-    return m;
+    const { data: sd } = await supabase.auth.getSession();
+    const user = sd && sd.session && sd.session.user;
+    if (!user) return null;
+    // من الجهاز أول (عشان يفتح بدون نت)
+    const saved = await cacheGet('me:' + user.id);
+    if (saved) { setMember(saved); setShop(saved.shops); setScreen((cur) => (cur === 'ready' ? cur : 'home')); }
+    try {
+      const { data: m, error } = await supabase.from('shop_members').select('*, shops(*)').eq('user_id', user.id).eq('active', true).limit(1).maybeSingle();
+      if (error) { markOffline(); return saved; }
+      setMember(m || null);
+      setShop(m ? m.shops : null);
+      if (m) cacheSet('me:' + user.id, m);
+      return m;
+    } catch (e) { markOffline(); return saved; }
   }, []);
 
   useEffect(() => {

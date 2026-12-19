@@ -3,6 +3,7 @@ import { View, Pressable, Linking } from 'react-native';
 import { C, T, Screen, Svg, Path } from '../ui';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { useShop, money, stockState } from '../store';
+import { cacheGet, cacheSet, useSync, isNetErr, markOffline, isOnline } from '../offline';
 
 const I = ({ d, size = 22, color = C.blue }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -13,14 +14,25 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
   const [sum, setSum] = useState(null);
   const [recent, setRecent] = useState([]);
 
+  const { queue } = useSync();
   const load = useCallback(async () => {
-    const [s, r] = await Promise.all([
-      supabase.rpc('today_summary', { p_shop: shop.id }),
-      supabase.from('sales').select('id, invoice_no, total, method, transfer_status, created_at').eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(3),
-    ]);
-    if (!s.error) setSum(s.data);
-    if (!r.error) setRecent(r.data || []);
+    const key = 'home:' + shop.id;
+    const c = await cacheGet(key);
+    if (c && c.day === new Date().toDateString()) { setSum((x) => x || c.sum); setRecent((x) => (x.length ? x : c.recent || [])); }
+    if (!isOnline()) return;
+    try {
+      const [s, r] = await Promise.all([
+        supabase.rpc('today_summary', { p_shop: shop.id }),
+        supabase.from('sales').select('id, invoice_no, total, method, transfer_status, created_at').eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(3),
+      ]);
+      if ((s.error && isNetErr(s.error)) || (r.error && isNetErr(r.error))) return markOffline();
+      if (!s.error) setSum(s.data);
+      if (!r.error) setRecent(r.data || []);
+      if (!s.error && !r.error) cacheSet(key, { sum: s.data, recent: r.data || [], day: new Date().toDateString() });
+    } catch (e) { markOffline(); }
   }, [shop.id]);
+  const pendingSales = queue.filter((j) => j.type === 'sale' && j.args.p_shop === shop.id);
+  useEffect(() => { if (!queue.length) load(); }, [queue.length]);
   useEffect(() => { load(); }, [load, tick]);
 
   const lowItems = products.filter((p) => stockState(p) !== 'ok').slice(0, 3);
@@ -63,6 +75,7 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
         <View style={{ gap: 4 }}>
           <T style={{ fontSize: 14, color: '#DCE6FF' }}>مبيعات اليوم</T>
           <T weight="bold" style={{ fontSize: 34, color: '#fff' }}>{money(sum ? sum.sales : 0, cur)}</T>
+          {pendingSales.length ? <T style={{ fontSize: 13, color: '#FDE68A' }}>+ {money(pendingSales.reduce((a, j) => a + Number(j.total || 0), 0), cur)} من {pendingSales.length === 1 ? 'بيعة' : `${pendingSales.length} بيعات`} محفوظة بدون نت</T> : null}
           <T style={{ fontSize: 13, color: '#DCE6FF' }}>تحويل {money(sum ? sum.transfer : 0, cur)} · كاش {money(sum ? sum.cash : 0, cur)}{sum && Number(sum.debt) > 0 ? ` · دين ${money(sum.debt, cur)}` : ''}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>

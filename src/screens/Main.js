@@ -4,6 +4,40 @@ import { C, T, Screen, Svg, Path } from '../ui';
 import { ShopProvider } from '../store';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { AdminPanel, Blocked } from './Admin';
+import { useSync, flush, dismissFailed } from '../offline';
+
+const JOB = { customers: 'زبون جديد', debt_moves: 'حركة دين', expenses: 'مصروف' };
+function SyncBar() {
+  const { online, syncing, queue, failed } = useSync();
+  if (online && !queue.length && !failed.length) return null;
+  if (failed.length) {
+    const f = failed[0];
+    const what = f.type === 'sale' ? (f.label || 'بيعة') : (JOB[f.table] || 'عملية');
+    return (
+      <View style={{ backgroundColor: C.redSoft, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <T style={{ flex: 1, fontSize: 13, color: C.red }}>{failed.length === 1 ? `${what} ما انحفظت` : `${failed.length} عمليات ما انحفظت`}: {f.reason}</T>
+        <Pressable onPress={dismissFailed} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: '#fff' }}>
+          <T weight="semibold" style={{ fontSize: 12, color: C.red }}>تمام</T>
+        </Pressable>
+      </View>
+    );
+  }
+  const n = queue.length;
+  const text = !online
+    ? (n ? `ما في نت · ${n === 1 ? 'عملية وحدة محفوظة' : `${n} عمليات محفوظة`} على الجهاز ورح تنبعت لحالها` : 'ما في نت · بتقدر تكمل بيع عادي، كل إشي بينحفظ على الجهاز')
+    : syncing ? `رجع النت · عم نبعت ${n === 1 ? 'العملية' : `${n} عمليات`}…` : `في ${n} عمليات بستنو يِنبعتو`;
+  return (
+    <View style={{ backgroundColor: online ? C.blueSoft : '#FFF7ED', paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: online ? C.blue : '#D97706' }} />
+      <T style={{ flex: 1, fontSize: 13, color: online ? C.blue : '#9A3412' }}>{text}</T>
+      {online && n && !syncing ? (
+        <Pressable onPress={flush} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: '#fff' }}>
+          <T weight="semibold" style={{ fontSize: 12, color: C.blue }}>ابعت هلأ</T>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
 import { Home } from './Home';
 import { Cashier } from './Cashier';
 import { Inventory, ItemEditor } from './Inventory';
@@ -21,7 +55,7 @@ export function Main({ shop, member, onSignOut }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   useEffect(() => {
-    supabase.from('admins').select('user_id').limit(1).then(({ data }) => setIsAdmin(!!(data && data.length)));
+    supabase.from('admins').select('user_id').limit(1).then(({ data }) => setIsAdmin(!!(data && data.length)), () => {});
   }, []);
   if (adminOpen) return <AdminPanel close={() => setAdminOpen(false)} />;
   if (shop.status === 'off' && !isAdmin) return <Blocked shop={shop} onSignOut={onSignOut} adminWa={ADMIN_WHATSAPP} />;
@@ -61,6 +95,7 @@ function Tabs({ onSignOut, openAdmin }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.page }}>
+      <SyncBar />
       <View style={{ flex: 1 }}>{body}</View>
       <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8, paddingBottom: 18, flexDirection: 'row' }}>
         <View style={{ flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', marginHorizontal: 'auto' }}>

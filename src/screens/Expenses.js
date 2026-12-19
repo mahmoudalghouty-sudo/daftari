@@ -3,6 +3,7 @@ import { View, Pressable, TextInput } from 'react-native';
 import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num } from '../store';
+import { saveRow, cacheGet, cacheSet, isNetErr, markOffline, isOnline } from '../offline';
 import { Card, Toggle } from './Inventory';
 
 export const KINDS = {
@@ -46,10 +47,16 @@ export function Expenses({ close, openAdd, tick }) {
   const [lastMonth, setLastMonth] = useState(0);
 
   const load = useCallback(async () => {
-    await fillRecurring(shop.id);
+    const key = 'expenses:' + shop.id;
+    if (isOnline()) { try { await fillRecurring(shop.id); } catch (e) {} }
     const now = new Date();
     const lmStart = ymd(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-    const { data } = await supabase.from('expenses').select('*').eq('shop_id', shop.id).gte('spent_on', lmStart).order('spent_on', { ascending: false }).order('created_at', { ascending: false });
+    let data = null;
+    if (isOnline()) try {
+      const r = await supabase.from('expenses').select('*').eq('shop_id', shop.id).gte('spent_on', lmStart).order('spent_on', { ascending: false }).order('created_at', { ascending: false });
+      if (r.error) { if (isNetErr(r.error)) markOffline(); } else { data = r.data || []; cacheSet(key, data); }
+    } catch (e) { markOffline(); }
+    if (!data) data = ((await cacheGet(key, [])) || []).filter((e) => e.spent_on >= lmStart);
     const mStart = ymd(new Date(now.getFullYear(), now.getMonth(), 1));
     setRows((data || []).filter((e) => e.spent_on >= mStart));
     setLastMonth((data || []).filter((e) => e.spent_on < mStart).reduce((a, e) => a + Number(e.amount), 0));
@@ -148,9 +155,13 @@ export function AddExpense({ close }) {
     setErr('');
     if (num(amount) <= 0) return setErr('اكتب المبلغ');
     setBusy(true);
-    const { error } = await supabase.from('expenses').insert({ shop_id: shop.id, kind, amount: num(amount), method, note: note.trim() || null, recurring, spent_on: ymd(new Date()) });
+    const r = await saveRow('expenses', { shop_id: shop.id, kind, amount: num(amount), method, note: note.trim() || null, recurring, spent_on: ymd(new Date()), created_at: new Date().toISOString() });
     setBusy(false);
-    if (error) return setErr(niceError(error));
+    if (r.error) return setErr(niceError(r.error));
+    if (r.offline) {
+      const key = 'expenses:' + shop.id;
+      cacheSet(key, [{ ...r.row, offline: true }, ...((await cacheGet(key, [])) || [])]);
+    }
     close(true);
   }
 
