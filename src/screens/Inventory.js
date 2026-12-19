@@ -237,11 +237,16 @@ export function Card({ title, children }) {
 }
 
 export function Stepper({ value, onChange, min = 0 }) {
+  const [text, setText] = React.useState(String(value));
+  React.useEffect(() => { if (num(text) !== value) setText(String(value)); }, [value]);
   const b = { width: 40, height: 40, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.page, borderRadius: 14, padding: 4 }}>
       <Pressable onPress={() => onChange(value + 1)} accessibilityLabel="زيد" style={b}><T weight="semibold" style={{ fontSize: 20, color: C.blue }}>+</T></Pressable>
-      <T weight="semibold" style={{ minWidth: 36, textAlign: 'center', fontSize: 16 }}>{value}</T>
+      <TextInput value={text} keyboardType="decimal-pad" accessibilityLabel="الكمية" selectTextOnFocus
+        onChangeText={(t) => { setText(t); const v = num(t); if (t.trim() !== '') onChange(Math.max(min, v)); }}
+        onBlur={() => setText(String(value))}
+        style={{ width: 64, height: 40, borderRadius: 11, backgroundColor: '#fff', textAlign: 'center', fontFamily: F.semibold, fontSize: 16, color: C.ink, outlineStyle: 'none' }} />
       <Pressable onPress={() => onChange(Math.max(min, value - 1))} accessibilityLabel="نقّص" style={b}><T weight="semibold" style={{ fontSize: 20, color: C.muted }}>−</T></Pressable>
     </View>
   );

@@ -20,13 +20,13 @@ export function Cashier({ goInventory }) {
     const s = q.trim();
     return products.filter((p) => (cat === 'all' || p.category_id === cat) && (!s || p.name.includes(s) || (p.barcode || '') === s));
   }, [products, q, cat]);
-  const lines = Object.entries(cart).filter(([id, n]) => n > 0 && byId[id]).map(([id, n]) => ({ p: byId[id], n }));
+  const lines = Object.entries(cart).filter(([id, n]) => (n > 0 || n === 0) && byId[id] && id in cart).map(([id, n]) => ({ p: byId[id], n }));
   const subtotal = lines.reduce((a, l) => a + l.n * Number(l.p.sell_price), 0);
   const disc = Math.min(num(discount), subtotal);
   const total = subtotal - disc;
   const pieces = lines.reduce((a, l) => a + l.n, 0);
 
-  const add = (id, d = 1) => setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] || 0) + d) }));
+  const add = (id, d = 1) => setCart((c) => { const v = Math.max(0, (c[id] || 0) + d); const n = { ...c }; if (v === 0) delete n[id]; else n[id] = v; return n; });
 
   // ماسح الباركود (أو كتابة الرقم كامل): إذا لقينا صنف بنفس الباركود بنضيفه فوراً
   function onSearch(v) {
@@ -100,7 +100,7 @@ export function Cashier({ goInventory }) {
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.page, borderRadius: 12, padding: 3 }}>
                 <Pressable onPress={() => add(p.id, 1)} accessibilityLabel="زيد واحد" style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>
-                <T weight="semibold" style={{ minWidth: 22, textAlign: 'center' }}>{n}</T>
+                <TextInput value={String(n)} keyboardType="decimal-pad" selectTextOnFocus accessibilityLabel={`كمية ${p.name}`} onChangeText={(t) => setCart((c) => ({ ...c, [p.id]: Math.max(0, num(t)) }))} style={{ width: 44, height: 32, textAlign: 'center', fontFamily: F.semibold, fontSize: 15, color: C.ink, outlineStyle: 'none' }} />
                 <Pressable onPress={() => add(p.id, -1)} accessibilityLabel="نقّص واحد" style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.muted }}>−</T></Pressable>
               </View>
               <T weight="semibold" style={{ width: 70, textAlign: 'left' }}>{money(n * Number(p.sell_price), cur)}</T>
@@ -120,7 +120,7 @@ export function Cashier({ goInventory }) {
               )
             ) : null}
           </View>
-          <Pressable onPress={() => setPaying(true)} accessibilityRole="button"
+          <Pressable onPress={() => pieces > 0 && setPaying(true)} accessibilityRole="button"
             style={{ height: 56, borderRadius: 18, backgroundColor: C.blue, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginTop: 4 }}>
             <T weight="semibold" style={{ fontSize: 17, color: '#fff' }}>ادفع</T>
             <T weight="bold" style={{ fontSize: 19, color: '#fff' }}>{money(total, cur)}</T>
@@ -154,7 +154,7 @@ function Payment({ total, lines, disc, close, onPaid }) {
     setBusy(true);
     const { data, error } = await supabase.rpc('make_sale', {
       p_shop: shop.id,
-      p_items: lines.map((l) => ({ product_id: l.p.id, qty: l.n })),
+      p_items: lines.filter((l) => l.n > 0).map((l) => ({ product_id: l.p.id, qty: l.n })),
       p_method: method,
       p_discount: disc,
       p_account: method === 'transfer' ? account : null,

@@ -126,8 +126,8 @@ export const s = StyleSheet.create({
   screen: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 24, paddingTop: Platform.OS === 'web' ? 24 : 56, paddingBottom: 32, gap: 20 },
   rowCenter: { flexDirection: 'row', alignItems: 'center' },
   back: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
-  field: { height: 52, borderRadius: 14, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8, backgroundColor: C.bg },
-  input: { flex: 1, fontFamily: F.regular, fontSize: 15, color: C.ink, height: '100%', outlineStyle: 'none' },
+  field: { height: 52, overflow: 'hidden', minWidth: 0, borderRadius: 14, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8, backgroundColor: C.bg },
+  input: { flex: 1, minWidth: 0, width: '100%', fontFamily: F.regular, fontSize: 15, color: C.ink, height: '100%', outlineStyle: 'none', paddingHorizontal: 0 },
   btn: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
 });
 
