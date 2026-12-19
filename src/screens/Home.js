@@ -1,36 +1,104 @@
-import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { C, T, Screen, Button, Notice } from '../ui';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Pressable } from 'react-native';
+import { C, T, Screen, Svg, Path } from '../ui';
 import { supabase } from '../supabase';
+import { useShop, money, stockState } from '../store';
 
-const SYM = { ILS: '₪', USD: '$', JOD: 'د.أ' };
+const I = ({ d, size = 22, color = C.blue }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
+);
 
-// الرئيسية (مرحلة أولى): بتتأكد إنه الدخول والمحل شغالين. باقي الشاشات بالخطوة الجاية.
-export function Home({ shop, member, onSignOut }) {
+export function Home({ go, tick, onSignOut }) {
+  const { shop, member, products, can, cur } = useShop();
   const [sum, setSum] = useState(null);
-  const [err, setErr] = useState('');
-  useEffect(() => {
-    if (!shop) return;
-    supabase.rpc('today_summary', { p_shop: shop.id }).then(({ data, error }) => {
-      if (error) setErr('ما قدرت أجيب ملخص اليوم');
-      else setSum(data);
-    });
-  }, [shop]);
-  const sym = SYM[(shop && shop.currency) || 'ILS'];
+  const [recent, setRecent] = useState([]);
+
+  const load = useCallback(async () => {
+    const [s, r] = await Promise.all([
+      supabase.rpc('today_summary', { p_shop: shop.id }),
+      supabase.from('sales').select('id, invoice_no, total, method, transfer_status, created_at').eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(3),
+    ]);
+    if (!s.error) setSum(s.data);
+    if (!r.error) setRecent(r.data || []);
+  }, [shop.id]);
+  useEffect(() => { load(); }, [load, tick]);
+
+  const lowItems = products.filter((p) => stockState(p) !== 'ok').slice(0, 3);
+  const showMoney = can('reports');
+  const now = new Date();
+  const hour = now.getHours();
+
   return (
     <Screen bg={C.page}>
-      <View style={{ gap: 2 }}>
-        <T style={{ fontSize: 13, color: C.muted }}>{member ? `أهلاً ${member.name}` : 'أهلاً'}</T>
-        <T weight="semibold" style={{ fontSize: 22 }}>{shop ? shop.name : 'محلك'}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ gap: 2, flex: 1 }}>
+          <T style={{ fontSize: 13, color: C.muted }}>{shop.name}</T>
+          <T weight="semibold" style={{ fontSize: 22 }}>{hour < 12 ? 'صباح الخير' : 'مساء الخير'}{member ? ` ${member.name.split(' ')[0]}` : ''}</T>
+        </View>
+        <Pressable onPress={onSignOut} accessibilityLabel="تسجيل الخروج" style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+          <I d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11" size={20} color={C.ink} />
+        </Pressable>
       </View>
-      <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 8 }}>
-        <T style={{ fontSize: 14, color: '#DCE6FF' }}>مبيعات اليوم</T>
-        <T weight="bold" style={{ fontSize: 34, color: '#fff' }}>{sym} {sum ? Number(sum.sales).toLocaleString('en-US') : '0'}</T>
-        <T style={{ fontSize: 13, color: '#DCE6FF' }}>{sum ? `${sum.invoices} فاتورة اليوم` : ' '}</T>
+
+      <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 14 }}>
+        <View style={{ gap: 4 }}>
+          <T style={{ fontSize: 14, color: '#DCE6FF' }}>مبيعات اليوم</T>
+          <T weight="bold" style={{ fontSize: 34, color: '#fff' }}>{money(sum ? sum.sales : 0, cur)}</T>
+          <T style={{ fontSize: 13, color: '#DCE6FF' }}>تحويل {money(sum ? sum.transfer : 0, cur)} · كاش {money(sum ? sum.cash : 0, cur)}</T>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {showMoney ? <Mini label="الربح" value={money(sum ? sum.profit : 0, cur)} /> : null}
+          {showMoney ? <Mini label="المصاريف" value={money(sum ? sum.expenses : 0, cur)} /> : null}
+          <Mini label="الفواتير" value={String(sum ? sum.invoices : 0)} />
+        </View>
       </View>
-      <Notice text={err} />
-      <Notice kind="info" text="تسجيلك ودخولك شغالين ✓ الكاشير والبضاعة والديون جايين بالخطوة الجاية." />
-      <View style={{ marginTop: 'auto' }}><Button title="تسجيل الخروج" kind="ghost" onPress={onSignOut} /></View>
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Quick label="بيع جديد" d="M12 5v14M5 12h14" primary onPress={() => go('cashier')} />
+        {can('stock') ? <Quick label="إضافة صنف" d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8" onPress={() => go('inventory', 'new')} /> : null}
+        <Quick label="البضاعة" d="M4 6h16M4 12h16M4 18h10" onPress={() => go('inventory')} />
+      </View>
+
+      {lowItems.length ? (
+        <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 10 }}>
+          <T weight="semibold" style={{ fontSize: 16 }}>تنبيهات البضاعة</T>
+          {lowItems.map((p) => (
+            <View key={p.id} style={{ backgroundColor: stockState(p) === 'out' ? C.redSoft : '#FFF7ED', borderRadius: 14, padding: 12, gap: 2 }}>
+              <T weight="medium" style={{ fontSize: 14 }}>{p.name} {stockState(p) === 'out' ? 'خلص' : 'قرب يخلص'}</T>
+              <T style={{ fontSize: 12, color: stockState(p) === 'out' ? C.red : '#9A3412' }}>{stockState(p) === 'out' ? 'ما ضل منه إشي، اطلب بضاعة' : `ضايل ${Number(p.qty)} بس`}</T>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 6 }}>
+        <T weight="semibold" style={{ fontSize: 16, marginBottom: 4 }}>آخر المبيعات</T>
+        {recent.length === 0 ? <T style={{ color: C.muted, paddingVertical: 8 }}>لسا ما في مبيعات اليوم</T> : recent.map((s, i) => (
+          <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < recent.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
+            <View style={{ flex: 1 }}>
+              <T weight="medium" style={{ fontSize: 14 }}>فاتورة {s.invoice_no}</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{s.method === 'cash' ? 'كاش' : s.method === 'transfer' ? (s.transfer_status === 'pending' ? 'تحويل · بانتظار التأكيد' : 'تحويل') : 'دين'} · {new Date(s.created_at).toLocaleTimeString('ar', { hour: 'numeric', minute: '2-digit' })}</T>
+            </View>
+            <T weight="semibold" style={{ fontSize: 15 }}>{money(s.total, cur)}</T>
+          </View>
+        ))}
+      </View>
     </Screen>
   );
 }
+
+const Mini = ({ label, value }) => (
+  <View style={{ flex: 1, backgroundColor: '#2D5BE3', borderRadius: 16, padding: 12, gap: 4 }}>
+    <T style={{ fontSize: 12, color: '#DCE6FF' }}>{label}</T>
+    <T weight="semibold" style={{ fontSize: 16, color: '#fff' }}>{value}</T>
+  </View>
+);
+
+const Quick = ({ label, d, primary, onPress }) => (
+  <Pressable onPress={onPress} accessibilityRole="button" style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, alignItems: 'center', gap: 8 }}>
+    <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: primary ? C.blue : C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <I d={d} color={primary ? '#fff' : C.blue} />
+    </View>
+    <T weight="medium" style={{ fontSize: 13, textAlign: 'center' }}>{label}</T>
+  </Pressable>
+);

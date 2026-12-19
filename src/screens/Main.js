@@ -1,0 +1,63 @@
+import React, { useState } from 'react';
+import { View, Pressable } from 'react-native';
+import { C, T, Screen, Svg, Path } from '../ui';
+import { ShopProvider } from '../store';
+import { Home } from './Home';
+import { Cashier } from './Cashier';
+import { Inventory, ItemEditor } from './Inventory';
+
+const TABS = [
+  ['home', 'الرئيسية', 'M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z'],
+  ['cashier', 'الكاشير', 'M4 3h16v18H4zM8 7h8M8 11h2M14 11h2M8 15h2M14 15h2'],
+  ['inventory', 'البضاعة', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8'],
+  ['debts', 'الديون', 'M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8M8 17h5'],
+];
+
+export function Main({ shop, member, onSignOut }) {
+  return (
+    <ShopProvider shop={shop} member={member}>
+      <Tabs onSignOut={onSignOut} />
+    </ShopProvider>
+  );
+}
+
+function Tabs({ onSignOut }) {
+  const [tab, setTab] = useState('home');
+  const [editing, setEditing] = useState(undefined); // undefined = مش مفتوح، null = صنف جديد
+  const [tick, setTick] = useState(0);
+
+  const go = (t, sub) => { setTab(t); if (t === 'inventory' && sub === 'new') setEditing(null); else setEditing(undefined); setTick((x) => x + 1); };
+
+  let body;
+  if (tab === 'inventory' && editing !== undefined) body = <ItemEditor item={editing} close={() => setEditing(undefined)} />;
+  else if (tab === 'inventory') body = <Inventory openItem={(p) => setEditing(p)} />;
+  else if (tab === 'cashier') body = <Cashier goInventory={() => go('inventory')} />;
+  else if (tab === 'debts') body = (
+    <Screen bg={C.page}>
+      <T weight="semibold" style={{ fontSize: 22 }}>الديون</T>
+      <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 22 }}>
+        <T style={{ color: C.muted, textAlign: 'center', lineHeight: 24 }}>الديون جاية بالخطوة الجاية إن شاء الله.</T>
+      </View>
+    </Screen>
+  );
+  else body = <Home go={go} tick={tick} onSignOut={onSignOut} />;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.page }}>
+      <View style={{ flex: 1 }}>{body}</View>
+      <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8, paddingBottom: 18, flexDirection: 'row' }}>
+        <View style={{ flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', marginHorizontal: 'auto' }}>
+          {TABS.map(([id, label, d]) => {
+            const on = id === tab;
+            return (
+              <Pressable key={id} onPress={() => go(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4 }}>
+                <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={on ? C.blue : C.muted} strokeWidth={on ? 2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
+                <T weight={on ? 'semibold' : 'regular'} style={{ fontSize: 11, color: on ? C.blue : C.muted, textAlign: 'center' }}>{label}</T>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
