@@ -40,7 +40,7 @@ async function fillRecurring(shopId) {
   return rows.length;
 }
 
-export function Expenses({ close, openAdd, tick }) {
+export function Expenses({ close, openAdd, openEdit, tick }) {
   const { shop, cur } = useShop();
   const [range, setRange] = useState('month');
   const [rows, setRows] = useState(null);
@@ -120,7 +120,7 @@ export function Expenses({ close, openAdd, tick }) {
           list.map((e, i) => {
             const k = KINDS[e.kind] || KINDS.other;
             return (
-              <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < list.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
+              <Pressable key={e.id} onPress={() => openEdit && !e.offline && openEdit(e)} accessibilityRole="button" accessibilityLabel={`${e.note || k[0]} ${e.amount}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < list.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
                 <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: k[3], alignItems: 'center', justifyContent: 'center' }}>
                   <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={k[2]} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={k[1]} /></Svg>
                 </View>
@@ -132,7 +132,7 @@ export function Expenses({ close, openAdd, tick }) {
                   <T weight="semibold" style={{ fontSize: 15 }}>{money(e.amount, cur)}</T>
                   {e.recurring ? <T weight="semibold" style={{ fontSize: 11, color: C.blue, backgroundColor: C.blueSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, overflow: 'hidden' }}>كل شهر</T> : null}
                 </View>
-              </View>
+              </Pressable>
             );
           })}
       </View>
@@ -141,15 +141,34 @@ export function Expenses({ close, openAdd, tick }) {
   );
 }
 
-export function AddExpense({ close }) {
+export function AddExpense({ close, item }) {
   const { shop, cur } = useShop();
-  const [amount, setAmount] = useState('');
-  const [kind, setKind] = useState('goods');
-  const [method, setMethod] = useState('cash');
-  const [note, setNote] = useState('');
-  const [recurring, setRecurring] = useState(false);
+  const [amount, setAmount] = useState(item ? String(Number(item.amount)) : '');
+  const [kind, setKind] = useState(item ? item.kind : 'goods');
+  const [method, setMethod] = useState(item ? item.method || 'cash' : 'cash');
+  const [note, setNote] = useState(item ? item.note || '' : '');
+  const [recurring, setRecurring] = useState(item ? !!item.recurring : false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sure, setSure] = useState(false);
+
+  async function update() {
+    setErr('');
+    if (num(amount) <= 0) return setErr('اكتب المبلغ');
+    setBusy(true);
+    const { error } = await supabase.from('expenses').update({ kind, amount: num(amount), method, note: note.trim() || null, recurring }).eq('id', item.id);
+    setBusy(false);
+    if (error) return setErr(niceError(error));
+    close(true);
+  }
+  async function remove() {
+    if (!sure) return setSure(true);
+    setBusy(true);
+    const { error } = await supabase.from('expenses').delete().eq('id', item.id);
+    setBusy(false);
+    if (error) return setErr(niceError(error));
+    close(true);
+  }
 
   async function save() {
     setErr('');
@@ -169,9 +188,9 @@ export function AddExpense({ close }) {
     <Screen bg={C.page}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <BackButton onPress={() => close(false)} />
-        <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">مصروف جديد</T>
+        <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">{item ? 'تعديل المصروف' : 'مصروف جديد'}</T>
       </View>
-      <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={cur === 'ILS' ? '₪ 0' : '0'} autoFocus accessibilityLabel="المبلغ"
+      <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={cur === 'ILS' ? '₪ 0' : '0'} autoFocus={!item} accessibilityLabel="المبلغ"
         style={{ height: 72, borderRadius: 18, borderWidth: 2, borderColor: C.blue, backgroundColor: '#fff', fontFamily: F.bold, fontSize: 32, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
       <Card title="شو نوعه؟">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -205,7 +224,8 @@ export function AddExpense({ close }) {
         </View>
       </Card>
       <Notice text={err} />
-      <Button title="احفظ المصروف" onPress={save} loading={busy} />
+      <Button title={item ? 'احفظ التعديل' : 'احفظ المصروف'} onPress={item ? update : save} loading={busy && !sure} />
+      {item ? <Button title={sure ? 'متأكد؟ اكبس مرة تانية للمسح' : 'امسح المصروف'} kind="secondary" onPress={remove} loading={busy && sure} /> : null}
     </Screen>
   );
 }

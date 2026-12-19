@@ -10,7 +10,16 @@ export const SYM = { ILS: '₪', USD: '$', JOD: 'د.أ' };
 export function money(n, cur = 'ILS') {
   const v = Number(n || 0);
   const s = v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-  return `${SYM[cur] || '₪'} ${s}`;
+  // السالب: الإشارة لازم تضل جنب الرقم حتى بالعربي
+  return v < 0 ? `${SYM[cur] || '₪'} \u2066${s}\u2069` : `${SYM[cur] || '₪'} ${s}`;
+}
+// عدّ بالعربي: صنف واحد، صنفين، 3 أصناف، 11 صنف
+export function count(n, one, two, few, many) {
+  n = Number(n);
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return `${n} ${few}`;
+  return `${n} ${many}`;
 }
 export function num(s) {
   const v = parseFloat(String(s ?? '').replace(/[^\d.\-]/g, ''));

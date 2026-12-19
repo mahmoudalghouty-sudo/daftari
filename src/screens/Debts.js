@@ -227,7 +227,14 @@ export function NewDebt({ close }) {
 }
 
 export function CustomerPage({ id, close }) {
-  const { shop, cur, can } = useShop();
+  const { shop, cur, can, isOwner } = useShop();
+  const [del, setDel] = useState(null);
+  async function removeMove(m) {
+    setErr('');
+    const { error } = await supabase.rpc('delete_debt_move', { p_move: m.id });
+    if (error) return setErr(niceError(error));
+    setDel(null); load();
+  }
   const [c, setC] = useState(null);
   const [moves, setMoves] = useState([]);
   const [paying, setPaying] = useState(false);
@@ -336,19 +343,33 @@ export function CustomerPage({ id, close }) {
       <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 16, gap: 4 }}>
         <T weight="semibold" style={{ fontSize: 16, marginBottom: 6 }}>الحركات</T>
         {moves.length === 0 ? <T style={{ color: C.muted }}>ما في حركات</T> : moves.map((m, i) => {
-          const pay = m.kind === 'pay';
+          const pay = m.kind === 'pay' || m.kind === 'return';
           const when = new Date(m.created_at).toLocaleDateString('ar-JO-u-nu-latn', { day: 'numeric', month: 'long' });
-          const sub = pay ? (m.method === 'cash' ? 'كاش' : 'تحويل') : (m.sales ? `فاتورة ${m.sales.invoice_no}` : (m.note || 'دين'));
+          const sub = m.kind === 'return' ? (m.note || 'إرجاع') : m.kind === 'pay' ? `${m.method === 'cash' ? 'كاش' : m.method === 'transfer' ? 'تحويل' : ''}${m.note ? ' · ' + m.note : ''}` : (m.sales ? `فاتورة ${m.sales.invoice_no}` : (m.note || 'دين'));
+          const canDel = isOwner && !m.sale_id && !m.offline;
           return (
-            <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < moves.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
-              <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: pay ? C.greenSoft : C.redSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={pay ? C.green : C.red} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d={pay ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6'} /></Svg>
-              </View>
-              <View style={{ flex: 1 }}>
-                <T weight="medium" style={{ fontSize: 14 }}>{pay ? 'دفع' : 'أخد بضاعة'}</T>
-                <T style={{ fontSize: 12, color: C.muted }}>{when} · {sub}</T>
-              </View>
-              <T weight="semibold" style={{ fontSize: 15, color: pay ? C.green : C.red }}>{pay ? '−' : '+'} {money(m.amount, cur)}</T>
+            <View key={m.id} style={{ borderBottomWidth: i < moves.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
+              <Pressable onPress={() => canDel && setDel(del === m.id ? null : m.id)} accessibilityRole="button" accessibilityLabel={`${pay ? 'دفع' : 'دين'} ${m.amount}`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
+                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: pay ? C.greenSoft : C.redSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={pay ? C.green : C.red} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d={pay ? 'M12 19V5M6 11l6-6 6 6' : 'M12 5v14M6 13l6 6 6-6'} /></Svg>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <T weight="medium" style={{ fontSize: 14 }}>{m.kind === 'return' ? 'رجّع بضاعة' : pay ? 'دفع' : 'أخد بضاعة'}</T>
+                  <T style={{ fontSize: 12, color: C.muted }}>{when} · {sub}</T>
+                </View>
+                <T weight="semibold" style={{ fontSize: 15, color: pay ? C.green : C.red }}>{pay ? '−' : '+'} {money(m.amount, cur)}</T>
+              </Pressable>
+              {del === m.id ? (
+                <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 10 }}>
+                  <Pressable onPress={() => removeMove(m)} accessibilityRole="button" style={{ flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: C.redSoft, alignItems: 'center' }}>
+                    <T weight="semibold" style={{ fontSize: 13, color: C.red }}>امسح هاي الحركة (انسجلت غلط)</T>
+                  </Pressable>
+                  <Pressable onPress={() => setDel(null)} accessibilityRole="button" style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: C.page, alignItems: 'center' }}>
+                    <T style={{ fontSize: 13 }}>لا</T>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
           );
         })}

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Pressable, TextInput, ActivityIndicator } from 'react-native';
+import { View, Pressable, TextInput, ActivityIndicator, Platform } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money } from '../store';
 import { Chips, Card } from './Inventory';
 import { isOnline } from '../offline';
+import { shareReceipt, printReceipt } from '../receipt';
 
 const METHOD = { cash: 'كاش', transfer: 'تحويل', debt: 'دين' };
 const REASONS = ['الكاشير غلط', 'الزبون رجّع البضاعة', 'البيعة تسجلت مرتين', 'غير هيك'];
@@ -19,6 +20,7 @@ const startOf = (range) => {
 };
 const endOf = (range) => { if (range !== 'yesterday') return new Date(Date.now() + 60000); const d = startOf('day'); return d; };
 
+const qb = { width: 32, height: 32, borderRadius: 10, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' };
 const Tag = ({ label, fg, bg }) => (
   <T weight="medium" style={{ fontSize: 11, color: fg, backgroundColor: bg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, overflow: 'hidden' }}>{label}</T>
 );
@@ -135,10 +137,12 @@ export function SaleDetail({ id, close }) {
   const [voiding, setVoiding] = useState(false);
   const [reason, setReason] = useState('');
   const [acc, setAcc] = useState(null);
+  const [returning, setReturning] = useState(false);
+  const [ret, setRet] = useState({});
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('sales')
-      .select('*, sale_items(name, qty, price), customers(name), payment_accounts(label), seller:shop_members!sales_member_id_fkey(name), voider:shop_members!sales_voided_by_fkey(name)')
+      .select('*, sale_items(id, name, qty, price), customers(name, phone), payment_accounts(label), seller:shop_members!sales_member_id_fkey(name), voider:shop_members!sales_voided_by_fkey(name), sale_returns(id, total, reason, created_at, sale_return_items(sale_item_id, name, qty, price))')
       .eq('id', id).single();
     if (error) return setErr(niceError(error));
     setS(data); setAcc(data.account_id || (accounts[0] && accounts[0].id) || null);
@@ -147,11 +151,32 @@ export function SaleDetail({ id, close }) {
 
   if (!s) return <Screen bg={C.page}><Head title="فاتورة" onBack={close} />{err ? <Notice text={err} /> : <ActivityIndicator color={C.blue} />}</Screen>;
 
+  const returns = (s.sale_returns || []).slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const returnedOf = (itemId) => returns.reduce((a, r) => a + (r.sale_return_items || []).filter((x) => x.sale_item_id === itemId).reduce((b, x) => b + Number(x.qty), 0), 0);
+  const returnedTotal = returns.reduce((a, r) => a + Number(r.total), 0);
   const voided = !!s.voided_at;
   const pending = s.method === 'transfer' && s.transfer_status === 'pending' && !voided;
   const mine = member && s.member_id === member.id;
   const fresh = Date.now() - new Date(s.created_at).getTime() < 15 * 60000;
-  const canVoid = !voided && (isOwner || (mine && fresh));
+  const canChange = !voided && (isOwner || (mine && fresh));
+  const canVoid = canChange && returns.length === 0;
+  const canReturn = canChange && (s.sale_items || []).some((it) => Number(it.qty) - returnedOf(it.id) > 0);
+  const ratio = Number(s.subtotal) > 0 ? Number(s.total) / Number(s.subtotal) : 1;
+  const retSum = (s.sale_items || []).reduce((a, it) => a + (ret[it.id] || 0) * Math.round(Number(it.price) * ratio * 100) / 100, 0);
+  async function doReturn() {
+    setErr(''); setMsg('');
+    const items = Object.entries(ret).filter(([, q]) => q > 0).map(([sale_item_id, qty]) => ({ sale_item_id, qty }));
+    if (!items.length) return setErr('اختار شو بدك ترجّع');
+    if (!reason) return setErr('اختار ليش الزبون رجّعها');
+    setBusy('ret');
+    const { error } = await supabase.rpc('return_items', { p_sale: s.id, p_items: items, p_reason: reason });
+    setBusy('');
+    if (error) return setErr(niceError(error));
+    setReturning(false); setRet({}); setReason('');
+    setMsg(`رجعت البضاعة للمخزون. ${s.method === 'debt' ? `انشال ${money(retSum, cur)} من دين الزبون.` : `رجّع للزبون ${money(retSum, cur)}.`}`);
+    refresh(); load();
+  }
+  const receiptItems = (s.sale_items || []).map((it) => ({ name: it.name, qty: it.qty, price: it.price }));
 
   async function confirm() {
     setErr(''); setMsg(''); setBusy('confirm');
@@ -205,7 +230,27 @@ export function SaleDetail({ id, close }) {
         {Number(s.discount) > 0 ? <Row k="المجموع" v={money(s.subtotal, cur)} /> : null}
         {Number(s.discount) > 0 ? <Row k="الخصم" v={`− ${money(s.discount, cur)}`} color={C.red} /> : null}
         <Row k="المطلوب" v={money(s.total, cur)} strong />
+        {returnedTotal > 0 ? <Row k="رجع منها" v={`− ${money(returnedTotal, cur)}`} color={C.red} /> : null}
+        {returnedTotal > 0 ? <Row k="الصافي" v={money(Number(s.total) - returnedTotal, cur)} strong /> : null}
       </Card>
+
+      {returns.length ? (
+        <Card title="المرتجعات">
+          {returns.map((r) => (
+            <View key={r.id} style={{ gap: 2 }}>
+              <T weight="medium" style={{ fontSize: 13 }}>{day(r.created_at)} · {time(r.created_at)} · {money(r.total, cur)}{r.reason ? ` · ${r.reason}` : ''}</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{(r.sale_return_items || []).map((x) => `${x.name} × ${Number(x.qty)}`).join('، ')}</T>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      {!voided ? (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}><Button title="ابعتها واتساب" kind="secondary" onPress={() => shareReceipt(shop, s, receiptItems, s.customers && s.customers.phone)} /></View>
+          {Platform.OS === 'web' ? <View style={{ flex: 1 }}><Button title="اطبعها" kind="secondary" onPress={() => printReceipt(shop, s, receiptItems)} /></View> : null}
+        </View>
+      ) : null}
 
       <Card title="الدفع">
         <Row k="طريقة الدفع" v={METHOD[s.method]} />
@@ -236,7 +281,45 @@ export function SaleDetail({ id, close }) {
 
       {err ? <Notice text={err} /> : null}
 
-      {canVoid && !voiding ? <Button title="ألغي الفاتورة" kind="secondary" onPress={() => setVoiding(true)} /> : null}
+      {canReturn && !voiding && !returning ? <Button title="الزبون رجّع أغراض" kind="secondary" onPress={() => { setReturning(true); setReason(''); setErr(''); }} /> : null}
+      {returning ? (
+        <Card title="شو رجّع؟">
+          {(s.sale_items || []).map((it) => {
+            const left = Number(it.qty) - returnedOf(it.id);
+            if (left <= 0) return null;
+            const q = ret[it.id] || 0;
+            const setQ = (v) => setRet({ ...ret, [it.id]: Math.max(0, Math.min(left, v)) });
+            return (
+              <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <T weight="medium" style={{ fontSize: 14 }}>{it.name}</T>
+                  <T style={{ fontSize: 12, color: C.muted }}>اشترى {left}{returnedOf(it.id) ? ' (بعد اللي رجع)' : ''}</T>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.page, borderRadius: 12, padding: 3 }}>
+                  <Pressable onPress={() => setQ(q + 1)} accessibilityLabel={`زيد ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>
+                  <T weight="semibold" style={{ width: 34, textAlign: 'center', fontSize: 15 }}>{q}</T>
+                  <Pressable onPress={() => setQ(q - 1)} accessibilityLabel={`نقّص ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.muted }}>−</T></Pressable>
+                </View>
+              </View>
+            );
+          })}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {['البضاعة فيها عيب', 'الزبون غيّر رأيه', 'انتهت صلاحيتها', 'غير هيك'].map((r) => (
+              <Pressable key={r} onPress={() => { setReason(r); setErr(''); }} accessibilityRole="button" accessibilityState={{ selected: reason === r }}
+                style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1.5, borderColor: reason === r ? C.blue : C.lineSoft, backgroundColor: reason === r ? C.blueTint : '#fff' }}>
+                <T weight="medium" style={{ fontSize: 13, color: reason === r ? C.blue : C.ink }}>{r}</T>
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ backgroundColor: C.page, borderRadius: 14, padding: 12 }}>
+            <T weight="semibold" style={{ fontSize: 15 }}>{s.method === 'debt' ? 'بينشال من دينه: ' : 'بترجّعله: '}{money(retSum, cur)}</T>
+            <T style={{ fontSize: 12, color: C.muted }}>البضاعة بترجع للمخزون.</T>
+          </View>
+          <Button title="أكّد الإرجاع" onPress={doReturn} loading={busy === 'ret'} />
+          <Button title="رجوع" kind="secondary" onPress={() => { setReturning(false); setRet({}); }} />
+        </Card>
+      ) : null}
+      {canVoid && !voiding && !returning ? <Button title="ألغي الفاتورة كلها" kind="secondary" onPress={() => setVoiding(true)} /> : null}
       {!voided && !canVoid && mine ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>مرّ أكتر من 15 دقيقة، بس صاحب المحل بقدر يلغيها هلأ.</T> : null}
       {voiding ? (
         <Card title="ليش بدك تلغيها؟">

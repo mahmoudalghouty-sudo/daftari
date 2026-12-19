@@ -92,10 +92,20 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
         {can('debt') ? <Quick label="دين" d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8M8 17h5" onPress={() => go('debts', 'new')} /> : null}
       </View>
       {can('expense') || can('reports') ? (
-        <Pressable onPress={() => go('home', 'expenses')} accessibilityRole="button" style={{ backgroundColor: '#fff', borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <T weight="medium" style={{ fontSize: 14 }}>المصاريف</T>
-          <T style={{ fontSize: 13, color: C.blue }}>شوف كل المصاريف ‹</T>
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {can('reports') ? (
+            <Pressable onPress={() => go('home', 'reports')} accessibilityRole="button" accessibilityLabel="التقارير" style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <I d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+              <T weight="medium" style={{ fontSize: 14, flex: 1 }}>التقارير</T>
+              <T style={{ color: C.muted }}>‹</T>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => go('home', 'expenses')} accessibilityRole="button" accessibilityLabel="المصاريف" style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <I d="M3 6h18v13H3zM3 10h18M7 15h4" />
+            <T weight="medium" style={{ fontSize: 14, flex: 1 }}>المصاريف</T>
+            <T style={{ color: C.muted }}>‹</T>
+          </Pressable>
+        </View>
       ) : null}
 
       {sum && Number(sum.pending) > 0 ? (

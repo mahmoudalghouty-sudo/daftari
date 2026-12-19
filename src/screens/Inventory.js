@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Pressable, TextInput, ScrollView } from 'react-native';
 import { C, F, T, Screen, BackButton, Title, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num, stockState, expiringSoon } from '../store';
+import { useShop, money, num, stockState, expiringSoon, count } from '../store';
 
 const I = ({ d, size = 20, color = C.blue, w = 1.8 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -63,7 +63,7 @@ export function Inventory({ openItem }) {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Stat label="عدد الأصناف" value={String(products.length)} />
         {isOwner || can('reports') ? <Stat label="قيمة البضاعة" value={money(value, cur)} /> : null}
-        <Stat label="قربت تخلص" value={`${low} أصناف`} warn />
+        <Stat label="قربت تخلص" value={low === 0 ? 'ولا صنف' : count(low, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} warn />
       </View>
       <SearchBox value={q} onChangeText={setQ} placeholder="دوّر على صنف أو باركود…" />
       <Chips value={f} onChange={setF} items={[['all', 'الكل'], ['low', 'قربت تخلص'], ['out', 'خلصت'], ['exp', 'قريبة تنتهي']]} />

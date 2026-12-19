@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { View, Pressable, TextInput } from 'react-native';
+import { View, Pressable, TextInput, Platform } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num } from '../store';
+import { useShop, money, num, count } from '../store';
 import { SearchBox, Chips, Card, Toggle } from './Inventory';
 import { CustomerPicker, bumpCustomer } from './Debts';
 import { sendSale, isOnline } from '../offline';
+import { shareReceipt, printReceipt } from '../receipt';
 
 export function Cashier({ goInventory }) {
   const { shop, products, categories, accounts, can, cur, refresh } = useShop();
@@ -92,7 +93,7 @@ export function Cashier({ goInventory }) {
         <View style={{ backgroundColor: '#fff', borderRadius: 24, padding: 18, gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <T weight="semibold" style={{ fontSize: 16 }}>الفاتورة</T>
-            <T style={{ fontSize: 13, color: C.muted }}>{lines.length} أصناف · {pieces} قطع</T>
+            <T style={{ fontSize: 13, color: C.muted }}>{count(lines.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} · {count(pieces, 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')}</T>
           </View>
           {lines.map(({ p, n }) => (
             <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -171,7 +172,8 @@ function Payment({ total, lines, disc, close, onPaid }) {
     }, { total, label: `بيعة ${money(total, cur)}` });
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
-    const extra = { change: method === 'cash' && given ? change : null, customerName: method === 'debt' ? cust.name : null };
+    const extra = { change: method === 'cash' && given ? change : null, customerName: method === 'debt' ? cust.name : null, customerPhone: method === 'debt' ? cust.phone : null,
+      items: lines.filter((l) => l.n > 0).map((l) => ({ name: l.p.name, qty: l.n, price: l.p.sell_price })), discount: disc };
     if (res.offline) {
       takeStock(items);
       if (method === 'debt') await bumpCustomer(shop.id, cust, total, false);
@@ -268,7 +270,9 @@ function Choice({ on, onPress, label, color, soft }) {
 }
 
 function Done({ sale, onNew }) {
-  const { cur } = useShop();
+  const { cur, shop } = useShop();
+  const items = sale.items || [];
+  const rs = { ...sale, discount: sale.discount != null ? sale.discount : 0, cash_given: sale.change != null ? Number(sale.total) + Number(sale.change) : sale.cash_given };
   return (
     <Screen>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
@@ -284,6 +288,12 @@ function Done({ sale, onNew }) {
         {sale.customerName ? <T style={{ fontSize: 14, color: C.red, textAlign: 'center' }}>انسجل دين على {sale.customerName}</T> : null}
         {sale.method === 'transfer' && sale.transfer_status === 'pending' ? <T style={{ fontSize: 13, color: '#B45309', textAlign: 'center' }}>التحويل بانتظار التأكيد</T> : null}
       </View>
+      {items.length ? (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}><Button title="ابعت الفاتورة واتساب" kind="secondary" onPress={() => shareReceipt(shop, rs, items, sale.customerPhone)} /></View>
+          {Platform.OS === 'web' ? <View style={{ flex: 1 }}><Button title="اطبع" kind="secondary" onPress={() => printReceipt(shop, rs, items)} /></View> : null}
+        </View>
+      ) : null}
       <Button title="بيع جديد" onPress={onNew} />
     </Screen>
   );

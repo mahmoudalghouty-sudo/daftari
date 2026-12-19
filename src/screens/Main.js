@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { C, T, Screen, Svg, Path } from '../ui';
-import { ShopProvider } from '../store';
+import { ShopProvider, useShop } from '../store';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { AdminPanel, Blocked } from './Admin';
 import { useSync, flush, dismissFailed } from '../offline';
@@ -45,6 +45,7 @@ import { Debts, NewDebt, CustomerPage } from './Debts';
 import { Expenses, AddExpense } from './Expenses';
 import { Settings } from './Settings';
 import { SalesList, SaleDetail } from './Sales';
+import { Reports } from './Reports';
 
 const TABS = [
   ['home', 'الرئيسية', 'M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z'],
@@ -69,6 +70,7 @@ export function Main({ shop, member, onSignOut }) {
 }
 
 function Tabs({ onSignOut, openAdmin }) {
+  const { can } = useShop();
   const [tab, setTab] = useState('home');
   const [editing, setEditing] = useState(undefined); // undefined = مش مفتوح، null = صنف جديد
   const [debtView, setDebtView] = useState(null); // null | 'new' | customer id
@@ -77,10 +79,12 @@ function Tabs({ onSignOut, openAdmin }) {
   const [sales, setSales] = useState(null); // null | 'all' | 'pending'
   const [saleId, setSaleId] = useState(null);
   const [saleBack, setSaleBack] = useState('home');
+  const [reports, setReports] = useState(false);
   const [tick, setTick] = useState(0);
 
   const go = (t, sub) => {
-    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null);
+    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null); setReports(false);
+    if (t === 'home' && sub === 'reports') setReports(true);
     if (t === 'home' && (sub === 'sales' || sub === 'pending')) setSales(sub === 'pending' ? 'pending' : 'all');
     if (t === 'home' && sub && sub.sale) { setSaleId(sub.sale); setSaleBack(sub.from || 'home'); }
     if (t === 'home' && sub === 'settings') setSettings(true);
@@ -92,7 +96,8 @@ function Tabs({ onSignOut, openAdmin }) {
   };
 
   let body;
-  if (saleId) body = <SaleDetail id={saleId} close={() => { setSaleId(null); if (saleBack === 'list' && !sales) setSales('all'); setTick((x) => x + 1); }} />;
+  if (reports) body = <Reports close={() => go('home')} />;
+  else if (saleId) body = <SaleDetail id={saleId} close={() => { setSaleId(null); if (saleBack === 'list' && !sales) setSales('all'); setTick((x) => x + 1); }} />;
   else if (sales) body = <SalesList initial={sales} close={() => go('home')} openSale={(id) => { setSaleId(id); setSaleBack('list'); }} />;
   else if (settings) body = <Settings close={() => go('home')} onSignOut={onSignOut} />;
   else if (tab === 'inventory' && editing !== undefined) body = <ItemEditor item={editing} close={() => setEditing(undefined)} />;
@@ -101,8 +106,8 @@ function Tabs({ onSignOut, openAdmin }) {
   else if (tab === 'debts' && debtView === 'new') body = <NewDebt close={(id) => setDebtView(id || null)} />;
   else if (tab === 'debts' && debtView) body = <CustomerPage id={debtView} close={() => setDebtView(null)} />;
   else if (tab === 'debts') body = <Debts openCustomer={setDebtView} newDebt={() => setDebtView('new')} />;
-  else if (expView === 'add') body = <AddExpense close={() => { setExpView('list'); setTick((x) => x + 1); }} />;
-  else if (expView === 'list') body = <Expenses tick={tick} close={() => setExpView(null)} openAdd={() => setExpView('add')} />;
+  else if (expView === 'add' || (expView && expView.edit)) body = <AddExpense key={expView.edit ? expView.edit.id : 'new'} item={expView.edit || null} close={() => { setExpView('list'); setTick((x) => x + 1); }} />;
+  else if (expView === 'list') body = <Expenses tick={tick} close={() => setExpView(null)} openAdd={() => setExpView('add')} openEdit={can('expense') ? (e) => setExpView({ edit: e }) : null} />;
   else body = <Home go={go} tick={tick} onSignOut={onSignOut} openAdmin={openAdmin} />;
 
   return (

@@ -1,0 +1,139 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, ActivityIndicator } from 'react-native';
+import { C, T, Screen, BackButton, Notice } from '../ui';
+import { supabase, niceError } from '../supabase';
+import { useShop, money } from '../store';
+import { Chips, Card } from './Inventory';
+import { isOnline } from '../offline';
+
+const KINDS = { goods: 'بضاعة', rent: 'إيجار', power: 'كهربا', water: 'مي', pay: 'رواتب', truck: 'مواصلات', fix: 'صيانة', other: 'غيره' };
+const METHOD = { cash: 'كاش', transfer: 'تحويل', debt: 'دين' };
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function range(id) {
+  const t = new Date(); t.setHours(12, 0, 0, 0);
+  const d = (y, m, dd) => new Date(y, m, dd, 12);
+  if (id === 'day') return [ymd(t), ymd(t)];
+  if (id === 'yesterday') { const y = d(t.getFullYear(), t.getMonth(), t.getDate() - 1); return [ymd(y), ymd(y)]; }
+  if (id === 'week') return [ymd(d(t.getFullYear(), t.getMonth(), t.getDate() - ((t.getDay() + 1) % 7))), ymd(t)];
+  if (id === 'month') return [ymd(d(t.getFullYear(), t.getMonth(), 1)), ymd(t)];
+  if (id === 'last') return [ymd(d(t.getFullYear(), t.getMonth() - 1, 1)), ymd(d(t.getFullYear(), t.getMonth(), 0))];
+  return [ymd(t), ymd(t)];
+}
+const dayLabel = (s) => new Date(s + 'T12:00:00').toLocaleDateString('ar-JO-u-nu-latn', { weekday: 'short', day: 'numeric' });
+
+const Big = ({ label, value, color, sub }) => (
+  <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 4 }}>
+    <T style={{ fontSize: 12, color: C.muted }}>{label}</T>
+    <T weight="bold" style={{ fontSize: 19, color: color || C.ink }}>{value}</T>
+    {sub ? <T style={{ fontSize: 11, color: C.muted }}>{sub}</T> : null}
+  </View>
+);
+const Line = ({ k, v, color }) => (
+  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+    <T style={{ fontSize: 14, color: C.muted }}>{k}</T>
+    <T weight="semibold" style={{ fontSize: 14, color: color || C.ink }}>{v}</T>
+  </View>
+);
+
+export function Reports({ close }) {
+  const { shop, cur } = useShop();
+  const [id, setId] = useState('month');
+  const [r, setR] = useState(null);
+  const [err, setErr] = useState('');
+
+  const load = useCallback(async () => {
+    if (!isOnline()) return setErr('التقارير بدها نت.');
+    setErr(''); setR(null);
+    const [from, to] = range(id);
+    const { data, error } = await supabase.rpc('shop_report', { p_shop: shop.id, p_from: from, p_to: to });
+    if (error) return setErr(niceError(error));
+    setR(data);
+  }, [shop.id, id]);
+  useEffect(() => { load(); }, [load]);
+
+  const days = r ? r.days || [] : [];
+  const maxDay = Math.max(1, ...days.map((d) => Number(d.sales)));
+  const methods = r ? Object.entries(r.methods || {}) : [];
+  const mTotal = methods.reduce((a, [, v]) => a + Number(v), 0) || 1;
+  const kinds = r ? Object.entries(r.expense_kinds || {}).sort((a, b) => b[1] - a[1]) : [];
+
+  return (
+    <Screen bg={C.page}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <BackButton onPress={close} />
+        <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">التقارير</T>
+      </View>
+      <Chips items={[['day', 'اليوم'], ['yesterday', 'مبارح'], ['week', 'هالأسبوع'], ['month', 'هالشهر'], ['last', 'الشهر الماضي']]} value={id} onChange={setId} />
+      <Notice text={err} kind="info" />
+      {!r && !err ? <ActivityIndicator color={C.blue} /> : null}
+      {r ? (
+        <>
+          <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 6 }}>
+            <T style={{ fontSize: 14, color: '#DCE6FF' }}>صافي الربح (بعد المصاريف)</T>
+            <T weight="bold" style={{ fontSize: 32, color: Number(r.net) < 0 ? '#FECACA' : '#fff' }}>{money(r.net, cur)}</T>
+            <T style={{ fontSize: 13, color: '#DCE6FF' }}>ربح البيع {money(r.profit, cur)} − المصاريف {money(r.expenses, cur)}</T>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Big label="المبيعات" value={money(r.sales, cur)} sub={`${r.invoices} فاتورة`} />
+            <Big label="معدل الفاتورة" value={money(r.avg, cur)} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Big label="الخصومات" value={money(r.discount, cur)} color={Number(r.discount) ? C.red : C.ink} />
+            <Big label="المرتجعات" value={money(r.returns, cur)} color={Number(r.returns) ? C.red : C.ink} />
+          </View>
+
+          {days.length > 1 ? (
+            <Card title="المبيعات كل يوم">
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 120 }}>
+                {days.map((d) => (
+                  <View key={d.day} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }} accessibilityLabel={`${dayLabel(d.day)} ${money(d.sales, cur)}`}>
+                    <View style={{ width: '70%', maxWidth: 22, height: `${Math.max(3, (Number(d.sales) / maxDay) * 100)}%`, backgroundColor: C.blue, borderTopLeftRadius: 6, borderTopRightRadius: 6 }} />
+                  </View>
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <T style={{ fontSize: 11, color: C.muted }}>{dayLabel(days[0].day)}</T>
+                <T style={{ fontSize: 11, color: C.muted }}>أعلى يوم: {money(maxDay, cur)}</T>
+                <T style={{ fontSize: 11, color: C.muted }}>{dayLabel(days[days.length - 1].day)}</T>
+              </View>
+            </Card>
+          ) : null}
+
+          {methods.length ? (
+            <Card title="كيف دفعوا الزباين">
+              <View style={{ flexDirection: 'row', height: 12, borderRadius: 99, overflow: 'hidden', gap: 2 }}>
+                {methods.map(([k, v]) => <View key={k} style={{ flex: Number(v), backgroundColor: { cash: C.green, transfer: C.blue, debt: '#D97706' }[k] }} />)}
+              </View>
+              {methods.map(([k, v]) => <Line key={k} k={`${METHOD[k]} (${Math.round((Number(v) / mTotal) * 100)}%)`} v={money(v, cur)} />)}
+            </Card>
+          ) : null}
+
+          {(r.top || []).length ? (
+            <Card title="أكتر الأصناف بيعاً">
+              {r.top.map((p, i) => (
+                <View key={p.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <T weight="semibold" style={{ width: 20, color: C.muted, fontSize: 13 }}>{i + 1}</T>
+                  <View style={{ flex: 1 }}>
+                    <T weight="medium" style={{ fontSize: 14 }}>{p.name}</T>
+                    <T style={{ fontSize: 12, color: C.muted }}>انباع {Number(p.qty)} · ربح {money(p.profit, cur)}</T>
+                  </View>
+                  <T weight="semibold" style={{ fontSize: 14 }}>{money(p.sales, cur)}</T>
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
+          <Card title="المصاريف">
+            {kinds.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>ما في مصاريف بهالفترة.</T> : kinds.map(([k, v]) => <Line key={k} k={KINDS[k] || k} v={money(v, cur)} />)}
+            {kinds.length ? <Line k="المجموع" v={money(r.expenses, cur)} color={C.red} /> : null}
+          </Card>
+
+          <Card title="الديون">
+            <Line k="الديون اللي إلك هلأ (كلها)" v={money(r.debts_out, cur)} color="#B45309" />
+            <Line k="انحصّل من الديون بهالفترة" v={money(r.collected, cur)} color={C.green} />
+          </Card>
+        </>
+      ) : null}
+    </Screen>
+  );
+}
