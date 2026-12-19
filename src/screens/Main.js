@@ -50,7 +50,7 @@ function Tabs({ onSignOut }) {
           {TABS.map(([id, label, d]) => {
             const on = id === tab;
             return (
-              <Pressable key={id} onPress={() => go(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4 }}>
+              <Pressable key={id} onPress={() => go(id)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4 }}>
                 <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={on ? C.blue : C.muted} strokeWidth={on ? 2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
                 <T weight={on ? 'semibold' : 'regular'} style={{ fontSize: 11, color: on ? C.blue : C.muted, textAlign: 'center' }}>{label}</T>
               </Pressable>

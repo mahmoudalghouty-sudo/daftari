@@ -14,6 +14,23 @@ if (Platform.OS === 'web') {
   I18nManager.forceRTL(true);
 }
 
+
+// لما ينزل تحديث جديد للموقع، المتصفح أحياناً بيضل محتفظ بالنسخة القديمة.
+// هون بنفحص رقم النسخة، ولو في جديد بنحمّل الصفحة من جديد.
+if (Platform.OS === 'web' && typeof window !== 'undefined' && process.env.EXPO_PUBLIC_BUILD) {
+  const base = window.location.pathname.replace(/[^/]*$/, '');
+  fetch(base + 'version.json?ts=' + Date.now(), { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((v) => {
+      if (!v || !v.build || v.build === process.env.EXPO_PUBLIC_BUILD) return;
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('v') === v.build) return;
+      url.searchParams.set('v', v.build);
+      window.location.replace(url.toString());
+    })
+    .catch(() => {});
+}
+
 const EMPTY = { phone: '', code: '', password: '', shopName: '', ownerName: '', shopType: 'market', currency: 'ILS' };
 
 export default function App() {
