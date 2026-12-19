@@ -18,6 +18,7 @@ const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const weekStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 1) % 7));
 const dateAr = (s, opt = { day: 'numeric', month: 'long' }) => (s ? new Date(String(s).length === 10 ? s + 'T12:00:00' : s).toLocaleDateString('ar-JO-u-nu-latn', opt) : '');
 const daysLeft = (s) => Math.ceil((new Date(s + 'T23:59:59') - new Date()) / 86400000);
+const nDays = (n) => (Number(n) === 0 ? 'ولا يوم' : Number(n) === 1 ? 'يوم واحد' : Number(n) === 2 ? 'يومين' : Number(n) <= 10 ? `${n} أيام` : `${n} يوم`);
 const openWa = (phone, text) => Linking.openURL(`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`);
 
 const I = ({ d, size = 20, color = C.blue }) => (
@@ -198,7 +199,7 @@ function Codes({ back }) {
 
       {made ? (
         <Card style={{ alignItems: 'center', borderWidth: 1.5, borderColor: C.blue }}>
-          <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>الكود الجديد لـ {made.phone}</T>
+          <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>الكود الجديد لـ {'\u2066' + made.phone + '\u2069'}</T>
           <T weight="bold" selectable style={{ fontSize: 34, letterSpacing: 3, textAlign: 'center', writingDirection: 'ltr' }}>{made.code}</T>
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
             <View style={{ flex: 1 }}><Button title="ابعته واتساب" onPress={() => openWa(made.phone, msg(made))} /></View>
@@ -217,7 +218,7 @@ function Codes({ back }) {
             <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#F1F4F9' }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <T weight="semibold" style={{ fontSize: 15, letterSpacing: 1 }}>{c.code}</T>
-                <T style={{ fontSize: 12, color: C.muted }}>{c.phone} · {dateAr(c.created_at)}</T>
+                <T style={{ fontSize: 12, color: C.muted }}>{'\u2066' + c.phone + '\u2069'} · {dateAr(c.created_at)}</T>
               </View>
               {label === 'بستنى' ? <Small title="ألغيه" color={C.red} bg={C.redSoft} onPress={() => cancel(c.id)} label={`ألغي الكود ${c.code}`} /> : null}
               <T weight="medium" style={{ fontSize: 12, color: fg, backgroundColor: bg, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, overflow: 'hidden' }}>{label}</T>
@@ -254,7 +255,7 @@ function Shops({ back, shops, open }) {
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <T weight="medium" style={{ fontSize: 15 }}>{s.name}</T>
-              <T style={{ fontSize: 12, color: C.muted }}>{s.owner_name} · {TYPES[s.shop_type] || ''} · اشتغل {s.days_week} أيام هالأسبوع</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{s.owner_name} · {TYPES[s.shop_type] || ''} · اشتغل {nDays(s.days_week)} هالأسبوع</T>
             </View>
             <View style={{ alignItems: 'flex-start', gap: 4 }}>
               <Badge status={s.status} />
@@ -309,7 +310,7 @@ function ShopPage({ shop: s, back, reload }) {
   const info = [
     ['صاحب المحل', s.owner_name], ['الجوال', s.phone], ['نوع المحل', TYPES[s.shop_type] || s.shop_type], ['العملة', s.currency],
     ['سجّل من', dateAr(s.created_at, { day: 'numeric', month: 'long', year: 'numeric' })],
-    ['آخر يوم اشتغل', s.last_day ? dateAr(s.last_day) : 'لسا ما باع'], ['أيام هالأسبوع', String(s.days_week)], ['عدد الحسابات', String(s.members)],
+    ['آخر يوم اشتغل', s.last_day ? dateAr(s.last_day) : 'لسا ما باع'], ['اشتغل هالأسبوع', nDays(s.days_week)], ['عدد الحسابات', String(s.members)],
   ];
 
   return (
@@ -385,7 +386,7 @@ function BillRow({ b, busy, mark, name }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, gap: 2 }}>
           {name ? <T weight="medium" style={{ fontSize: 14 }}>{name}</T> : null}
-          <T style={{ fontSize: 12, color: C.muted }}>{dateAr(b.week_start)} – {dateAr(ymd(end))} · {b.days} أيام × {money(b.daily_price)}</T>
+          <T style={{ fontSize: 12, color: C.muted }}>{dateAr(b.week_start)} – {dateAr(ymd(end))} · {nDays(b.days)} × {money(b.daily_price)}</T>
         </View>
         <View style={{ alignItems: 'flex-start', gap: 4 }}>
           <T weight="semibold" style={{ fontSize: 15 }}>{money(b.amount)}</T>
