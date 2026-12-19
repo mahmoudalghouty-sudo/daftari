@@ -99,6 +99,7 @@ export function Cashier({ goInventory }) {
               <View style={{ flex: 1 }}>
                 <T weight="medium" style={{ fontSize: 14 }}>{p.name}</T>
                 <T style={{ fontSize: 12, color: C.muted }}>{money(p.sell_price, cur)} للقطعة</T>
+                {n > Number(p.qty) ? <T style={{ fontSize: 11, color: '#B45309' }}>{Number(p.qty) > 0 ? `الموجود ${Number(p.qty)} بس، تأكد من البضاعة` : 'مسجّل إنه خالص، تأكد من البضاعة'}</T> : null}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.page, borderRadius: 12, padding: 3 }}>
                 <Pressable onPress={() => add(p.id, 1)} accessibilityLabel="زيد واحد" style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>

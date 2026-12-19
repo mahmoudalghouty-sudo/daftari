@@ -260,6 +260,7 @@ export function CustomerPage({ id, close }) {
     setErr('');
     const v = num(amount);
     if (v <= 0) return setErr('اكتب المبلغ اللي دفعه');
+    if (v > Number(c.balance) + 0.001) return setErr(`المبلغ أكبر من اللي عليه (${money(c.balance, cur)})`);
     setBusy(true);
     const r = await saveRow('debt_moves', { shop_id: shop.id, customer_id: id, kind: 'pay', amount: v, method, created_at: new Date().toISOString() });
     setBusy(false);
