@@ -4,6 +4,7 @@ import { C, F, T, Screen, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num } from '../store';
 import { SearchBox, Chips, Card, Toggle } from './Inventory';
+import { CustomerPicker } from './Debts';
 
 export function Cashier({ goInventory }) {
   const { shop, products, categories, accounts, can, cur, refresh } = useShop();
@@ -139,8 +140,9 @@ const Row = ({ label, value }) => (
 );
 
 function Payment({ total, lines, disc, close, onPaid }) {
-  const { shop, accounts, cur } = useShop();
+  const { shop, accounts, cur, can } = useShop();
   const [method, setMethod] = useState('transfer');
+  const [cust, setCust] = useState(null);
   const [account, setAccount] = useState(accounts[0] ? accounts[0].id : null);
   const [arrived, setArrived] = useState(true);
   const [given, setGiven] = useState('');
@@ -151,6 +153,7 @@ function Payment({ total, lines, disc, close, onPaid }) {
   async function confirm() {
     setErr('');
     if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
+    if (method === 'debt' && !cust) return setErr('اختار الزبون اللي رح ينسجل عليه الدين');
     setBusy(true);
     const { data, error } = await supabase.rpc('make_sale', {
       p_shop: shop.id,
@@ -160,11 +163,12 @@ function Payment({ total, lines, disc, close, onPaid }) {
       p_account: method === 'transfer' ? account : null,
       p_transfer_status: arrived ? 'confirmed' : 'pending',
       p_cash_given: method === 'cash' && given ? num(given) : null,
+      p_customer: method === 'debt' ? cust.customer_id : null,
     });
     setBusy(false);
     if (error) return setErr(niceError(error));
     const { data: sale } = await supabase.from('sales').select('*').eq('id', data).single();
-    onPaid({ ...(sale || {}), change: method === 'cash' && given ? change : null });
+    onPaid({ ...(sale || {}), change: method === 'cash' && given ? change : null, customerName: method === 'debt' ? cust.name : null });
   }
 
   const tab = (id, label) => {
@@ -190,10 +194,15 @@ function Payment({ total, lines, disc, close, onPaid }) {
         <T weight="bold" style={{ fontSize: 28 }}>{money(total, cur)}</T>
       </View>
       <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.page, borderRadius: 16, padding: 4 }}>
-        {tab('transfer', 'تحويل')}{tab('cash', 'كاش')}
+        {tab('transfer', 'تحويل')}{tab('cash', 'كاش')}{can('debt') ? tab('debt', 'دين') : null}
       </View>
 
-      {method === 'transfer' ? (
+      {method === 'debt' ? (
+        <View style={{ gap: 10 }}>
+          <T weight="semibold" style={{ fontSize: 14 }}>على حساب مين؟</T>
+          <CustomerPicker value={cust} onChange={setCust} />
+        </View>
+      ) : method === 'transfer' ? (
         <View style={{ gap: 12 }}>
           {accounts.length ? (
             <>
@@ -260,6 +269,7 @@ function Done({ sale, onNew }) {
         <T weight="bold" style={{ fontSize: 24, textAlign: 'center' }}>انباعت!</T>
         <T style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>فاتورة رقم {sale.invoice_no} · {money(sale.total, cur)}</T>
         {sale.change != null ? <T weight="semibold" style={{ fontSize: 18, color: C.green, textAlign: 'center' }}>الباقي للزبون: {money(sale.change, cur)}</T> : null}
+        {sale.customerName ? <T style={{ fontSize: 14, color: C.red, textAlign: 'center' }}>انسجل دين على {sale.customerName}</T> : null}
         {sale.method === 'transfer' && sale.transfer_status === 'pending' ? <T style={{ fontSize: 13, color: '#B45309', textAlign: 'center' }}>التحويل بانتظار التأكيد</T> : null}
       </View>
       <Button title="بيع جديد" onPress={onNew} />

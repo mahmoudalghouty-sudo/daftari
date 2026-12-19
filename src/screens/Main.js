@@ -5,6 +5,8 @@ import { ShopProvider } from '../store';
 import { Home } from './Home';
 import { Cashier } from './Cashier';
 import { Inventory, ItemEditor } from './Inventory';
+import { Debts, NewDebt, CustomerPage } from './Debts';
+import { Expenses, AddExpense } from './Expenses';
 
 const TABS = [
   ['home', 'الرئيسية', 'M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z'],
@@ -24,22 +26,28 @@ export function Main({ shop, member, onSignOut }) {
 function Tabs({ onSignOut }) {
   const [tab, setTab] = useState('home');
   const [editing, setEditing] = useState(undefined); // undefined = مش مفتوح، null = صنف جديد
+  const [debtView, setDebtView] = useState(null); // null | 'new' | customer id
+  const [expView, setExpView] = useState(null); // null | 'list' | 'add'
   const [tick, setTick] = useState(0);
 
-  const go = (t, sub) => { setTab(t); if (t === 'inventory' && sub === 'new') setEditing(null); else setEditing(undefined); setTick((x) => x + 1); };
+  const go = (t, sub) => {
+    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null);
+    if (t === 'inventory' && sub === 'new') setEditing(null);
+    if (t === 'debts' && sub === 'new') setDebtView('new');
+    if (t === 'home' && sub === 'expenses') setExpView('list');
+    if (t === 'home' && sub === 'expense') setExpView('add');
+    setTick((x) => x + 1);
+  };
 
   let body;
   if (tab === 'inventory' && editing !== undefined) body = <ItemEditor item={editing} close={() => setEditing(undefined)} />;
   else if (tab === 'inventory') body = <Inventory openItem={(p) => setEditing(p)} />;
   else if (tab === 'cashier') body = <Cashier goInventory={() => go('inventory')} />;
-  else if (tab === 'debts') body = (
-    <Screen bg={C.page}>
-      <T weight="semibold" style={{ fontSize: 22 }}>الديون</T>
-      <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 22 }}>
-        <T style={{ color: C.muted, textAlign: 'center', lineHeight: 24 }}>الديون جاية بالخطوة الجاية إن شاء الله.</T>
-      </View>
-    </Screen>
-  );
+  else if (tab === 'debts' && debtView === 'new') body = <NewDebt close={(id) => setDebtView(id || null)} />;
+  else if (tab === 'debts' && debtView) body = <CustomerPage id={debtView} close={() => setDebtView(null)} />;
+  else if (tab === 'debts') body = <Debts openCustomer={setDebtView} newDebt={() => setDebtView('new')} />;
+  else if (expView === 'add') body = <AddExpense close={() => { setExpView('list'); setTick((x) => x + 1); }} />;
+  else if (expView === 'list') body = <Expenses tick={tick} close={() => setExpView(null)} openAdd={() => setExpView('add')} />;
   else body = <Home go={go} tick={tick} onSignOut={onSignOut} />;
 
   return (

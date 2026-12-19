@@ -44,7 +44,7 @@ export function Home({ go, tick, onSignOut }) {
         <View style={{ gap: 4 }}>
           <T style={{ fontSize: 14, color: '#DCE6FF' }}>مبيعات اليوم</T>
           <T weight="bold" style={{ fontSize: 34, color: '#fff' }}>{money(sum ? sum.sales : 0, cur)}</T>
-          <T style={{ fontSize: 13, color: '#DCE6FF' }}>تحويل {money(sum ? sum.transfer : 0, cur)} · كاش {money(sum ? sum.cash : 0, cur)}</T>
+          <T style={{ fontSize: 13, color: '#DCE6FF' }}>تحويل {money(sum ? sum.transfer : 0, cur)} · كاش {money(sum ? sum.cash : 0, cur)}{sum && Number(sum.debt) > 0 ? ` · دين ${money(sum.debt, cur)}` : ''}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {showMoney ? <Mini label="الربح" value={money(sum ? sum.profit : 0, cur)} /> : null}
@@ -56,8 +56,15 @@ export function Home({ go, tick, onSignOut }) {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Quick label="بيع جديد" d="M12 5v14M5 12h14" primary onPress={() => go('cashier')} />
         {can('stock') ? <Quick label="إضافة صنف" d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8" onPress={() => go('inventory', 'new')} /> : null}
-        <Quick label="البضاعة" d="M4 6h16M4 12h16M4 18h10" onPress={() => go('inventory')} />
+        {can('expense') ? <Quick label="مصروف" d="M3 6h18v13H3zM3 10h18M7 15h4" onPress={() => go('home', 'expense')} /> : null}
+        {can('debt') ? <Quick label="دين" d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8M8 17h5" onPress={() => go('debts', 'new')} /> : null}
       </View>
+      {can('expense') || can('reports') ? (
+        <Pressable onPress={() => go('home', 'expenses')} accessibilityRole="button" style={{ backgroundColor: '#fff', borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <T weight="medium" style={{ fontSize: 14 }}>المصاريف</T>
+          <T style={{ fontSize: 13, color: C.blue }}>شوف كل المصاريف ‹</T>
+        </Pressable>
+      ) : null}
 
       {lowItems.length ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 10 }}>
@@ -77,7 +84,7 @@ export function Home({ go, tick, onSignOut }) {
           <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < recent.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
             <View style={{ flex: 1 }}>
               <T weight="medium" style={{ fontSize: 14 }}>فاتورة {s.invoice_no}</T>
-              <T style={{ fontSize: 12, color: C.muted }}>{s.method === 'cash' ? 'كاش' : s.method === 'transfer' ? (s.transfer_status === 'pending' ? 'تحويل · بانتظار التأكيد' : 'تحويل') : 'دين'} · {new Date(s.created_at).toLocaleTimeString('ar', { hour: 'numeric', minute: '2-digit' })}</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{s.method === 'cash' ? 'كاش' : s.method === 'transfer' ? (s.transfer_status === 'pending' ? 'تحويل · بانتظار التأكيد' : 'تحويل') : 'دين'} · {new Date(s.created_at).toLocaleTimeString('ar-JO-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</T>
             </View>
             <T weight="semibold" style={{ fontSize: 15 }}>{money(s.total, cur)}</T>
           </View>
@@ -95,7 +102,7 @@ const Mini = ({ label, value }) => (
 );
 
 const Quick = ({ label, d, primary, onPress }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, alignItems: 'center', gap: 8 }}>
+  <Pressable onPress={onPress} accessibilityRole="button" style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 2, alignItems: 'center', gap: 8 }}>
     <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: primary ? C.blue : C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
       <I d={d} color={primary ? '#fff' : C.blue} />
     </View>
