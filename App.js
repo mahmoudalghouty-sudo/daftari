@@ -98,7 +98,7 @@ export default function App() {
   const screens = {
     welcome: <Welcome {...p} />,
     login: <Login {...p} />,
-    signup: <Signup {...p} />,
+    signup: <Signup {...p} onRegistered={async () => { await loadShop(); setDraft(EMPTY); }} />,
     shopInfo: <ShopInfo {...p} />,
     shopType: <ShopType {...p} />,
     currency: <Currency {...p} onRegistered={async () => { await loadShop(); setDraft(EMPTY); }} />,

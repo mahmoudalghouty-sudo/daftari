@@ -43,6 +43,7 @@ import { Cashier } from './Cashier';
 import { Inventory, ItemEditor } from './Inventory';
 import { Debts, NewDebt, CustomerPage } from './Debts';
 import { Expenses, AddExpense } from './Expenses';
+import { Settings } from './Settings';
 
 const TABS = [
   ['home', 'الرئيسية', 'M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z'],
@@ -71,10 +72,12 @@ function Tabs({ onSignOut, openAdmin }) {
   const [editing, setEditing] = useState(undefined); // undefined = مش مفتوح، null = صنف جديد
   const [debtView, setDebtView] = useState(null); // null | 'new' | customer id
   const [expView, setExpView] = useState(null); // null | 'list' | 'add'
+  const [settings, setSettings] = useState(false);
   const [tick, setTick] = useState(0);
 
   const go = (t, sub) => {
-    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null);
+    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false);
+    if (t === 'home' && sub === 'settings') setSettings(true);
     if (t === 'inventory' && sub === 'new') setEditing(null);
     if (t === 'debts' && sub === 'new') setDebtView('new');
     if (t === 'home' && sub === 'expenses') setExpView('list');
@@ -83,7 +86,8 @@ function Tabs({ onSignOut, openAdmin }) {
   };
 
   let body;
-  if (tab === 'inventory' && editing !== undefined) body = <ItemEditor item={editing} close={() => setEditing(undefined)} />;
+  if (settings) body = <Settings close={() => go('home')} onSignOut={onSignOut} />;
+  else if (tab === 'inventory' && editing !== undefined) body = <ItemEditor item={editing} close={() => setEditing(undefined)} />;
   else if (tab === 'inventory') body = <Inventory openItem={(p) => setEditing(p)} />;
   else if (tab === 'cashier') body = <Cashier goInventory={() => go('inventory')} />;
   else if (tab === 'debts' && debtView === 'new') body = <NewDebt close={(id) => setDebtView(id || null)} />;

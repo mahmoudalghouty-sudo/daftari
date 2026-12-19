@@ -54,9 +54,15 @@ export function Login({ go }) {
     if (phoneKey(phone).length < 9) return setErr('اكتب رقم جوالك كامل');
     if (!pass) return setErr('اكتب كلمة المرور');
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: phoneToLogin(phone), password: pass });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: phoneToLogin(phone), password: pass });
+    if (error) { setBusy(false); return setErr(niceError(error)); }
+    // حساب بدون محل شغّال (مثلاً كاشير صاحب المحل وقّفه)
+    const { data: m } = await supabase.from('shop_members').select('id').eq('user_id', data.user.id).eq('active', true).limit(1);
     setBusy(false);
-    if (error) setErr(niceError(error));
+    if (!m || !m.length) {
+      await supabase.auth.signOut();
+      setErr('حسابك مش مربوط بمحل هلأ. لو إنت كاشير، صاحب المحل وقّف حسابك؛ احكي معه.');
+    }
   }
 
   return (
@@ -82,7 +88,7 @@ export function Login({ go }) {
   );
 }
 
-export function Signup({ go, draft, setDraft }) {
+export function Signup({ go, draft, setDraft, onRegistered }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(draft.password || '');
@@ -100,13 +106,36 @@ export function Signup({ go, draft, setDraft }) {
     if (error) return setErr(niceError(error));
     const msg = { wrong: 'الكود مش صحيح أو مش لهاد الرقم', used: 'الكود انستخدم من قبل', expired: 'الكود انتهت مدته، اطلب كود جديد' }[data];
     if (msg) return setErr(msg);
+    if (data === 'staff') return joinAsCashier();
     go('shopInfo');
+  }
+
+  // كود كاشير: بنعمل الحساب وبنربطه بالمحل على طول
+  async function joinAsCashier() {
+    setBusy(true);
+    try {
+      const email = phoneToLogin(draft.phone);
+      let { data, error } = await supabase.auth.signUp({ email, password: draft.password });
+      if (error && /already registered|already exists/i.test(error.message)) {
+        ({ data, error } = await supabase.auth.signInWithPassword({ email, password: draft.password }));
+      }
+      if (error) throw error;
+      if (!data.session) throw new Error('Email not confirmed');
+      const { error: e2 } = await supabase.rpc('join_shop', { p_code: draft.code, p_phone: draft.phone });
+      if (e2) throw e2;
+      await onRegistered();
+      go('ready');
+    } catch (e) {
+      setErr(niceError(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row' }}><BackButton onPress={() => go('welcome')} /></View>
-      <Title title="حساب جديد" sub="بتحتاج كود تفعيل من إدارة دفتري" />
+      <Title title="حساب جديد" sub="بتحتاج كود من إدارة دفتري، أو من صاحب المحل لو إنت كاشير" />
       <View style={{ gap: 14 }}>
         <Field label="رقم الجوال" value={draft.phone} onChangeText={set('phone')} placeholder="059x xxx xxx" ltr keyboardType="phone-pad" />
         <View style={{ gap: 4 }}>
@@ -237,7 +266,8 @@ export function Currency({ go, draft, setDraft, onRegistered }) {
   );
 }
 
-export function Ready({ go, shop }) {
+export function Ready({ go, shop, member }) {
+  const cashier = member && member.role === 'cashier';
   return (
     <Screen>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
@@ -246,8 +276,8 @@ export function Ready({ go, shop }) {
             <Icon d="M5 12l5 5L20 7" size={40} color="#fff" />
           </View>
         </View>
-        <T weight="bold" style={{ fontSize: 28, textAlign: 'center' }}>محلك جاهز!</T>
-        <T style={{ fontSize: 15, color: C.muted, textAlign: 'center', lineHeight: 26 }}>{shop ? shop.name : 'محلك'} صار على دفتري.{'\n'}ضيف بضاعتك وابلش بيع.</T>
+        <T weight="bold" style={{ fontSize: 28, textAlign: 'center' }}>{cashier ? 'أهلاً فيك!' : 'محلك جاهز!'}</T>
+        <T style={{ fontSize: 15, color: C.muted, textAlign: 'center', lineHeight: 26 }}>{cashier ? `صرت كاشير بـ${shop ? shop.name : 'المحل'}.\nبتقدر تبلش بيع.` : `${shop ? shop.name : 'محلك'} صار على دفتري.\nضيف بضاعتك وابلش بيع.`}</T>
       </View>
       <Button title="روح للرئيسية" onPress={() => go('home')} />
     </Screen>
