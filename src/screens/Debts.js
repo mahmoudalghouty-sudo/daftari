@@ -8,7 +8,12 @@ import { SearchBox, Chips, Card } from './Inventory';
 const DAY = 86400000;
 export function daysSince(c) {
   const ref = c.last_pay || c.first_take;
-  return ref ? Math.floor((Date.now() - new Date(ref)) / DAY) : 0;
+  return ref ? Math.max(0, Math.floor((Date.now() - new Date(ref)) / DAY)) : 0;
+}
+export function ago(c) {
+  const d = daysSince(c);
+  const w = d <= 0 ? 'اليوم' : d === 1 ? 'مبارح' : d === 2 ? 'يومين' : `${d} يوم`;
+  return c.last_pay ? (d <= 0 ? 'دفع اليوم' : `آخر دفعة من ${w}`) : (d <= 0 ? 'عليه من اليوم' : `عليه من ${w}`);
 }
 export const isLate = (c) => Number(c.balance) > 0 && daysSince(c) > 30;
 
@@ -66,7 +71,7 @@ export function Debts({ openCustomer, newDebt }) {
           <T weight="bold" style={{ fontSize: 32, color: '#fff' }}>{money(total, cur)}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Mini label="عليهم ديون" value={`${owing.length} زبائن`} />
+          <Mini label="عليهم ديون" value={owing.length === 0 ? "ولا حدا" : owing.length === 1 ? "زبون واحد" : owing.length === 2 ? "زبونين" : owing.length <= 10 ? `${owing.length} زبائن` : `${owing.length} زبون`} />
           <Mini label="انحصّل هالشهر" value={money(collected, cur)} />
         </View>
       </View>
@@ -87,7 +92,7 @@ export function Debts({ openCustomer, newDebt }) {
                 <View style={{ flex: 1, gap: 2 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{c.name}</T>
                   <T style={{ fontSize: 12, color: late ? C.red : C.muted }}>
-                    {Number(c.balance) <= 0 ? 'ما عليه إشي' : `${late ? 'متأخر · ' : ''}${c.last_pay ? `آخر دفعة من ${d} يوم` : `عليه من ${d} يوم`}`}
+                    {Number(c.balance) <= 0 ? 'ما عليه إشي' : `${late ? 'متأخر · ' : ''}${ago(c)}`}
                   </T>
                 </View>
                 <T weight="semibold" style={{ fontSize: 15, color: late ? C.red : C.ink }}>{money(c.balance, cur)}</T>
@@ -247,7 +252,7 @@ export function CustomerPage({ id, close }) {
       <View style={{ backgroundColor: '#fff', borderRadius: 24, padding: 20, alignItems: 'center', gap: 6 }}>
         <T style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>{bal > 0 ? 'عليه' : bal < 0 ? 'إله عندك' : 'ما عليه إشي'}</T>
         <T weight="bold" style={{ fontSize: 38, color: bal > 0 ? C.red : C.green, textAlign: 'center' }}>{money(Math.abs(bal), cur)}</T>
-        {bal > 0 ? <T style={{ fontSize: 12, color: '#9A3412', backgroundColor: '#FFF7ED', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 99, overflow: 'hidden' }}>{c.last_pay ? `آخر دفعة من ${daysSince(c)} يوم` : `عليه من ${daysSince(c)} يوم`}</T> : null}
+        {bal > 0 ? <T style={{ fontSize: 12, color: '#9A3412', backgroundColor: '#FFF7ED', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 99, overflow: 'hidden' }}>{ago(c)}</T> : null}
       </View>
 
       {paying ? (

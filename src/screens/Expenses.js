@@ -148,7 +148,7 @@ export function AddExpense({ close }) {
     setErr('');
     if (num(amount) <= 0) return setErr('اكتب المبلغ');
     setBusy(true);
-    const { error } = await supabase.from('expenses').insert({ shop_id: shop.id, kind, amount: num(amount), method, note: note.trim() || null, recurring });
+    const { error } = await supabase.from('expenses').insert({ shop_id: shop.id, kind, amount: num(amount), method, note: note.trim() || null, recurring, spent_on: ymd(new Date()) });
     setBusy(false);
     if (error) return setErr(niceError(error));
     close(true);
