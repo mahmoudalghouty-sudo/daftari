@@ -1,0 +1,477 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Pressable, Linking, TextInput, ActivityIndicator, Platform } from 'react-native';
+import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '../ui';
+import { supabase, niceError, phoneKey } from '../supabase';
+import { money } from '../store';
+import { waNumber } from './Debts';
+
+const APP_LINK = 'https://mahmoudalghouty-sudo.github.io/daftari/';
+const STATUS = {
+  trial: ['تجربة', C.blue, C.blueSoft],
+  active: ['شغّال', C.green, C.greenSoft],
+  late: ['متأخر', '#9A3412', '#FFF7ED'],
+  off: ['موقوف', C.red, C.redSoft],
+};
+const TYPES = { market: 'سوبر ماركت', clothes: 'ملابس', home: 'أدوات منزلية', pharma: 'صيدلية', tech: 'إلكترونيات', other: 'غيره' };
+
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const weekStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 1) % 7));
+const dateAr = (s, opt = { day: 'numeric', month: 'long' }) => (s ? new Date(String(s).length === 10 ? s + 'T12:00:00' : s).toLocaleDateString('ar-JO-u-nu-latn', opt) : '');
+const daysLeft = (s) => Math.ceil((new Date(s + 'T23:59:59') - new Date()) / 86400000);
+const openWa = (phone, text) => Linking.openURL(`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`);
+
+const I = ({ d, size = 20, color = C.blue }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
+);
+const Card = ({ children, style }) => <View style={[{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 12 }, style]}>{children}</View>;
+const Badge = ({ status }) => {
+  const [label, fg, bg] = STATUS[status] || STATUS.trial;
+  return <T weight="medium" style={{ fontSize: 12, color: fg, backgroundColor: bg, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, overflow: 'hidden', textAlign: 'center' }}>{label}</T>;
+};
+const Head = ({ title, sub, onBack, right }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <BackButton onPress={onBack} />
+    <View style={{ flex: 1, gap: 2 }}>
+      <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">{title}</T>
+      {sub ? <T style={{ fontSize: 13, color: C.muted }}>{sub}</T> : null}
+    </View>
+    {right}
+  </View>
+);
+const Chips = ({ items, value, onChange }) => (
+  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    {items.map(([id, label]) => {
+      const on = id === value;
+      return (
+        <Pressable key={id} onPress={() => onChange(id)} accessibilityRole="button" accessibilityState={{ selected: on }}
+          style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 99, backgroundColor: on ? C.ink : '#fff', borderWidth: 1, borderColor: on ? C.ink : C.lineSoft }}>
+          <T weight="medium" style={{ fontSize: 13, color: on ? '#fff' : C.ink }}>{label}</T>
+        </Pressable>
+      );
+    })}
+  </View>
+);
+const Mini = ({ label, value }) => (
+  <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, padding: 10, gap: 2 }}>
+    <T style={{ fontSize: 12, color: '#DCE6FF' }}>{label}</T>
+    <T weight="semibold" style={{ fontSize: 17, color: '#fff' }}>{value}</T>
+  </View>
+);
+const Small = ({ title, onPress, color = C.blue, bg = C.blueSoft, label }) => (
+  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label || title}
+    style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+    <T weight="semibold" style={{ fontSize: 13, color, textAlign: 'center' }}>{title}</T>
+  </Pressable>
+);
+
+// ───────────────────────── اللوحة كلها
+export function AdminPanel({ close }) {
+  const [view, setView] = useState('home');
+  const [shops, setShops] = useState(null);
+  const [err, setErr] = useState('');
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('admin_shops');
+    if (error) setErr(niceError(error)); else { setErr(''); setShops(data || []); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const back = () => { setView('home'); load(); };
+  if (view === 'codes') return <Codes back={back} />;
+  if (view === 'bills') return <Bills back={back} shops={shops || []} />;
+  if (view === 'shops') return <Shops back={back} shops={shops} open={(id) => setView('shop:' + id)} />;
+  if (view.startsWith('shop:')) {
+    const shop = (shops || []).find((s) => s.id === view.slice(5));
+    if (shop) return <ShopPage shop={shop} back={() => { setView('shops'); load(); }} reload={load} />;
+  }
+  return <AdminHome close={close} shops={shops} err={err} go={setView} />;
+}
+
+// ───────────────────────── الرئيسية
+function AdminHome({ close, shops, err, go }) {
+  const list = shops || [];
+  const by = (st) => list.filter((s) => s.status === st).length;
+  const owed = list.reduce((a, s) => a + Number(s.owed || 0), 0);
+  const weekMoney = list.filter((s) => s.status !== 'trial' && s.status !== 'off').reduce((a, s) => a + Number(s.days_week) * Number(s.daily_price), 0);
+  const attention = list.filter((s) => s.status === 'late' || Number(s.pending) > 0 || (s.status === 'trial' && daysLeft(s.trial_until) <= 3) || (s.status !== 'trial' && Number(s.daily_price) === 0));
+
+  return (
+    <Screen bg={C.page}>
+      <Head title="لوحة التحكم" sub="دفتري · إلك إنت بس" onBack={close} />
+      {err ? <Notice text={err} /> : null}
+      {!shops && !err ? <ActivityIndicator color={C.blue} /> : null}
+
+      <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 14 }}>
+        <View style={{ gap: 4 }}>
+          <T style={{ fontSize: 14, color: '#DCE6FF' }}>إلك عند التجار (مش مدفوع)</T>
+          <T weight="bold" style={{ fontSize: 32, color: '#fff' }}>{money(owed)}</T>
+          <T style={{ fontSize: 13, color: '#DCE6FF' }}>هالأسبوع لحد هلأ: {money(weekMoney)}</T>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Mini label="شغّالين" value={String(by('active'))} />
+          <Mini label="تجربة" value={String(by('trial'))} />
+          <Mini label="متأخرين" value={String(by('late'))} />
+          <Mini label="موقوفين" value={String(by('off'))} />
+        </View>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {[
+          ['codes', 'كود جديد', 'M15 7a4 4 0 11-3.9 4.9L3 20v-3h3v-3h3l2.1-2.1A4 4 0 0115 7z'],
+          ['shops', 'التجار', 'M3 9l1.5-5h15L21 9M4 9v11h16V9M9 20v-6h6v6'],
+          ['bills', 'الدفعات', 'M3 6h18v13H3zM3 10h18M7 15h4'],
+        ].map(([id, label, d], i) => (
+          <Pressable key={id} onPress={() => go(id)} accessibilityRole="button" accessibilityLabel={label}
+            style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, alignItems: 'center', gap: 8 }}>
+            <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: i === 0 ? C.blue : C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <I d={d} color={i === 0 ? '#fff' : C.blue} />
+            </View>
+            <T weight="medium" style={{ fontSize: 13, textAlign: 'center' }}>{label}</T>
+          </Pressable>
+        ))}
+      </View>
+
+      <Card>
+        <T weight="semibold" style={{ fontSize: 16 }}>بدهم انتباهك</T>
+        {attention.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>كل إشي تمام، ما في إشي مستعجل.</T> : null}
+        {attention.slice(0, 6).map((s) => {
+          const why = Number(s.pending) > 0 ? 'بعت إنه دفع، أكّد الدفعة'
+            : s.status === 'late' ? `متأخر · عليه ${money(s.owed)}`
+            : s.status === 'trial' ? (daysLeft(s.trial_until) < 0 ? 'خلصت التجربة' : `التجربة بتخلص بعد ${Math.max(0, daysLeft(s.trial_until))} يوم`)
+            : 'ما حطيت سعر يومي إله';
+          return (
+            <Pressable key={s.id} onPress={() => go('shop:' + s.id)} accessibilityRole="button"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#F1F4F9' }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T weight="medium" style={{ fontSize: 14 }}>{s.name}</T>
+                <T style={{ fontSize: 12, color: '#9A3412' }}>{why}</T>
+              </View>
+              <Badge status={s.status} />
+            </Pressable>
+          );
+        })}
+      </Card>
+    </Screen>
+  );
+}
+
+// ───────────────────────── الأكواد
+function Codes({ back }) {
+  const [phone, setPhone] = useState('');
+  const [days, setDays] = useState('3');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [made, setMade] = useState(null);
+  const [list, setList] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('activation_codes').select('*').order('created_at', { ascending: false }).limit(50);
+    setList(data || []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const make = async () => {
+    setErr('');
+    if (phoneKey(phone).length < 9) return setErr('اكتب رقم جوال التاجر كامل');
+    setBusy(true);
+    const { data, error } = await supabase.rpc('new_activation_code', { p_phone: phone.trim(), p_days: Number(days) });
+    setBusy(false);
+    if (error) return setErr(niceError(error));
+    setMade({ code: data, phone: phone.trim() }); setCopied(false); setPhone(''); load();
+  };
+  const msg = (c) => `أهلاً فيك بدفتري 👋\nهاد كود التفعيل تبعك: ${c.code}\nافتح الرابط وسجّل برقم جوالك نفسه:\n${APP_LINK}`;
+  const copy = async (text) => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch (e) {} };
+  const cancel = async (id) => { await supabase.from('activation_codes').update({ cancelled: true }).eq('id', id); load(); };
+  const state = (c) => (c.used_at ? ['انستعمل', C.green, C.greenSoft] : c.cancelled ? ['ملغي', C.muted, '#F1F4F9'] : new Date(c.expires_at) < new Date() ? ['انتهى', C.red, C.redSoft] : ['بستنى', C.blue, C.blueSoft]);
+
+  return (
+    <Screen bg={C.page}>
+      <Head title="أكواد التفعيل" sub="كل كود لتاجر واحد وبرقمه بس" onBack={back} />
+      <Card>
+        <Field label="رقم جوال التاجر" value={phone} onChangeText={setPhone} placeholder="059x xxx xxx" keyboardType="phone-pad" ltr />
+        <T weight="medium" style={{ fontSize: 14 }}>الكود بيضل شغّال قديش؟</T>
+        <Chips items={[['1', 'يوم'], ['3', '3 أيام'], ['7', 'أسبوع']]} value={days} onChange={setDays} />
+        {err ? <Notice text={err} /> : null}
+        <Button title="طلّع كود" onPress={make} loading={busy} />
+      </Card>
+
+      {made ? (
+        <Card style={{ alignItems: 'center', borderWidth: 1.5, borderColor: C.blue }}>
+          <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>الكود الجديد لـ {made.phone}</T>
+          <T weight="bold" selectable style={{ fontSize: 34, letterSpacing: 3, textAlign: 'center', writingDirection: 'ltr' }}>{made.code}</T>
+          <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
+            <View style={{ flex: 1 }}><Button title="ابعته واتساب" onPress={() => openWa(made.phone, msg(made))} /></View>
+            {Platform.OS === 'web' ? <View style={{ flex: 1 }}><Button title={copied ? 'انتسخ ✓' : 'انسخ الرسالة'} kind="secondary" onPress={() => copy(msg(made))} /></View> : null}
+          </View>
+        </Card>
+      ) : null}
+
+      <Card>
+        <T weight="semibold" style={{ fontSize: 16 }}>آخر الأكواد</T>
+        {!list ? <ActivityIndicator color={C.blue} /> : null}
+        {list && list.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>لسا ما طلّعت ولا كود.</T> : null}
+        {(list || []).map((c) => {
+          const [label, fg, bg] = state(c);
+          return (
+            <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#F1F4F9' }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T weight="semibold" style={{ fontSize: 15, letterSpacing: 1 }}>{c.code}</T>
+                <T style={{ fontSize: 12, color: C.muted }}>{c.phone} · {dateAr(c.created_at)}</T>
+              </View>
+              {label === 'بستنى' ? <Small title="ألغيه" color={C.red} bg={C.redSoft} onPress={() => cancel(c.id)} label={`ألغي الكود ${c.code}`} /> : null}
+              <T weight="medium" style={{ fontSize: 12, color: fg, backgroundColor: bg, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, overflow: 'hidden' }}>{label}</T>
+            </View>
+          );
+        })}
+      </Card>
+    </Screen>
+  );
+}
+
+// ───────────────────────── قائمة التجار
+function Shops({ back, shops, open }) {
+  const [q, setQ] = useState('');
+  const [f, setF] = useState('all');
+  const list = useMemo(() => (shops || []).filter((s) => (f === 'all' || s.status === f) && (!q || s.name.includes(q) || (s.owner_name || '').includes(q) || phoneKey(s.phone).includes(phoneKey(q) || '##'))), [shops, q, f]);
+  return (
+    <Screen bg={C.page}>
+      <Head title="التجار" sub={`${(shops || []).length} محل`} onBack={back} />
+      <View style={{ backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: C.lineSoft, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 }}>
+        <I d="M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-4.3-4.3" color={C.muted} />
+        <TextInput value={q} onChangeText={setQ} placeholder="اسم المحل أو صاحبه أو رقمه" placeholderTextColor="#98A2B3" accessibilityLabel="دوّر على تاجر"
+          style={{ flex: 1, minWidth: 0, paddingVertical: 13, fontFamily: F.regular, fontSize: 15, textAlign: 'right', color: C.ink, outlineStyle: 'none' }} />
+      </View>
+      <Chips items={[['all', 'الكل'], ['trial', 'تجربة'], ['active', 'شغّالين'], ['late', 'متأخرين'], ['off', 'موقوفين']]} value={f} onChange={setF} />
+      {!shops ? <ActivityIndicator color={C.blue} /> : null}
+      <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
+        {shops && list.length === 0 ? <T style={{ fontSize: 13, color: C.muted, paddingVertical: 18 }}>ما في تجار هون.</T> : null}
+        {list.map((s, i) => (
+          <Pressable key={s.id} onPress={() => open(s.id)} accessibilityRole="button" accessibilityLabel={s.name}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: '#F1F4F9' }}>
+            <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <T weight="semibold" style={{ color: C.blue, fontSize: 16, textAlign: 'center' }}>{s.name.trim()[0]}</T>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T weight="medium" style={{ fontSize: 15 }}>{s.name}</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{s.owner_name} · {TYPES[s.shop_type] || ''} · اشتغل {s.days_week} أيام هالأسبوع</T>
+            </View>
+            <View style={{ alignItems: 'flex-start', gap: 4 }}>
+              <Badge status={s.status} />
+              {Number(s.owed) > 0 ? <T style={{ fontSize: 12, color: C.red }}>عليه {money(s.owed)}</T> : null}
+            </View>
+          </Pressable>
+        ))}
+      </View>
+    </Screen>
+  );
+}
+
+// ───────────────────────── صفحة تاجر
+function ShopPage({ shop: s, back, reload }) {
+  const [price, setPrice] = useState(String(Number(s.daily_price) || ''));
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState('');
+  const [bills, setBills] = useState(null);
+
+  const loadBills = useCallback(async () => {
+    const { data } = await supabase.from('weekly_bills').select('*').eq('shop_id', s.id).order('week_start', { ascending: false }).limit(12);
+    setBills(data || []);
+  }, [s.id]);
+  useEffect(() => { loadBills(); }, [loadBills]);
+
+  const update = async (patch, ok, key) => {
+    setErr(''); setMsg(''); setBusy(key);
+    const { error } = await supabase.from('shops').update(patch).eq('id', s.id);
+    setBusy('');
+    if (error) return setErr(niceError(error));
+    setMsg(ok); reload();
+  };
+  const savePrice = () => {
+    const n = Number(String(price).replace(',', '.'));
+    if (!(n >= 0)) return setErr('اكتب السعر رقم');
+    update({ daily_price: n }, 'انحفظ السعر اليومي', 'price');
+  };
+  const extend = () => {
+    const base = s.trial_until && daysLeft(s.trial_until) > 0 ? new Date(s.trial_until + 'T12:00:00') : new Date();
+    base.setDate(base.getDate() + 7);
+    update({ trial_until: ymd(base), status: 'trial' }, 'زدت التجربة أسبوع', 'trial');
+  };
+  const mark = async (b, paid) => {
+    setBusy(b.id);
+    const { error } = await supabase.rpc('admin_mark_bill', { p_bill: b.id, p_paid: paid });
+    setBusy('');
+    if (error) return setErr(niceError(error));
+    loadBills(); reload();
+  };
+
+  const info = [
+    ['صاحب المحل', s.owner_name], ['الجوال', s.phone], ['نوع المحل', TYPES[s.shop_type] || s.shop_type], ['العملة', s.currency],
+    ['سجّل من', dateAr(s.created_at, { day: 'numeric', month: 'long', year: 'numeric' })],
+    ['آخر يوم اشتغل', s.last_day ? dateAr(s.last_day) : 'لسا ما باع'], ['أيام هالأسبوع', String(s.days_week)], ['عدد الحسابات', String(s.members)],
+  ];
+
+  return (
+    <Screen bg={C.page}>
+      <Head title={s.name} sub={s.owner_name} onBack={back} right={<Badge status={s.status} />} />
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}><Button title="واتساب" onPress={() => openWa(s.phone, `مرحبا ${s.owner_name || ''}، معك إدارة دفتري.`)} /></View>
+        <View style={{ flex: 1 }}><Button title="اتصال" kind="secondary" onPress={() => Linking.openURL(`tel:${s.phone}`)} /></View>
+      </View>
+
+      {msg ? <Notice text={msg} kind="ok" /> : null}
+      {err ? <Notice text={err} /> : null}
+
+      <Card>
+        <T weight="semibold" style={{ fontSize: 16 }}>السعر اليومي</T>
+        <T style={{ fontSize: 12, color: C.muted }}>بينحسب بس على الأيام اللي باع فيها، وبتدفعه كل أسبوع.</T>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
+          <View style={{ flex: 1 }}><Field label={`المبلغ لليوم (₪)`} value={price} onChangeText={setPrice} placeholder="مثلاً 3" keyboardType="decimal-pad" ltr /></View>
+          <View style={{ width: 110 }}><Button title="احفظ" onPress={savePrice} loading={busy === 'price'} /></View>
+        </View>
+      </Card>
+
+      <Card>
+        <T weight="semibold" style={{ fontSize: 16 }}>حالة الحساب</T>
+        {s.status === 'trial' ? (
+          <T style={{ fontSize: 13, color: C.muted }}>
+            {daysLeft(s.trial_until) < 0 ? `خلصت التجربة يوم ${dateAr(s.trial_until)}` : `بالتجربة لحد ${dateAr(s.trial_until)} (ضايل ${daysLeft(s.trial_until)} يوم)`}
+          </T>
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          {['active', 'late', 'off'].map((st) => {
+            const [label, fg, bg] = STATUS[st];
+            const on = s.status === st;
+            return (
+              <Pressable key={st} disabled={on || !!busy} onPress={() => update({ status: st }, st === 'off' ? 'انوقف الحساب، التاجر ما بقدر يستعمل التطبيق' : `صار الحساب ${label}`, st)}
+                accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`خلّي الحساب ${label}`}
+                style={{ flex: 1, minWidth: 90, paddingVertical: 11, borderRadius: 12, backgroundColor: on ? bg : '#fff', borderWidth: 1.5, borderColor: on ? fg : C.lineSoft, alignItems: 'center' }}>
+                <T weight="semibold" style={{ fontSize: 13, color: on ? fg : C.ink, textAlign: 'center' }}>{on ? `${label} ✓` : label}</T>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Button title="زيد التجربة أسبوع" kind="secondary" onPress={extend} loading={busy === 'trial'} />
+      </Card>
+
+      <Card>
+        <T weight="semibold" style={{ fontSize: 16 }}>معلومات المحل</T>
+        {info.map(([k, v]) => (
+          <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+            <T style={{ fontSize: 13, color: C.muted }}>{k}</T>
+            <T weight="medium" style={{ fontSize: 13, writingDirection: k === 'الجوال' ? 'ltr' : 'rtl' }}>{v}</T>
+          </View>
+        ))}
+        <T style={{ fontSize: 11, color: C.muted }}>مبيعات وبضاعة وزباين المحل خاصة بالتاجر وما بتطلع هون.</T>
+      </Card>
+
+      <Card>
+        <T weight="semibold" style={{ fontSize: 16 }}>دفعاته الأسبوعية</T>
+        {!bills ? <ActivityIndicator color={C.blue} /> : null}
+        {bills && bills.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>لسا ما في فواتير إله.</T> : null}
+        {(bills || []).map((b) => <BillRow key={b.id} b={b} busy={busy === b.id} mark={mark} />)}
+      </Card>
+    </Screen>
+  );
+}
+
+function BillRow({ b, busy, mark, name }) {
+  const end = new Date(b.week_start + 'T12:00:00'); end.setDate(end.getDate() + 6);
+  const st = { paid: ['مدفوعة', C.green, C.greenSoft], pending: ['بعت إنه دفع', C.blue, C.blueSoft], unpaid: ['مش مدفوعة', '#9A3412', '#FFF7ED'], rejected: ['مرفوضة', C.red, C.redSoft] }[b.status];
+  return (
+    <View style={{ gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#F1F4F9' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          {name ? <T weight="medium" style={{ fontSize: 14 }}>{name}</T> : null}
+          <T style={{ fontSize: 12, color: C.muted }}>{dateAr(b.week_start)} – {dateAr(ymd(end))} · {b.days} أيام × {money(b.daily_price)}</T>
+        </View>
+        <View style={{ alignItems: 'flex-start', gap: 4 }}>
+          <T weight="semibold" style={{ fontSize: 15 }}>{money(b.amount)}</T>
+          <T weight="medium" style={{ fontSize: 11, color: st[1], backgroundColor: st[2], paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, overflow: 'hidden' }}>{st[0]}</T>
+        </View>
+      </View>
+      {busy ? <ActivityIndicator color={C.blue} /> : b.status === 'paid'
+        ? <Small title="رجّعها مش مدفوعة" color={C.muted} bg="#F1F4F9" onPress={() => mark(b, false)} />
+        : <Small title="وصلني المبلغ ✓" color={C.green} bg={C.greenSoft} onPress={() => mark(b, true)} />}
+    </View>
+  );
+}
+
+// ───────────────────────── الدفعات
+function Bills({ back, shops }) {
+  const [f, setF] = useState('open');
+  const [list, setList] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const names = useMemo(() => Object.fromEntries(shops.map((s) => [s.id, s.name])), [shops]);
+
+  const load = useCallback(async () => {
+    let q = supabase.from('weekly_bills').select('*').order('week_start', { ascending: false }).limit(100);
+    q = f === 'open' ? q.neq('status', 'paid') : q.eq('status', 'paid');
+    const { data } = await q;
+    setList(data || []);
+  }, [f]);
+  useEffect(() => { load(); }, [load]);
+
+  const lastWeek = weekStart(); lastWeek.setDate(lastWeek.getDate() - 7);
+  const build = async () => {
+    setErr(''); setMsg(''); setBusy('build');
+    const { data, error } = await supabase.rpc('build_weekly_bills', { p_week_start: ymd(lastWeek) });
+    setBusy('');
+    if (error) return setErr(niceError(error));
+    setMsg(data ? `طلعت ${data} فاتورة للأسبوع الماضي` : 'ما في فواتير جديدة (كل التجار بالتجربة أو موقوفين)');
+    load();
+  };
+  const mark = async (b, paid) => {
+    setBusy(b.id);
+    const { error } = await supabase.rpc('admin_mark_bill', { p_bill: b.id, p_paid: paid });
+    setBusy('');
+    if (error) return setErr(niceError(error));
+    load();
+  };
+  const total = (list || []).reduce((a, b) => a + Number(b.amount), 0);
+
+  return (
+    <Screen bg={C.page}>
+      <Head title="الدفعات" sub="فواتير التجار كل أسبوع (من السبت للجمعة)" onBack={back} />
+      <Card>
+        <T style={{ fontSize: 13, color: C.muted }}>كل سبت اكبس هون عشان تطلع فواتير الأسبوع اللي خلص ({dateAr(ymd(lastWeek))}). التاجر بيندفع بس عن الأيام اللي باع فيها.</T>
+        <Button title="طلّع فواتير الأسبوع الماضي" onPress={build} loading={busy === 'build'} />
+        {msg ? <Notice text={msg} kind="ok" /> : null}
+        {err ? <Notice text={err} /> : null}
+      </Card>
+      <Chips items={[['open', 'مش مدفوعة'], ['paid', 'مدفوعة']]} value={f} onChange={setF} />
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <T weight="semibold" style={{ fontSize: 16 }}>{f === 'open' ? 'لسا ما وصلت' : 'وصلت'}</T>
+          <T weight="semibold" style={{ fontSize: 16, color: f === 'open' ? C.red : C.green }}>{money(total)}</T>
+        </View>
+        {!list ? <ActivityIndicator color={C.blue} /> : null}
+        {list && list.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>ما في إشي هون.</T> : null}
+        {(list || []).map((b) => <BillRow key={b.id} b={b} name={names[b.shop_id] || 'محل'} busy={busy === b.id} mark={mark} />)}
+      </Card>
+    </Screen>
+  );
+}
+
+// ───────────────────────── شاشة الحساب الموقوف (للتاجر)
+export function Blocked({ shop, onSignOut, adminWa }) {
+  return (
+    <Screen>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14, paddingVertical: 40 }}>
+        <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: C.redSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <I d="M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8" size={36} color={C.red} />
+        </View>
+        <T weight="semibold" style={{ fontSize: 22, textAlign: 'center' }}>الحساب موقوف مؤقتاً</T>
+        <T style={{ fontSize: 14, color: C.muted, textAlign: 'center', lineHeight: 22 }}>حساب {shop.name} موقوف هلأ. بياناتك كلها محفوظة وما راح إشي.{'\n'}تواصل معنا عشان نرجّعه.</T>
+      </View>
+      <View style={{ gap: 10 }}>
+        <Button title="تواصل معنا واتساب" onPress={() => Linking.openURL(`https://wa.me/${adminWa}?text=${encodeURIComponent(`مرحبا، أنا صاحب ${shop.name} وحسابي بدفتري موقوف.`)}`)} />
+        <Button title="تسجيل الخروج" kind="secondary" onPress={onSignOut} />
+      </View>
+    </Screen>
+  );
+}

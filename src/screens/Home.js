@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Pressable } from 'react-native';
+import { View, Pressable, Linking } from 'react-native';
 import { C, T, Screen, Svg, Path } from '../ui';
-import { supabase } from '../supabase';
+import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { useShop, money, stockState } from '../store';
 
 const I = ({ d, size = 22, color = C.blue }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
 );
 
-export function Home({ go, tick, onSignOut }) {
+export function Home({ go, tick, onSignOut, openAdmin }) {
   const { shop, member, products, can, cur } = useShop();
   const [sum, setSum] = useState(null);
   const [recent, setRecent] = useState([]);
@@ -39,6 +39,25 @@ export function Home({ go, tick, onSignOut }) {
           <I d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11" size={20} color={C.ink} />
         </Pressable>
       </View>
+
+      {openAdmin ? (
+        <Pressable onPress={openAdmin} accessibilityRole="button" accessibilityLabel="لوحة التحكم" style={{ backgroundColor: C.ink, borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <I d="M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" color="#fff" />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T weight="semibold" style={{ fontSize: 15, color: '#fff' }}>لوحة التحكم</T>
+            <T style={{ fontSize: 12, color: '#B8C2D6' }}>الأكواد والتجار والدفعات · إلك إنت بس</T>
+          </View>
+          <T style={{ color: '#fff', fontSize: 18 }}>‹</T>
+        </Pressable>
+      ) : null}
+
+      {shop.status === 'late' ? (
+        <Pressable onPress={() => Linking.openURL(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`مرحبا، أنا صاحب ${shop.name}، بدي أدفع حساب دفتري.`)}`)} accessibilityRole="button"
+          style={{ backgroundColor: '#FFF7ED', borderRadius: 18, padding: 14, gap: 4 }}>
+          <T weight="semibold" style={{ fontSize: 14, color: '#9A3412' }}>عليك دفعة لدفتري</T>
+          <T style={{ fontSize: 12, color: '#9A3412' }}>ادفعها عشان ما يوقف الحساب. اكبس هون وتواصل معنا واتساب.</T>
+        </Pressable>
+      ) : null}
 
       <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 14 }}>
         <View style={{ gap: 4 }}>

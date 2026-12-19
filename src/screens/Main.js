@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { C, T, Screen, Svg, Path } from '../ui';
 import { ShopProvider } from '../store';
+import { supabase, ADMIN_WHATSAPP } from '../supabase';
+import { AdminPanel, Blocked } from './Admin';
 import { Home } from './Home';
 import { Cashier } from './Cashier';
 import { Inventory, ItemEditor } from './Inventory';
@@ -16,14 +18,21 @@ const TABS = [
 ];
 
 export function Main({ shop, member, onSignOut }) {
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  useEffect(() => {
+    supabase.from('admins').select('user_id').limit(1).then(({ data }) => setIsAdmin(!!(data && data.length)));
+  }, []);
+  if (adminOpen) return <AdminPanel close={() => setAdminOpen(false)} />;
+  if (shop.status === 'off' && !isAdmin) return <Blocked shop={shop} onSignOut={onSignOut} adminWa={ADMIN_WHATSAPP} />;
   return (
     <ShopProvider shop={shop} member={member}>
-      <Tabs onSignOut={onSignOut} />
+      <Tabs onSignOut={onSignOut} openAdmin={isAdmin ? () => setAdminOpen(true) : null} />
     </ShopProvider>
   );
 }
 
-function Tabs({ onSignOut }) {
+function Tabs({ onSignOut, openAdmin }) {
   const [tab, setTab] = useState('home');
   const [editing, setEditing] = useState(undefined); // undefined = مش مفتوح، null = صنف جديد
   const [debtView, setDebtView] = useState(null); // null | 'new' | customer id
@@ -48,7 +57,7 @@ function Tabs({ onSignOut }) {
   else if (tab === 'debts') body = <Debts openCustomer={setDebtView} newDebt={() => setDebtView('new')} />;
   else if (expView === 'add') body = <AddExpense close={() => { setExpView('list'); setTick((x) => x + 1); }} />;
   else if (expView === 'list') body = <Expenses tick={tick} close={() => setExpView(null)} openAdd={() => setExpView('add')} />;
-  else body = <Home go={go} tick={tick} onSignOut={onSignOut} />;
+  else body = <Home go={go} tick={tick} onSignOut={onSignOut} openAdmin={openAdmin} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.page }}>
