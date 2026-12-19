@@ -1,0 +1,134 @@
+import React, { useState } from 'react';
+import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet, Platform } from 'react-native';
+import Svg, { Path, Circle, Rect } from './svg';
+
+export const C = {
+  blue: '#1D4ED8', blueSoft: '#EAF0FF', blueTint: '#F8FAFF', ink: '#0F172A', muted: '#5B6478',
+  line: '#D6DDEA', lineSoft: '#E3E8F2', bg: '#FFFFFF', page: '#F5F7FB',
+  green: '#15803D', greenSoft: '#F0FDF4', red: '#B42318', redSoft: '#FEF2F2',
+};
+export const F = {
+  regular: 'ReadexPro_400Regular', medium: 'ReadexPro_500Medium', semibold: 'ReadexPro_600SemiBold', bold: 'ReadexPro_700Bold',
+};
+
+export function T({ style, weight = 'regular', ...p }) {
+  return <Text {...p} style={[{ fontFamily: F[weight], color: C.ink, textAlign: 'right', writingDirection: 'rtl' }, style]} />;
+}
+
+export function Screen({ children, scroll = true, bg = C.bg }) {
+  const inner = <View style={[s.screen, { backgroundColor: bg }]}>{children}</View>;
+  if (!scroll) return <View style={{ flex: 1, backgroundColor: bg }}>{inner}</View>;
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: bg }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+      {inner}
+    </ScrollView>
+  );
+}
+
+export function BackButton({ onPress }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="ارجع" style={s.back}>
+      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={C.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M9 6l6 6-6 6" /></Svg>
+    </Pressable>
+  );
+}
+
+export function Title({ title, sub }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <T weight="semibold" style={{ fontSize: 26 }} accessibilityRole="header">{title}</T>
+      {sub ? <T style={{ fontSize: 14, color: C.muted, lineHeight: 22 }}>{sub}</T> : null}
+    </View>
+  );
+}
+
+export function Steps({ n, onBack }) {
+  return (
+    <View style={s.rowCenter}>
+      <BackButton onPress={onBack} />
+      <View style={{ flex: 1, gap: 6, marginEnd: 14 }}>
+        <T style={{ fontSize: 12, color: C.muted }}>خطوة {n} من 3</T>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {[1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 99, backgroundColor: i <= n ? C.blue : C.lineSoft }} />)}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function Field({ label, value, onChangeText, placeholder, secure, prefix, ltr, keyboardType, autoCapitalize = 'none', error }) {
+  const [focus, setFocus] = useState(false);
+  const [show, setShow] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      <T weight="medium" style={{ fontSize: 13 }}>{label}</T>
+      <View style={[s.field, { borderColor: error ? C.red : focus ? C.blue : C.line, borderWidth: focus || error ? 2 : 1 }]}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#94A3B8"
+          secureTextEntry={secure && !show}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          autoCorrect={false}
+          onFocus={() => setFocus(true)}
+          onBlur={() => setFocus(false)}
+          accessibilityLabel={label}
+          style={[s.input, { textAlign: ltr ? 'left' : 'right', writingDirection: ltr ? 'ltr' : 'rtl' }]}
+        />
+        {secure ? (
+          <Pressable onPress={() => setShow(!show)} accessibilityRole="button" accessibilityLabel={show ? 'خبّي كلمة المرور' : 'ورجيني كلمة المرور'} style={{ padding: 6 }}>
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={C.muted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><Circle cx="12" cy="12" r="3" /></Svg>
+          </Pressable>
+        ) : null}
+        {prefix ? <T style={{ writingDirection: 'ltr', fontSize: 14, color: C.muted, borderLeftWidth: 1, borderLeftColor: C.lineSoft, paddingLeft: 10 }}>{prefix}</T> : null}
+      </View>
+    </View>
+  );
+}
+
+export function Button({ title, onPress, kind = 'primary', loading, disabled }) {
+  const primary = kind === 'primary';
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || loading}
+      accessibilityRole="button"
+      style={({ pressed }) => [s.btn, primary ? { backgroundColor: C.blue } : { borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+        (disabled || loading) && { opacity: 0.55 }, pressed && { opacity: 0.85 }]}
+    >
+      {loading ? <ActivityIndicator color={primary ? '#fff' : C.blue} /> :
+        <T weight={primary ? 'semibold' : 'medium'} style={{ fontSize: 16, color: primary ? '#fff' : C.ink, textAlign: 'center' }}>{title}</T>}
+    </Pressable>
+  );
+}
+
+export function LinkText({ title, onPress, color = C.blue }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="link" style={{ paddingVertical: 6 }}>
+      <T weight="semibold" style={{ fontSize: 14, color }}>{title}</T>
+    </Pressable>
+  );
+}
+
+export function Notice({ text, kind = 'error' }) {
+  if (!text) return null;
+  const map = { error: [C.redSoft, C.red], ok: [C.greenSoft, C.green], info: [C.blueTint, '#334155'] };
+  return (
+    <View style={{ backgroundColor: map[kind][0], borderRadius: 14, padding: 12 }}>
+      <T style={{ fontSize: 13, lineHeight: 21, color: map[kind][1] }}>{text}</T>
+    </View>
+  );
+}
+
+export const s = StyleSheet.create({
+  screen: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 24, paddingTop: Platform.OS === 'web' ? 24 : 56, paddingBottom: 32, gap: 20 },
+  rowCenter: { flexDirection: 'row', alignItems: 'center' },
+  back: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
+  field: { height: 52, borderRadius: 14, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8, backgroundColor: C.bg },
+  input: { flex: 1, fontFamily: F.regular, fontSize: 15, color: C.ink, height: '100%', outlineStyle: 'none' },
+  btn: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+});
+
+export { Svg, Path, Circle, Rect };

@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "app",
-    "slug": "app",
+    "name": "دفتري",
+    "slug": "daftari",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "app.daftari"
     },
     "android": {
       "adaptiveIcon": {
@@ -15,10 +16,25 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "package": "app.daftari"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "دفتري",
+      "shortName": "دفتري",
+      "themeColor": "#1D4ED8",
+      "backgroundColor": "#FFFFFF",
+      "lang": "ar"
+    },
+    "plugins": [
+      "expo-font"
+    ],
+    "extra": {
+      "supportsRTL": true
+    },
+    "experiments": {
+      "baseUrl": "/daftari"
     }
   }
 }
