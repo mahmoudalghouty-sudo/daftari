@@ -187,7 +187,7 @@ function Payment({ total, lines, disc, close, onPaid }) {
   const tab = (id, label) => {
     const on = id === method;
     return (
-      <Pressable key={id} onPress={() => setMethod(id)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+      <Pressable key={id} onPress={() => setMethod(id)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }}
         style={{ flex: 1, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#fff' : 'transparent' }}>
         <T weight={on ? 'semibold' : 'regular'} style={{ fontSize: 14, color: on ? C.blue : C.muted }}>{label}</T>
       </Pressable>
@@ -263,7 +263,7 @@ function Payment({ total, lines, disc, close, onPaid }) {
 
 function Choice({ on, onPress, label, color, soft }) {
   return (
-    <Pressable onPress={onPress} style={{ flex: 1, height: 46, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? color : C.lineSoft, backgroundColor: on ? soft : '#fff', alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} style={{ flex: 1, height: 46, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? color : C.lineSoft, backgroundColor: on ? soft : '#fff', alignItems: 'center', justifyContent: 'center' }}>
       <T weight="medium" style={{ fontSize: 14, color }}>{label}</T>
     </Pressable>
   );

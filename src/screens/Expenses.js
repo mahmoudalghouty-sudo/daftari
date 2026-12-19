@@ -197,7 +197,7 @@ export function AddExpense({ close, item }) {
           {Object.entries(KINDS).map(([id, [label, d, color]]) => {
             const on = id === kind;
             return (
-              <Pressable key={id} onPress={() => setKind(id)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+              <Pressable key={id} onPress={() => setKind(id)} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }}
                 style={{ width: '23%', flexGrow: 1, height: 76, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={on ? C.blue : C.muted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
                 <T style={{ fontSize: 12, textAlign: 'center' }}>{label}</T>

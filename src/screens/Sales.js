@@ -319,8 +319,9 @@ export function SaleDetail({ id, close }) {
           <Button title="رجوع" kind="secondary" onPress={() => { setReturning(false); setRet({}); }} />
         </Card>
       ) : null}
+      {isOwner && !voided && returns.length ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>في إرجاع على هاي الفاتورة، فما بتنلغى كلها. بتقدر ترجّع الباقي.</T> : null}
       {canVoid && !voiding && !returning ? <Button title="ألغي الفاتورة كلها" kind="secondary" onPress={() => setVoiding(true)} /> : null}
-      {!voided && !canVoid && mine ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>مرّ أكتر من 15 دقيقة، بس صاحب المحل بقدر يلغيها هلأ.</T> : null}
+      {!voided && !isOwner && mine && !fresh ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>مرّ أكتر من 15 دقيقة، بس صاحب المحل بقدر يلغيها هلأ.</T> : null}
       {voiding ? (
         <Card title="ليش بدك تلغيها؟">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

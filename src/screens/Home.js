@@ -9,6 +9,12 @@ const I = ({ d, size = 22, color = C.blue }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
 );
 
+// «أبو أحمد» بضل «أبو أحمد»، و«سامر علي» بصير «سامر»
+function firstName(n) {
+  const w = String(n || '').trim().split(/\s+/);
+  return /^(أبو|ابو|أم|ام)$/.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0];
+}
+
 export function Home({ go, tick, onSignOut, openAdmin }) {
   const { shop, member, products, can, cur } = useShop();
   const [sum, setSum] = useState(null);
@@ -45,7 +51,7 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ gap: 2, flex: 1 }}>
           <T style={{ fontSize: 13, color: C.muted }}>{shop.name}</T>
-          <T weight="semibold" style={{ fontSize: 22 }}>{hour < 12 ? 'صباح الخير' : 'مساء الخير'}{member ? ` ${member.name.split(' ')[0]}` : ''}</T>
+          <T weight="semibold" style={{ fontSize: 22 }}>{hour < 12 ? 'صباح الخير' : 'مساء الخير'}{member ? ` ${firstName(member.name)}` : ''}</T>
         </View>
         <Pressable onPress={() => go('home', 'settings')} accessibilityRole="button" accessibilityLabel="الإعدادات" style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
           <I d="M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" size={20} color={C.ink} />

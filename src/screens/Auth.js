@@ -195,7 +195,7 @@ export function ShopType({ go, draft, setDraft }) {
         {TYPES.map(([id, label, d]) => {
           const on = id === pick;
           return (
-            <Pressable key={id} onPress={() => setDraft({ ...draft, shopType: id })} accessibilityRole="radio" accessibilityState={{ checked: on }}
+            <Pressable key={id} onPress={() => setDraft({ ...draft, shopType: id })} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }}
               style={{ width: '48%', flexGrow: 1, height: 104, borderRadius: 18, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : C.bg, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: on ? C.blue : C.blueSoft, alignItems: 'center', justifyContent: 'center' }}><Icon d={d} size={22} color={on ? '#fff' : C.blue} /></View>
               <T weight="medium" style={{ fontSize: 14, textAlign: 'center' }}>{label}</T>
@@ -250,7 +250,7 @@ export function Currency({ go, draft, setDraft, onRegistered }) {
           {CURRENCIES.map(([id, sym, label]) => {
             const on = id === cur;
             return (
-              <Pressable key={id} onPress={() => setDraft({ ...draft, currency: id })} accessibilityRole="radio" accessibilityState={{ checked: on }}
+              <Pressable key={id} onPress={() => setDraft({ ...draft, currency: id })} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }}
                 style={{ flex: 1, height: 68, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : C.bg, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
                 <T weight="semibold" style={{ fontSize: 18, color: on ? C.blue : C.ink, textAlign: 'center' }}>{sym}</T>
                 <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>{label}</T>
@@ -277,7 +277,7 @@ export function Ready({ go, shop, member }) {
           </View>
         </View>
         <T weight="bold" style={{ fontSize: 28, textAlign: 'center' }}>{cashier ? 'أهلاً فيك!' : 'محلك جاهز!'}</T>
-        <T style={{ fontSize: 15, color: C.muted, textAlign: 'center', lineHeight: 26 }}>{cashier ? `صرت كاشير بـ${shop ? shop.name : 'المحل'}.\nبتقدر تبلش بيع.` : `${shop ? shop.name : 'محلك'} صار على دفتري.\nضيف بضاعتك وابلش بيع.`}</T>
+        <T style={{ fontSize: 15, color: C.muted, textAlign: 'center', lineHeight: 26 }}>{cashier ? `صرت كاشير في ${shop ? shop.name : 'المحل'}.\nبتقدر تبلش بيع.` : `${shop ? shop.name : 'محلك'} صار على دفتري.\nضيف بضاعتك وابلش بيع.`}</T>
       </View>
       <Button title="روح للرئيسية" onPress={() => go('home')} />
     </Screen>
