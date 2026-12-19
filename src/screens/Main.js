@@ -44,6 +44,7 @@ import { Inventory, ItemEditor } from './Inventory';
 import { Debts, NewDebt, CustomerPage } from './Debts';
 import { Expenses, AddExpense } from './Expenses';
 import { Settings } from './Settings';
+import { SalesList, SaleDetail } from './Sales';
 
 const TABS = [
   ['home', 'الرئيسية', 'M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z'],
@@ -73,10 +74,15 @@ function Tabs({ onSignOut, openAdmin }) {
   const [debtView, setDebtView] = useState(null); // null | 'new' | customer id
   const [expView, setExpView] = useState(null); // null | 'list' | 'add'
   const [settings, setSettings] = useState(false);
+  const [sales, setSales] = useState(null); // null | 'all' | 'pending'
+  const [saleId, setSaleId] = useState(null);
+  const [saleBack, setSaleBack] = useState('home');
   const [tick, setTick] = useState(0);
 
   const go = (t, sub) => {
-    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false);
+    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null);
+    if (t === 'home' && (sub === 'sales' || sub === 'pending')) setSales(sub === 'pending' ? 'pending' : 'all');
+    if (t === 'home' && sub && sub.sale) { setSaleId(sub.sale); setSaleBack(sub.from || 'home'); }
     if (t === 'home' && sub === 'settings') setSettings(true);
     if (t === 'inventory' && sub === 'new') setEditing(null);
     if (t === 'debts' && sub === 'new') setDebtView('new');
@@ -86,7 +92,9 @@ function Tabs({ onSignOut, openAdmin }) {
   };
 
   let body;
-  if (settings) body = <Settings close={() => go('home')} onSignOut={onSignOut} />;
+  if (saleId) body = <SaleDetail id={saleId} close={() => { setSaleId(null); if (saleBack === 'list' && !sales) setSales('all'); setTick((x) => x + 1); }} />;
+  else if (sales) body = <SalesList initial={sales} close={() => go('home')} openSale={(id) => { setSaleId(id); setSaleBack('list'); }} />;
+  else if (settings) body = <Settings close={() => go('home')} onSignOut={onSignOut} />;
   else if (tab === 'inventory' && editing !== undefined) body = <ItemEditor item={editing} close={() => setEditing(undefined)} />;
   else if (tab === 'inventory') body = <Inventory openItem={(p) => setEditing(p)} />;
   else if (tab === 'cashier') body = <Cashier goInventory={() => go('inventory')} />;

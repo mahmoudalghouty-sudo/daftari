@@ -23,7 +23,7 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
     try {
       const [s, r] = await Promise.all([
         supabase.rpc('today_summary', { p_shop: shop.id }),
-        supabase.from('sales').select('id, invoice_no, total, method, transfer_status, created_at').eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(3),
+        supabase.from('sales').select('id, invoice_no, total, method, transfer_status, created_at, voided_at').eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(3),
       ]);
       if ((s.error && isNetErr(s.error)) || (r.error && isNetErr(r.error))) return markOffline();
       if (!s.error) setSum(s.data);
@@ -98,6 +98,16 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
         </Pressable>
       ) : null}
 
+      {sum && Number(sum.pending) > 0 ? (
+        <Pressable onPress={() => go('home', 'pending')} accessibilityRole="button" style={{ backgroundColor: '#FFF7ED', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T weight="semibold" style={{ fontSize: 14, color: '#9A3412' }}>تحويلات بستنى تأكيد · {money(sum.pending, cur)}</T>
+            <T style={{ fontSize: 12, color: '#9A3412' }}>لما يوصلك المبلغ على البنك، اكبس هون وأكّده.</T>
+          </View>
+          <T style={{ color: '#9A3412', fontSize: 18 }}>‹</T>
+        </Pressable>
+      ) : null}
+
       {lowItems.length ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 10 }}>
           <T weight="semibold" style={{ fontSize: 16 }}>تنبيهات البضاعة</T>
@@ -111,15 +121,18 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
       ) : null}
 
       <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 6 }}>
-        <T weight="semibold" style={{ fontSize: 16, marginBottom: 4 }}>آخر المبيعات</T>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+          <T weight="semibold" style={{ fontSize: 16 }}>آخر المبيعات</T>
+          <Pressable onPress={() => go('home', 'sales')} accessibilityRole="button" accessibilityLabel="شوف كل المبيعات"><T style={{ fontSize: 13, color: C.blue }}>شوف الكل ‹</T></Pressable>
+        </View>
         {recent.length === 0 ? <T style={{ color: C.muted, paddingVertical: 8 }}>لسا ما في مبيعات اليوم</T> : recent.map((s, i) => (
-          <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < recent.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
+          <Pressable key={s.id} onPress={() => go('home', { sale: s.id })} accessibilityRole="button" accessibilityLabel={`فاتورة ${s.invoice_no}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < recent.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6', opacity: s.voided_at ? 0.55 : 1 }}>
             <View style={{ flex: 1 }}>
-              <T weight="medium" style={{ fontSize: 14 }}>فاتورة {s.invoice_no}</T>
+              <T weight="medium" style={{ fontSize: 14 }}>فاتورة {s.invoice_no}{s.voided_at ? ' · ملغية' : ''}</T>
               <T style={{ fontSize: 12, color: C.muted }}>{s.method === 'cash' ? 'كاش' : s.method === 'transfer' ? (s.transfer_status === 'pending' ? 'تحويل · بانتظار التأكيد' : 'تحويل') : 'دين'} · {new Date(s.created_at).toLocaleTimeString('ar-JO-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</T>
             </View>
-            <T weight="semibold" style={{ fontSize: 15 }}>{money(s.total, cur)}</T>
-          </View>
+            <T weight="semibold" style={{ fontSize: 15, textDecorationLine: s.voided_at ? 'line-through' : 'none' }}>{money(s.total, cur)}</T>
+          </Pressable>
         ))}
       </View>
     </Screen>
