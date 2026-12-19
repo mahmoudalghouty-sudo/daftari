@@ -7,6 +7,7 @@ import { SearchBox, Chips, Card, Toggle } from './Inventory';
 import { CustomerPicker, bumpCustomer } from './Debts';
 import { sendSale, isOnline } from '../offline';
 import { shareReceipt, printReceipt } from '../receipt';
+import { BarcodeScanner, ScanButton } from '../Scanner';
 
 export function Cashier({ goInventory }) {
   const { shop, products, categories, accounts, can, cur, refresh } = useShop();
@@ -17,6 +18,7 @@ export function Cashier({ goInventory }) {
   const [showDiscount, setShowDiscount] = useState(false);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState(null);
+  const [scan, setScan] = useState(false);
 
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const shown = useMemo(() => {
@@ -35,6 +37,14 @@ export function Cashier({ goInventory }) {
   function onSearch(v) {
     const hit = v.trim() && products.find((p) => p.barcode && p.barcode === v.trim());
     if (hit) { add(hit.id); setQ(''); } else setQ(v);
+  }
+
+  // الكاميرا: كل باركود بنلاقيه بينضاف للفاتورة، والكاشير بيكمّل مسح
+  function onScan(code) {
+    const hit = products.find((p) => p.barcode && p.barcode === code);
+    if (!hit) return { ok: false, text: `ما في صنف بهاد الباركود (${code})` };
+    add(hit.id);
+    return { ok: true, text: `✓ ${hit.name} · ${money(hit.sell_price, cur)}` };
   }
 
   function reset() { setCart({}); setDiscount(''); setShowDiscount(false); setPaying(false); setDone(null); }
@@ -58,7 +68,11 @@ export function Cashier({ goInventory }) {
           </Pressable>
         ) : null}
       </View>
-      <SearchBox value={q} onChangeText={onSearch} placeholder="دوّر على صنف أو امسح الباركود…" />
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+        <View style={{ flex: 1 }}><SearchBox value={q} onChangeText={onSearch} placeholder="دوّر على صنف أو امسح الباركود…" /></View>
+        <ScanButton onPress={() => setScan(true)} label="امسح الباركود بالكاميرا" />
+      </View>
+      {scan ? <BarcodeScanner continuous title="امسح الأصناف" onCode={onScan} onClose={() => setScan(false)} /> : null}
       {categories.length ? <Chips value={cat} onChange={setCat} items={[['all', 'الكل'], ...categories.map((c) => [c.id, c.name])]} /> : null}
 
       {products.length === 0 ? (

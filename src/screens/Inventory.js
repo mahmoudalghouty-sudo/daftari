@@ -3,6 +3,7 @@ import { View, Pressable, TextInput, ScrollView } from 'react-native';
 import { C, F, T, Screen, BackButton, Title, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, stockState, expiringSoon, count } from '../store';
+import { BarcodeScanner, ScanButton } from '../Scanner';
 
 const I = ({ d, size = 20, color = C.blue, w = 1.8 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -40,6 +41,7 @@ const TAG = { ok: [C.greenSoft, C.green], low: ['#FFF7ED', '#C2410C'], out: [C.r
 export function Inventory({ openItem }) {
   const { products, can, cur, isOwner } = useShop();
   const [q, setQ] = useState('');
+  const [scan, setScan] = useState(false);
   const [f, setF] = useState('all');
   const low = products.filter((p) => stockState(p) !== 'ok').length;
   const value = products.reduce((a, p) => a + Math.max(0, Number(p.qty)) * Number(p.buy_price), 0);
@@ -65,7 +67,11 @@ export function Inventory({ openItem }) {
         {isOwner || can('reports') ? <Stat label="قيمة البضاعة" value={money(value, cur)} /> : null}
         <Stat label="قربت تخلص" value={low === 0 ? 'ولا صنف' : count(low, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} warn />
       </View>
-      <SearchBox value={q} onChangeText={setQ} placeholder="دوّر على صنف أو باركود…" />
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+        <View style={{ flex: 1 }}><SearchBox value={q} onChangeText={setQ} placeholder="دوّر على صنف أو باركود…" /></View>
+        <ScanButton onPress={() => setScan(true)} label="دوّر بالكاميرا" />
+      </View>
+      {scan ? <BarcodeScanner title="دوّر على صنف" onCode={(c) => setQ(c)} onClose={() => setScan(false)} /> : null}
       <Chips value={f} onChange={setF} items={[['all', 'الكل'], ['low', 'قربت تخلص'], ['out', 'خلصت'], ['exp', 'قريبة تنتهي']]} />
       <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
         {list.length === 0 ? (
@@ -118,6 +124,9 @@ export function ItemEditor({ item, close }) {
   const [hasExp, setHasExp] = useState(!!(item && item.expiry_date));
   const [exp, setExp] = useState(item && item.expiry_date ? item.expiry_date : '');
   const [err, setErr] = useState('');
+  const [scan, setScan] = useState(false);
+  const { products: allProducts } = useShop();
+  const dup = barcode.trim() ? allProducts.find((p) => p.barcode === barcode.trim() && (!item || p.id !== item.id)) : null;
   const [busy, setBusy] = useState(false);
 
   const profit = num(sell) - num(buy);
@@ -175,7 +184,12 @@ export function ItemEditor({ item, close }) {
       </View>
       <Card>
         <Field label="اسم الصنف" value={name} onChangeText={setName} placeholder="مثلاً: تونة" autoCapitalize="sentences" />
-        <Field label="الباركود (اختياري)" value={barcode} onChangeText={setBarcode} placeholder="امسحه أو اكتبه" ltr keyboardType="number-pad" />
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
+          <View style={{ flex: 1 }}><Field label="الباركود (اختياري)" value={barcode} onChangeText={setBarcode} placeholder="امسحه أو اكتبه" ltr keyboardType="number-pad" /></View>
+          <ScanButton onPress={() => setScan(true)} label="امسح باركود الصنف بالكاميرا" size={52} />
+        </View>
+        {dup ? <T style={{ fontSize: 12, color: '#B45309', marginTop: -6 }}>انتبه: هاد الباركود مسجّل على «{dup.name}»</T> : null}
+        {scan ? <BarcodeScanner title="امسح باركود الصنف" onCode={(c) => setBarcode(c)} onClose={() => setScan(false)} /> : null}
         <View style={{ gap: 8 }}>
           <Field label="القسم (اختياري)" value={cat} onChangeText={setCat} placeholder="مثلاً: معلبات" autoCapitalize="sentences" />
           {categories.length ? (
