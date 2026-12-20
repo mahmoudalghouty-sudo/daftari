@@ -20,6 +20,17 @@ const weekStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.
 const dateAr = (s, opt = { day: 'numeric', month: 'long' }) => (s ? new Date(String(s).length === 10 ? s + 'T12:00:00' : s).toLocaleDateString('ar-JO-u-nu-latn', opt) : '');
 const daysLeft = (s) => Math.ceil((new Date(s + 'T23:59:59') - new Date()) / 86400000);
 const nDays = (n) => (Number(n) === 0 ? 'ولا يوم' : Number(n) === 1 ? 'يوم واحد' : Number(n) === 2 ? 'يومين' : Number(n) <= 10 ? `${n} أيام` : `${n} يوم`);
+const seenAgo = (t) => {
+  if (!t) return 'ما فتح لسا';
+  const m = Math.floor((Date.now() - new Date(t)) / 60000);
+  if (m < 10) return 'فاتح هلأ';
+  if (m < 60) return `قبل ${m} دقيقة`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return h === 1 ? 'قبل ساعة' : h === 2 ? 'قبل ساعتين' : `قبل ${h} ساعات`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? 'مبارح' : d === 2 ? 'قبل يومين' : `قبل ${d} ${d <= 10 ? 'أيام' : 'يوم'}`;
+};
+const nInv = (n) => (Number(n) === 0 ? 'ولا فاتورة' : Number(n) === 1 ? 'فاتورة وحدة' : Number(n) === 2 ? 'فاتورتين' : Number(n) <= 10 ? `${n} فواتير` : `${n} فاتورة`);
 const openWa = (phone, text) => Linking.openURL(`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`);
 
 const I = ({ d, size = 20, color = C.blue }) => (
@@ -257,6 +268,7 @@ function Shops({ back, shops, open }) {
             <View style={{ flex: 1, gap: 2 }}>
               <T weight="medium" style={{ fontSize: 15 }}>{s.name}</T>
               <T style={{ fontSize: 12, color: C.muted }}>{s.owner_name} · {TYPES[s.shop_type] || ''} · اشتغل {nDays(s.days_week)} هالأسبوع</T>
+              <T style={{ fontSize: 12, color: Number(s.inv_today) ? C.green : C.muted }}>اليوم: {nInv(s.inv_today)} · {seenAgo(s.last_seen)}</T>
             </View>
             <View style={{ alignItems: 'flex-start', gap: 4 }}>
               <Badge status={s.status} />
@@ -268,6 +280,47 @@ function Shops({ back, shops, open }) {
     </Screen>
   );
 }
+
+// ───────────────────────── نشاط المحل (عدد بس، بدون مبالغ)
+function Activity({ s }) {
+  const days = s.inv_days || [];
+  const max = Math.max(1, ...days.map(Number));
+  const names = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+  const today = new Date();
+  return (
+    <Card>
+      <T weight="semibold" style={{ fontSize: 16 }}>نشاطه</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Box label="فواتير اليوم" value={String(s.inv_today || 0)} />
+        <Box label="هالأسبوع" value={String(s.inv_week || 0)} />
+        <Box label="أصناف" value={String(s.products || 0)} />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 90, paddingTop: 6 }}>
+        {days.map((c, i) => {
+          const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - i));
+          return (
+            <View key={i} style={{ flex: 1, alignItems: 'center', gap: 4, justifyContent: 'flex-end', height: '100%' }}>
+              <T style={{ fontSize: 10, color: C.muted }}>{Number(c) || ''}</T>
+              <View style={{ width: '70%', height: Math.max(3, (Number(c) / max) * 52), borderRadius: 5, backgroundColor: i === 6 ? C.blue : Number(c) ? '#93B0F5' : '#E6EBF4' }} />
+              <T style={{ fontSize: 10, color: i === 6 ? C.blue : C.muted }}>{i === 6 ? 'اليوم' : names[d.getDay()]}</T>
+            </View>
+          );
+        })}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <T style={{ fontSize: 13, color: C.muted }}>آخر مرة فتح التطبيق</T>
+        <T weight="medium" style={{ fontSize: 13 }}>{seenAgo(s.last_seen)}</T>
+      </View>
+      <T style={{ fontSize: 11, color: C.muted }}>بتشوف عدد الفواتير بس، بدون مبالغ ولا أصناف ولا زباين.</T>
+    </Card>
+  );
+}
+const Box = ({ label, value }) => (
+  <View style={{ flex: 1, backgroundColor: C.page, borderRadius: 14, padding: 10, gap: 2, alignItems: 'center' }}>
+    <T weight="bold" style={{ fontSize: 20 }}>{value}</T>
+    <T style={{ fontSize: 11, color: C.muted }}>{label}</T>
+  </View>
+);
 
 // ───────────────────────── صفحة تاجر
 function ShopPage({ shop: s, back, reload }) {
@@ -325,6 +378,8 @@ function ShopPage({ shop: s, back, reload }) {
 
       {msg ? <Notice text={msg} kind="ok" /> : null}
       {err ? <Notice text={err} /> : null}
+
+      <Activity s={s} />
 
       <Card>
         <T weight="semibold" style={{ fontSize: 16 }}>السعر اليومي</T>

@@ -76,6 +76,7 @@ export function Main({ shop, member, onSignOut }) {
 function Tabs({ onSignOut, openAdmin }) {
   const { can, member } = useShop();
   const [termsOk, setTermsOk] = useState(!member || !!member.terms_at);
+  useEffect(() => { if (isOnline()) supabase.rpc('touch_seen').then(() => {}, () => {}); }, []);
   const [tab, setTab] = useState('home');
   const [editing, setEditing] = useState(undefined); // undefined = مش مفتوح، null = صنف جديد
   const [debtView, setDebtView] = useState(null); // null | 'new' | customer id
