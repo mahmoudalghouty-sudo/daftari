@@ -70,7 +70,7 @@ export default function App() {
       if (error) { markOffline(); return saved; }
       setMember(m || null);
       setShop(m ? m.shops : null);
-      if (m) cacheSet('me:' + user.id, m);
+      if (m) cacheSet('me:' + user.id, m); else if (saved) cacheSet('me:' + user.id, null);
       if (!m) {
         // حساب إدارة بس (بدون محل)
         const { data: a } = await supabase.from('admins').select('user_id').eq('user_id', user.id).limit(1);
