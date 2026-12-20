@@ -338,7 +338,7 @@ export function ItemEditor({ item, close }) {
 }
 
 const range = (a, b, st = 1) => Array.from({ length: Math.floor((b - a) / st) + 1 }, (_, i) => String(a + i * st));
-const PRESETS = [['36 → 50', range(36, 50, 2)], ['36 → 50 (كل الأرقام)', range(36, 50)], ['S M L XL', ['S', 'M', 'L', 'XL']], ['M → 3XL', ['M', 'L', 'XL', '2XL', '3XL']], ['أعمار 2 → 12', range(2, 12, 2)]];
+const PRESETS = [['من 36 لـ50', range(36, 50, 2)], ['من 36 لـ50 (كل رقم)', range(36, 50)], ['S M L XL', ['S', 'M', 'L', 'XL']], ['من M لـ3XL', ['M', 'L', 'XL', '2XL', '3XL']], ['أعمار من 2 لـ12', range(2, 12, 2)]];
 
 function SizesEditor({ sizes, setSizes, onScan }) {
   const [extra, setExtra] = useState('');

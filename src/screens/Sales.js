@@ -289,17 +289,17 @@ export function SaleDetail({ id, close }) {
             if (left <= 0) return null;
             const q = ret[it.id] || 0;
             const step = it.unit === 'weight' ? left : it.unit === 'pack' && Number(it.unit_qty) > 0 ? Number(it.qty) / Number(it.unit_qty) : 1;
-            const setQ = (v) => setRet({ ...ret, [it.id]: Math.max(0, Math.min(left, Math.round(v * 1000) / 1000)) });
+            const setQ = (v) => setRet((r) => ({ ...r, [it.id]: Math.max(0, Math.min(left, Math.round(v * 1000) / 1000)) }));
             return (
               <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{it.name}</T>
-                  <T style={{ fontSize: 12, color: C.muted }}>اشترى {it.unit === 'weight' ? kg(left) : `${left} حبة`}{returnedOf(it.id) ? ' (بعد اللي رجع)' : ''}</T>
+                  <T style={{ fontSize: 12, color: C.muted }}>اشترى {it.unit === 'weight' ? kg(left) : it.unit === 'pack' && step > 1 ? (left / step === 1 ? `كرتونة (${left} حبة)` : `${Number((left / step).toFixed(2))} كرتونة (${left} حبة)`) : `${left} حبة`}{returnedOf(it.id) ? ' (بعد اللي رجع)' : ''}</T>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.page, borderRadius: 12, padding: 3 }}>
-                  <Pressable onPress={() => setQ(q + step)} accessibilityLabel={`زيد ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>
-                  <T weight="semibold" style={{ minWidth: 34, textAlign: 'center', fontSize: 15 }}>{it.unit === 'weight' ? kg(q) : q}</T>
-                  <Pressable onPress={() => setQ(q - step)} accessibilityLabel={`نقّص ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.muted }}>−</T></Pressable>
+                  <Pressable onPress={() => setRet((r) => ({ ...r, [it.id]: Math.max(0, Math.min(left, Math.round(((r[it.id] || 0) + step) * 1000) / 1000)) }))} accessibilityLabel={`زيد ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>
+                  <T weight="semibold" style={{ minWidth: 34, textAlign: 'center', fontSize: 15 }}>{it.unit === 'weight' ? (q ? kg(q) : '0') : it.unit === 'pack' && step > 1 && q ? `${Number((q / step).toFixed(2))} كرتونة` : q}</T>
+                  <Pressable onPress={() => setRet((r) => ({ ...r, [it.id]: Math.max(0, Math.min(left, Math.round(((r[it.id] || 0) - step) * 1000) / 1000)) }))} accessibilityLabel={`نقّص ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.muted }}>−</T></Pressable>
                 </View>
               </View>
             );

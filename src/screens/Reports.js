@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { C, T, Screen, BackButton, Notice } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money } from '../store';
+import { useShop, money, count } from '../store';
 import { Chips, Card } from './Inventory';
 import { isOnline } from '../offline';
 
@@ -74,7 +74,7 @@ export function Reports({ close }) {
             <T style={{ fontSize: 13, color: '#DCE6FF' }}>ربح البيع {money(r.profit, cur)} − المصاريف {money(r.expenses, cur)}</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Big label="المبيعات" value={money(r.sales, cur)} sub={`${r.invoices} فاتورة`} />
+            <Big label="المبيعات" value={money(r.sales, cur)} sub={count(r.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')} />
             <Big label="معدل الفاتورة" value={money(r.avg, cur)} />
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>

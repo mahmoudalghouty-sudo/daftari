@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Pressable, TextInput } from 'react-native';
 import { C, F, T, Screen, BackButton, Field, Button, Notice } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num, isWeight, kg, fmtQty } from '../store';
+import { useShop, money, num, isWeight, kg, fmtQty, count } from '../store';
 import { SearchBox, Card } from './Inventory';
 import { BarcodeScanner, ScanButton } from '../Scanner';
 import { useSuppliers } from './Suppliers';
@@ -25,7 +25,7 @@ export function Receive({ close }) {
   const [method, setMethod] = useState('cash');
   const [asExpense, setAsExpense] = useState(true);
   const [paid, setPaid] = useState('');
-  const [sups] = useSuppliers();
+  const [sups, reloadSups] = useSuppliers();
   const norm = (t) => (t || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
   const supHits = supplier.trim() ? (sups || []).filter((x) => norm(x.name).includes(norm(supplier)) && norm(x.name) !== norm(supplier)).slice(0, 4) : [];
   const known = (sups || []).find((x) => norm(x.name) === norm(supplier));
@@ -74,6 +74,7 @@ export function Receive({ close }) {
     setBusy(false);
     if (error) return setErr(niceError(error));
     await refresh();
+    reloadSups();
     setDone({ n: items.length, total, debt: Math.max(0, total - paidNow), sup: supplier.trim() });
   }
 
@@ -83,7 +84,7 @@ export function Receive({ close }) {
         <View style={{ alignItems: 'center', gap: 10, paddingTop: 40 }}>
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }}><T style={{ fontSize: 34, color: C.green }}>✓</T></View>
           <T weight="semibold" style={{ fontSize: 20 }}>انضافت البضاعة</T>
-          <T style={{ color: C.muted, textAlign: 'center', lineHeight: 22 }}>{done.n} أصناف بقيمة {money(done.total, cur)}{done.debt > 0 ? `\nوانسجل عليك ${money(done.debt, cur)} لـ${done.sup}` : ''}</T>
+          <T style={{ color: C.muted, textAlign: 'center', lineHeight: 22 }}>{count(done.n, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} بقيمة {money(done.total, cur)}{done.debt > 0 ? `\nوانسجل عليك ${money(done.debt, cur)} للمورد «${done.sup}»` : ''}</T>
         </View>
         <Button title="استلام جديد" onPress={() => { setRows([]); setSupplier(''); setDone(null); }} />
         <Button title="رجوع للبضاعة" kind="ghost" onPress={close} />
@@ -153,7 +154,7 @@ export function Receive({ close }) {
               {r.unit === 'series' && num(r.qty) > 0
                 ? `بينضاف: ${(r.p.variants || []).filter((v) => Number(v.series_qty) > 0).map((v) => `${v.name} +${Number(v.series_qty) * num(r.qty)}`).join('  ·  ')}`
                 : `بينضاف ${isWeight(r.p) ? kg(b) : `${b} حبة`}`}
-              {num(r.cost) > 0 && b > 0 ? ` · الحبة عليك ${money(Math.round((num(r.qty) * num(r.cost) / b) * 100) / 100, cur)}${isWeight(r.p) && r.unit !== 'pack' ? '' : ''}` : ''}
+              {num(r.cost) > 0 && b > 0 ? ` · ${isWeight(r.p) ? 'الكيلو' : 'الحبة'} عليك ${money(Math.round((num(r.qty) * num(r.cost) / b) * 100) / 100, cur)}` : ''}
               {num(r.qty) * num(r.cost) > 0 ? ` · المجموع ${money(num(r.qty) * num(r.cost), cur)}` : ''}
             </T>
           </Card>

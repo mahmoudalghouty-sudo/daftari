@@ -54,7 +54,7 @@ export function SuppliersList({ openSupplier, newSupplier, toCustomers }) {
       <View style={{ backgroundColor: '#7C2D12', borderRadius: 24, padding: 20, gap: 6 }}>
         <T style={{ fontSize: 14, color: '#FED7AA' }}>مجموع اللي عليك للموردين</T>
         <T weight="bold" style={{ fontSize: 32, color: '#fff' }}>{money(total, cur)}</T>
-        <T style={{ fontSize: 13, color: '#FED7AA' }}>{owe.length ? `لـ${count(owe.length, 'مورد واحد', 'موردين', 'موردين', 'مورد')}` : 'ما عليك إشي لحدا'}</T>
+        <T style={{ fontSize: 13, color: '#FED7AA' }}>{owe.length ? `عند ${count(owe.length, 'مورد واحد', 'موردين', 'موردين', 'مورد')}` : 'ما عليك إشي لحدا'}</T>
       </View>
       {(list || []).length > 4 ? <SearchBox value={q} onChangeText={setQ} placeholder="اسم المورد…" /> : null}
       <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
