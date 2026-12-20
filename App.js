@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, ActivityIndicator, I18nManager, Platform } from 'react-native';
+import { View, ActivityIndicator, I18nManager, Platform, Pressable } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold } from '@expo-google-fonts/readex-pro';
 import { supabase } from './src/supabase';
 import { cacheGet, cacheSet, markOffline } from './src/offline';
-import { C } from './src/ui';
+import { C, T, Button, Svg, Path } from './src/ui';
 import { Welcome, Login, Signup, ShopInfo, ShopType, Currency, Ready } from './src/screens/Auth';
 import { Main } from './src/screens/Main';
 import { TermsScreen } from './src/screens/Terms';
@@ -57,6 +57,8 @@ export default function App() {
   const [draft, setDraft] = useState(EMPTY);
   const [shop, setShop] = useState(null);
   const [member, setMember] = useState(null);
+  const [askOut, setAskOut] = useState(false);
+  const [outBusy, setOutBusy] = useState(false);
 
   const loadShop = useCallback(async () => {
     const { data: sd } = await supabase.auth.getSession();
@@ -119,13 +121,36 @@ export default function App() {
     currency: <Currency {...p} onRegistered={async () => { await supabase.rpc('accept_terms'); await loadShop(); setDraft(EMPTY); }} />,
     ready: <Ready {...p} />,
     terms: <TermsScreen close={() => setScreen('signup')} />,
-    admin: <AdminPanel standalone close={() => supabase.auth.signOut()} />,
-    home: shop ? <Main key={shop.id} shop={shop} member={member} onSignOut={() => supabase.auth.signOut()} /> : <Welcome {...p} />,
+    admin: <AdminPanel standalone close={() => setAskOut(true)} />,
+    home: shop ? <Main key={shop.id} shop={shop} member={member} onSignOut={() => setAskOut(true)} /> : <Welcome {...p} />,
   };
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, direction: 'rtl' }}>
       <StatusBar style="dark" />
       {screens[screen] || screens.welcome}
+      {askOut ? <SignOutConfirm busy={outBusy} cancel={() => setAskOut(false)} ok={async () => { setOutBusy(true); try { await supabase.auth.signOut(); } finally { setOutBusy(false); setAskOut(false); } }} /> : null}
+    </View>
+  );
+}
+
+// تأكيد قبل الخروج: شاشة كبيرة بالنص
+function SignOutConfirm({ ok, cancel, busy }) {
+  return (
+    <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, backgroundColor: 'rgba(15,23,42,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 }} accessibilityViewIsModal>
+      <Pressable onPress={busy ? undefined : cancel} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityLabel="رجوع" />
+      <View style={{ width: '100%', maxWidth: 380, backgroundColor: '#fff', borderRadius: 22, padding: 24, alignItems: 'center' }}>
+        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.redSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+          <Svg width={30} height={30} viewBox="0 0 24 24" fill="none" stroke={C.red} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11" /></Svg>
+        </View>
+        <T weight="bold" style={{ fontSize: 20, color: C.ink, textAlign: 'center' }}>بدك تطلع من الحساب؟</T>
+        <T style={{ fontSize: 15, color: C.muted, textAlign: 'center', marginTop: 8, marginBottom: 20, lineHeight: 24 }}>عشان ترجع بتحتاج رقم الجوال وكلمة السر.</T>
+        <View style={{ width: '100%', gap: 10 }}>
+          <Pressable onPress={busy ? undefined : ok} style={{ backgroundColor: C.red, borderRadius: 14, paddingVertical: 15, alignItems: 'center', opacity: busy ? 0.6 : 1 }} accessibilityRole="button">
+            <T weight="bold" style={{ color: '#fff', fontSize: 16 }}>{busy ? 'لحظة…' : 'أه، اطلع'}</T>
+          </Pressable>
+          <Button title="لا، خليني" kind="secondary" onPress={cancel} disabled={busy} />
+        </View>
+      </View>
     </View>
   );
 }
