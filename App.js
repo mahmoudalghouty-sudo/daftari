@@ -8,6 +8,7 @@ import { C } from './src/ui';
 import { Welcome, Login, Signup, ShopInfo, ShopType, Currency, Ready } from './src/screens/Auth';
 import { Main } from './src/screens/Main';
 import { TermsScreen } from './src/screens/Terms';
+import { AdminPanel } from './src/screens/Admin';
 
 if (Platform.OS === 'web') {
   if (typeof document !== 'undefined') { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; document.title = 'دفتري'; }
@@ -70,6 +71,11 @@ export default function App() {
       setMember(m || null);
       setShop(m ? m.shops : null);
       if (m) cacheSet('me:' + user.id, m);
+      if (!m) {
+        // حساب إدارة بس (بدون محل)
+        const { data: a } = await supabase.from('admins').select('user_id').eq('user_id', user.id).limit(1);
+        if (a && a.length) { setScreen('admin'); return { admin: true }; }
+      }
       return m;
     } catch (e) { markOffline(); return saved; }
   }, []);
@@ -84,11 +90,11 @@ export default function App() {
     if (session === undefined) return;
     if (session) {
       loadShop().then((m) => {
-        if (m) setScreen((cur) => (cur === 'ready' ? cur : 'home'));
+        if (m && !m.admin) setScreen((cur) => (cur === 'ready' ? cur : 'home'));
       });
     } else {
       setShop(null); setMember(null);
-      setScreen((cur) => (['home', 'ready'].includes(cur) ? 'welcome' : cur));
+      setScreen((cur) => (['home', 'ready', 'admin'].includes(cur) ? 'welcome' : cur));
     }
   }, [session, loadShop]);
 
@@ -113,6 +119,7 @@ export default function App() {
     currency: <Currency {...p} onRegistered={async () => { await supabase.rpc('accept_terms'); await loadShop(); setDraft(EMPTY); }} />,
     ready: <Ready {...p} />,
     terms: <TermsScreen close={() => setScreen('signup')} />,
+    admin: <AdminPanel standalone close={() => supabase.auth.signOut()} />,
     home: shop ? <Main key={shop.id} shop={shop} member={member} onSignOut={() => supabase.auth.signOut()} /> : <Welcome {...p} />,
   };
   return (

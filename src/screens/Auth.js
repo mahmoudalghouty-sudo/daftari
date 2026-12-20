@@ -59,8 +59,9 @@ export function Login({ go }) {
     if (error) { setBusy(false); return setErr(niceError(error)); }
     // حساب بدون محل شغّال (مثلاً كاشير صاحب المحل وقّفه)
     const { data: m } = await supabase.from('shop_members').select('id').eq('user_id', data.user.id).eq('active', true).limit(1);
+    const { data: adm } = (!m || !m.length) ? await supabase.from('admins').select('user_id').eq('user_id', data.user.id).limit(1) : { data: null };
     setBusy(false);
-    if (!m || !m.length) {
+    if ((!m || !m.length) && !(adm && adm.length)) {
       await supabase.auth.signOut();
       setErr('حسابك مش مربوط بمحل هلأ. لو إنت كاشير، صاحب المحل وقّف حسابك؛ احكي معه.');
     }
@@ -109,7 +110,29 @@ export function Signup({ go, draft, setDraft, onRegistered }) {
     const msg = { wrong: 'الكود مش صحيح أو مش لهاد الرقم', used: 'الكود انستخدم من قبل', expired: 'الكود انتهت مدته، اطلب كود جديد' }[data];
     if (msg) return setErr(msg);
     if (data === 'staff') return joinAsCashier();
+    if (data === 'admin') return joinAsAdmin();
     go('shopInfo');
+  }
+
+  // كود إدارة: حساب بدون محل، بيفتح على لوحة التحكم
+  async function joinAsAdmin() {
+    setBusy(true);
+    try {
+      const email = phoneToLogin(draft.phone);
+      let { data, error } = await supabase.auth.signUp({ email, password: draft.password });
+      if (error && /already registered|already exists/i.test(error.message)) {
+        ({ data, error } = await supabase.auth.signInWithPassword({ email, password: draft.password }));
+      }
+      if (error) throw error;
+      if (!data.session) throw new Error('Email not confirmed');
+      const { error: e2 } = await supabase.rpc('join_admin', { p_code: draft.code, p_phone: draft.phone });
+      if (e2) throw e2;
+      await onRegistered();
+    } catch (e) {
+      setErr(niceError(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   // كود كاشير: بنعمل الحساب وبنربطه بالمحل على طول

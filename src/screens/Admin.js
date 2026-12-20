@@ -43,7 +43,7 @@ const Badge = ({ status }) => {
 };
 const Head = ({ title, sub, onBack, right }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-    <BackButton onPress={onBack} />
+    {onBack ? <BackButton onPress={onBack} /> : null}
     <View style={{ flex: 1, gap: 2 }}>
       <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">{title}</T>
       {sub ? <T style={{ fontSize: 13, color: C.muted }}>{sub}</T> : null}
@@ -78,7 +78,7 @@ const Small = ({ title, onPress, color = C.blue, bg = C.blueSoft, label }) => (
 );
 
 // ───────────────────────── اللوحة كلها
-export function AdminPanel({ close }) {
+export function AdminPanel({ close, standalone }) {
   const [view, setView] = useState('home');
   const [shops, setShops] = useState(null);
   const [err, setErr] = useState('');
@@ -97,11 +97,11 @@ export function AdminPanel({ close }) {
     const shop = (shops || []).find((s) => s.id === view.slice(5));
     if (shop) return <ShopPage shop={shop} back={() => { setView('shops'); load(); }} reload={load} />;
   }
-  return <AdminHome close={close} shops={shops} err={err} go={setView} />;
+  return <AdminHome close={close} shops={shops} err={err} go={setView} standalone={standalone} />;
 }
 
 // ───────────────────────── الرئيسية
-function AdminHome({ close, shops, err, go }) {
+function AdminHome({ close, shops, err, go, standalone }) {
   const list = shops || [];
   const by = (st) => list.filter((s) => s.status === st).length;
   const owed = list.reduce((a, s) => a + Number(s.owed || 0), 0);
@@ -110,7 +110,8 @@ function AdminHome({ close, shops, err, go }) {
 
   return (
     <Screen bg={C.page}>
-      <Head title="لوحة التحكم" sub="دفتري · إلك إنت بس" onBack={close} />
+      <Head title="لوحة التحكم" sub="دفتري · إلك إنت بس" onBack={standalone ? null : close}
+        right={standalone ? <Small title="خروج" color={C.red} bg={C.redSoft} onPress={close} label="تسجيل الخروج" /> : null} />
       {err ? <Notice text={err} /> : null}
       {!shops && !err ? <ActivityIndicator color={C.blue} /> : null}
 
@@ -172,6 +173,7 @@ function AdminHome({ close, shops, err, go }) {
 function Codes({ back }) {
   const [phone, setPhone] = useState('');
   const [days, setDays] = useState('3');
+  const [forAdmin, setForAdmin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [made, setMade] = useState(null);
@@ -188,10 +190,12 @@ function Codes({ back }) {
     setErr('');
     if (phoneKey(phone).length < 9) return setErr('اكتب رقم جوال التاجر كامل');
     setBusy(true);
-    const { data, error } = await supabase.rpc('new_activation_code', { p_phone: phone.trim(), p_days: Number(days) });
+    const { data, error } = forAdmin
+      ? await supabase.rpc('new_admin_code', { p_phone: phone.trim() })
+      : await supabase.rpc('new_activation_code', { p_phone: phone.trim(), p_days: Number(days) });
     setBusy(false);
     if (error) return setErr(niceError(error));
-    setMade({ code: data, phone: phone.trim() }); setCopied(false); setPhone(''); load();
+    setMade({ code: data, phone: phone.trim(), admin: forAdmin }); setCopied(false); setPhone(''); setForAdmin(false); load();
   };
   const msg = (c) => `أهلاً فيك بدفتري 👋\nهاد كود التفعيل تبعك: ${c.code}\nافتح الرابط وسجّل برقم جوالك نفسه:\n${APP_LINK}`;
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch (e) {} };
@@ -203,15 +207,20 @@ function Codes({ back }) {
       <Head title="أكواد التفعيل" sub="كل كود لتاجر واحد وبرقمه بس" onBack={back} />
       <Card>
         <Field label="رقم جوال التاجر" value={phone} onChangeText={setPhone} placeholder="059x xxx xxx" keyboardType="phone-pad" ltr />
-        <T weight="medium" style={{ fontSize: 14 }}>الكود بيضل شغّال قديش؟</T>
-        <Chips items={[['1', 'يوم'], ['3', '3 أيام'], ['7', 'أسبوع']]} value={days} onChange={setDays} />
+        <Chips items={[['shop', 'لتاجر'], ['admin', 'لحساب إدارة (إلك)']]} value={forAdmin ? 'admin' : 'shop'} onChange={(v) => setForAdmin(v === 'admin')} />
+        {forAdmin ? <T style={{ fontSize: 12, color: C.muted, lineHeight: 20 }}>كود لحساب إدارة بس، بدون محل. بيشتغل يوم واحد. سجّل فيه من «حساب جديد» بالرقم اللي كتبته.</T> : (
+          <>
+            <T weight="medium" style={{ fontSize: 14 }}>الكود بيضل شغّال قديش؟</T>
+            <Chips items={[['1', 'يوم'], ['3', '3 أيام'], ['7', 'أسبوع']]} value={days} onChange={setDays} />
+          </>
+        )}
         {err ? <Notice text={err} /> : null}
         <Button title="طلّع كود" onPress={make} loading={busy} />
       </Card>
 
       {made ? (
         <Card style={{ alignItems: 'center', borderWidth: 1.5, borderColor: C.blue }}>
-          <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>الكود الجديد لـ {'\u2066' + made.phone + '\u2069'}</T>
+          <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>{made.admin ? 'كود حساب إدارة لـ ' : 'الكود الجديد لـ '}{'\u2066' + made.phone + '\u2069'}</T>
           <T weight="bold" selectable style={{ fontSize: 34, letterSpacing: 3, textAlign: 'center', writingDirection: 'ltr' }}>{made.code}</T>
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
             <View style={{ flex: 1 }}><Button title="ابعته واتساب" onPress={() => openWa(made.phone, msg(made))} /></View>
@@ -230,7 +239,7 @@ function Codes({ back }) {
             <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#F1F4F9' }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <T weight="semibold" style={{ fontSize: 15, letterSpacing: 1 }}>{c.code}</T>
-                <T style={{ fontSize: 12, color: C.muted }}>{'\u2066' + c.phone + '\u2069'} · {dateAr(c.created_at)}</T>
+                <T style={{ fontSize: 12, color: C.muted }}>{'\u2066' + c.phone + '\u2069'} · {dateAr(c.created_at)}{c.kind === 'admin' ? ' · إدارة' : ''}</T>
               </View>
               {label === 'بستنى' ? <Small title="ألغيه" color={C.red} bg={C.redSoft} onPress={() => cancel(c.id)} label={`ألغي الكود ${c.code}`} /> : null}
               <T weight="medium" style={{ fontSize: 12, color: fg, backgroundColor: bg, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, overflow: 'hidden' }}>{label}</T>
