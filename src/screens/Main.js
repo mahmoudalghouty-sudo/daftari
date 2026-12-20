@@ -47,6 +47,7 @@ import { Settings } from './Settings';
 import { SalesList, SaleDetail } from './Sales';
 import { Reports } from './Reports';
 import { Receive } from './Receive';
+import { SuppliersList, SupplierPage, NewSupplier } from './Suppliers';
 
 const TABS = [
   ['home', 'الرئيسية', 'M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z'],
@@ -82,10 +83,11 @@ function Tabs({ onSignOut, openAdmin }) {
   const [saleBack, setSaleBack] = useState('home');
   const [reports, setReports] = useState(false);
   const [receiving, setReceiving] = useState(false);
+  const [supView, setSupView] = useState(null); // null | 'list' | 'new' | supplier id
   const [tick, setTick] = useState(0);
 
   const go = (t, sub) => {
-    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null); setReports(false); setReceiving(false);
+    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null); setReports(false); setReceiving(false); setSupView(null);
     if (t === 'home' && sub === 'reports') setReports(true);
     if (t === 'home' && (sub === 'sales' || sub === 'pending')) setSales(sub === 'pending' ? 'pending' : 'all');
     if (t === 'home' && sub && sub.sale) { setSaleId(sub.sale); setSaleBack(sub.from || 'home'); }
@@ -93,6 +95,7 @@ function Tabs({ onSignOut, openAdmin }) {
     if (t === 'inventory' && sub === 'new') setEditing(null);
     if (t === 'inventory' && sub === 'receive') setReceiving(true);
     if (t === 'debts' && sub === 'new') setDebtView('new');
+    if (t === 'debts' && sub === 'suppliers') setSupView('list');
     if (t === 'home' && sub === 'expenses') setExpView('list');
     if (t === 'home' && sub === 'expense') setExpView('add');
     setTick((x) => x + 1);
@@ -107,9 +110,12 @@ function Tabs({ onSignOut, openAdmin }) {
   else if (tab === 'inventory' && editing !== undefined) body = <ItemEditor item={editing} close={() => setEditing(undefined)} />;
   else if (tab === 'inventory') body = <Inventory openItem={(p) => setEditing(p)} openReceive={() => setReceiving(true)} />;
   else if (tab === 'cashier') body = <Cashier goInventory={() => go('inventory')} />;
+  else if (tab === 'debts' && supView === 'new') body = <NewSupplier close={(id) => setSupView(id || 'list')} />;
+  else if (tab === 'debts' && supView && supView !== 'list') body = <SupplierPage id={supView} close={() => setSupView('list')} />;
+  else if (tab === 'debts' && supView === 'list') body = <SuppliersList openSupplier={setSupView} newSupplier={() => setSupView('new')} toCustomers={() => setSupView(null)} />;
   else if (tab === 'debts' && debtView === 'new') body = <NewDebt close={(id) => setDebtView(id || null)} />;
   else if (tab === 'debts' && debtView) body = <CustomerPage id={debtView} close={() => setDebtView(null)} />;
-  else if (tab === 'debts') body = <Debts openCustomer={setDebtView} newDebt={() => setDebtView('new')} />;
+  else if (tab === 'debts') body = <Debts openCustomer={setDebtView} newDebt={() => setDebtView('new')} toSuppliers={() => setSupView('list')} />;
   else if (expView === 'add' || (expView && expView.edit)) body = <AddExpense key={expView.edit ? expView.edit.id : 'new'} item={expView.edit || null} close={() => { setExpView('list'); setTick((x) => x + 1); }} />;
   else if (expView === 'list') body = <Expenses tick={tick} close={() => setExpView(null)} openAdd={() => setExpView('add')} openEdit={can('expense') ? (e) => setExpView({ edit: e }) : null} />;
   else body = <Home go={go} tick={tick} onSignOut={onSignOut} openAdmin={openAdmin} />;

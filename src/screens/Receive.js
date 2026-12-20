@@ -5,6 +5,7 @@ import { supabase, niceError } from '../supabase';
 import { useShop, money, num, isWeight, kg, fmtQty } from '../store';
 import { SearchBox, Card } from './Inventory';
 import { BarcodeScanner, ScanButton } from '../Scanner';
+import { useSuppliers } from './Suppliers';
 
 // وحدات الاستلام لكل صنف
 function unitsOf(p) {
@@ -23,6 +24,11 @@ export function Receive({ close }) {
   const [supplier, setSupplier] = useState('');
   const [method, setMethod] = useState('cash');
   const [asExpense, setAsExpense] = useState(true);
+  const [paid, setPaid] = useState('');
+  const [sups] = useSuppliers();
+  const norm = (t) => (t || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+  const supHits = supplier.trim() ? (sups || []).filter((x) => norm(x.name).includes(norm(supplier)) && norm(x.name) !== norm(supplier)).slice(0, 4) : [];
+  const known = (sups || []).find((x) => norm(x.name) === norm(supplier));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
@@ -57,16 +63,18 @@ export function Receive({ close }) {
     if (!items.length) return setErr('ضيف صنف واحد على الأقل وكميته');
     const bad = items.find((r) => r.unit === 'series' && baseOf(r.p, 'series') <= 0);
     if (bad) return setErr(`«${bad.p.name}» ما إله سيري. حدد كم من كل مقاس بالسيري من صفحة الصنف.`);
+    const paidNow = method === 'later' ? 0 : paid.trim() === '' ? total : Math.min(num(paid), total);
+    if (total - paidNow > 0.001 && !supplier.trim()) return setErr('اكتب اسم المورد عشان نسجل الباقي دين عليك');
     setBusy(true);
     const { error } = await supabase.rpc('receive_goods', {
       p_shop: shop.id,
       p_items: items.map((r) => ({ product_id: r.p.id, unit: r.unit, qty: num(r.qty), cost: num(r.cost), ...(r.vid ? { variant_id: r.vid } : {}) })),
-      p_supplier: supplier.trim() || null, p_method: method, p_note: null, p_update_cost: true, p_as_expense: asExpense,
+      p_supplier: supplier.trim() || null, p_method: method, p_note: null, p_update_cost: true, p_as_expense: asExpense, p_paid: method === 'later' ? 0 : paid.trim() === '' ? null : num(paid),
     });
     setBusy(false);
     if (error) return setErr(niceError(error));
     await refresh();
-    setDone({ n: items.length, total });
+    setDone({ n: items.length, total, debt: Math.max(0, total - paidNow), sup: supplier.trim() });
   }
 
   if (done) {
@@ -75,7 +83,7 @@ export function Receive({ close }) {
         <View style={{ alignItems: 'center', gap: 10, paddingTop: 40 }}>
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }}><T style={{ fontSize: 34, color: C.green }}>✓</T></View>
           <T weight="semibold" style={{ fontSize: 20 }}>انضافت البضاعة</T>
-          <T style={{ color: C.muted, textAlign: 'center', lineHeight: 22 }}>{done.n} أصناف بقيمة {money(done.total, cur)}{method === 'later' ? '\nمسجلة إنك لسا ما دفعت للمورد' : asExpense ? '\nوانسجلت بالمصاريف كـ«بضاعة»' : ''}</T>
+          <T style={{ color: C.muted, textAlign: 'center', lineHeight: 22 }}>{done.n} أصناف بقيمة {money(done.total, cur)}{done.debt > 0 ? `\nوانسجل عليك ${money(done.debt, cur)} لـ${done.sup}` : ''}</T>
         </View>
         <Button title="استلام جديد" onPress={() => { setRows([]); setSupplier(''); setDone(null); }} />
         <Button title="رجوع للبضاعة" kind="ghost" onPress={close} />
@@ -154,7 +162,17 @@ export function Receive({ close }) {
 
       {rows.length ? (
         <Card title="الحساب">
-          <Field label="اسم المورد (اختياري)" value={supplier} onChangeText={setSupplier} placeholder="مثلاً: شركة الأمل" autoCapitalize="sentences" />
+          <Field label="اسم المورد" value={supplier} onChangeText={setSupplier} placeholder="مثلاً: شركة الأمل" autoCapitalize="sentences" />
+          {supHits.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -6 }}>
+              {supHits.map((x) => (
+                <Pressable key={x.supplier_id} onPress={() => setSupplier(x.name)} accessibilityRole="button" style={{ paddingHorizontal: 12, height: 32, borderRadius: 99, justifyContent: 'center', backgroundColor: C.blueSoft }}>
+                  <T style={{ fontSize: 12, color: C.blue }}>{x.name}</T>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          {known && Number(known.balance) > 0 ? <T style={{ fontSize: 12, color: '#C2410C', marginTop: -6 }}>عليك إله من قبل {money(known.balance, cur)}</T> : supplier.trim() && !known && sups ? <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>مورد جديد، رح ينضاف لحاله</T> : null}
           <View style={{ flexDirection: 'row', backgroundColor: C.page, borderRadius: 14, padding: 4 }}>
             {[['cash', 'دفعت كاش'], ['transfer', 'دفعت تحويل'], ['later', 'لسا ما دفعت']].map(([id, l]) => (
               <Pressable key={id} onPress={() => setMethod(id)} accessibilityRole="radio" accessibilityState={{ checked: method === id }} accessibilityLabel={l}
@@ -163,6 +181,11 @@ export function Receive({ close }) {
               </Pressable>
             ))}
           </View>
+          {method !== 'later' ? (
+            <Field label="قديش دفعت هلأ؟" value={paid} onChangeText={setPaid} placeholder={`${Math.round(total * 100) / 100} (كله)`} ltr keyboardType="decimal-pad" />
+          ) : null}
+          {method !== 'later' && paid.trim() !== '' && num(paid) < total ? <T style={{ fontSize: 12, color: '#C2410C', marginTop: -6 }}>الباقي {money(total - num(paid), cur)} بينسجل دين عليك للمورد</T> : null}
+          {method === 'later' ? <T style={{ fontSize: 12, color: '#C2410C', marginTop: -6 }}>كل المبلغ بينسجل دين عليك للمورد</T> : null}
           {method !== 'later' ? (
             <Pressable onPress={() => setAsExpense(!asExpense)} accessibilityRole="checkbox" accessibilityState={{ checked: asExpense }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: C.blue, backgroundColor: asExpense ? C.blue : '#fff', alignItems: 'center', justifyContent: 'center' }}>{asExpense ? <T style={{ color: '#fff', fontSize: 13 }}>✓</T> : null}</View>

@@ -4,6 +4,7 @@ import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '.
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num } from '../store';
 import { SearchBox, Chips, Card } from './Inventory';
+import { DebtSwitch, canSuppliers } from './Suppliers';
 import { cacheGet, cacheSet, saveRow, isNetErr, markOffline, onSynced, isOnline } from '../offline';
 
 // تعديل رصيد زبون على الجهاز (لما نشتغل بدون نت)
@@ -60,7 +61,7 @@ export function useCustomers() {
   return [list, load];
 }
 
-export function Debts({ openCustomer, newDebt }) {
+export function Debts({ openCustomer, newDebt, toSuppliers }) {
   const { shop, cur, can } = useShop();
   const [list] = useCustomers();
   const [q, setQ] = useState('');
@@ -89,6 +90,7 @@ export function Debts({ openCustomer, newDebt }) {
         <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">الديون</T>
         <T style={{ fontSize: 13, color: C.muted }}>مين عليه وقديش</T>
       </View>
+      {toSuppliers && canSuppliers(can) ? <DebtSwitch value="customers" onChange={(v) => v === 'suppliers' && toSuppliers()} /> : null}
       <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 14 }}>
         <View style={{ gap: 6 }}>
           <T style={{ fontSize: 14, color: '#DCE6FF' }}>مجموع الديون اللي إلك</T>
