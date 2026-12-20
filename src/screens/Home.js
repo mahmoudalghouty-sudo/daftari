@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
 import { C, T, Screen, Svg, Path } from '../ui';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
-import { useShop, money, stockState } from '../store';
+import { useShop, money, stockState, fmtQty } from '../store';
 import { cacheGet, cacheSet, useSync, isNetErr, markOffline, isOnline } from '../offline';
 
 const I = ({ d, size = 22, color = C.blue }) => (
@@ -130,7 +130,7 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
           {lowItems.map((p) => (
             <View key={p.id} style={{ backgroundColor: stockState(p) === 'out' ? C.redSoft : '#FFF7ED', borderRadius: 14, padding: 12, gap: 2 }}>
               <T weight="medium" style={{ fontSize: 14 }}>{p.name} {stockState(p) === 'out' ? 'خلص' : 'قرب يخلص'}</T>
-              <T style={{ fontSize: 12, color: stockState(p) === 'out' ? C.red : '#9A3412' }}>{stockState(p) === 'out' ? 'ما ضل منه إشي، اطلب بضاعة' : `ضايل ${Number(p.qty)} بس`}</T>
+              <T style={{ fontSize: 12, color: stockState(p) === 'out' ? C.red : '#9A3412' }}>{stockState(p) === 'out' ? 'ما ضل منه إشي، اطلب بضاعة' : `ضايل ${fmtQty(p, p.qty)} بس`}</T>
             </View>
           ))}
         </View>

@@ -147,18 +147,21 @@ export function CustomerPicker({ value, onChange }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [err, setErr] = useState('');
+  const [saving, setSaving] = useState(false);
   const s = q.trim();
   const shown = (list || []).filter((c) => !s || c.name.includes(s) || (c.phone || '').includes(s)).slice(0, 6);
 
   async function add() {
     if (!name.trim()) return setErr('اكتب اسم الزبون');
+    if (saving) return;
+    setSaving(true);
     const r = await saveRow('customers', { shop_id: shop.id, name: name.trim(), phone: phone.trim() || null });
-    if (r.error) return setErr(niceError(r.error));
+    if (r.error) { setSaving(false); return setErr(niceError(r.error)); }
     const c = { customer_id: r.row.id, name: r.row.name, phone: r.row.phone, balance: 0 };
     if (r.offline) await bumpCustomer(shop.id, c, 0, false);
-    await reload();
     onChange(c);
-    setAdding(false); setName(''); setPhone('');
+    setAdding(false); setName(''); setPhone(''); setSaving(false);
+    reload();
   }
 
   if (adding) {
@@ -168,7 +171,7 @@ export function CustomerPicker({ value, onChange }) {
         <Field label="رقم جواله (اختياري)" value={phone} onChangeText={setPhone} placeholder="059x xxx xxx" ltr keyboardType="phone-pad" />
         <Notice text={err} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}><Button title="ضيفه" onPress={add} /></View>
+          <View style={{ flex: 1 }}><Button title="ضيفه" onPress={add} loading={saving} /></View>
           <View style={{ flex: 1 }}><Button title="إلغاء" kind="ghost" onPress={() => setAdding(false)} /></View>
         </View>
       </View>

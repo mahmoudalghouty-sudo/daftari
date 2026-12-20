@@ -83,8 +83,8 @@ export function SalesList({ close, openSale, initial = 'all' }) {
         <T weight="bold" style={{ fontSize: 30, color: '#fff' }}>{money(sum ? sum.sales : 0, cur)}</T>
         <T style={{ fontSize: 13, color: '#DCE6FF' }}>
           {sum ? count(sum.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة') : '…'}
-          {sum && sum.pending ? ` · ${sum.pending} تحويل بستنى تأكيد` : ''}
-          {sum && sum.voided ? ` · ${sum.voided} ملغية` : ''}
+          {sum && sum.pending ? ` · ${count(sum.pending, 'تحويل واحد', 'تحويلين', 'تحويلات', 'تحويل')} بستنى تأكيد` : ''}
+          {sum && sum.voided ? ` · ${count(sum.voided, 'وحدة ملغية', 'تنتين ملغيات', 'ملغيات', 'ملغية')}` : ''}
         </T>
       </View>
       <Chips items={[['day', 'اليوم'], ['yesterday', 'مبارح'], ['week', 'هالأسبوع'], ['month', 'هالشهر']]} value={range} onChange={setRange} />
@@ -305,7 +305,7 @@ export function SaleDetail({ id, close }) {
             );
           })}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {['البضاعة فيها عيب', 'الزبون غيّر رأيه', 'انتهت صلاحيتها', 'غير هيك'].map((r) => (
+            {[...((s.sale_items || []).some((it) => / - /.test(it.name)) ? ['المقاس مش مناسب'] : []), 'البضاعة فيها عيب', 'الزبون غيّر رأيه', 'انتهت صلاحيتها', 'غير هيك'].map((r) => (
               <Pressable key={r} onPress={() => { setReason(r); setErr(''); }} accessibilityRole="button" accessibilityState={{ selected: reason === r }}
                 style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1.5, borderColor: reason === r ? C.blue : C.lineSoft, backgroundColor: reason === r ? C.blueTint : '#fff' }}>
                 <T weight="medium" style={{ fontSize: 13, color: reason === r ? C.blue : C.ink }}>{r}</T>

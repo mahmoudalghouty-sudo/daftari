@@ -209,7 +209,7 @@ export function AddExpense({ close, item }) {
       <Card title="دفعته كيف؟">
         <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.page, borderRadius: 14, padding: 4 }}>
           {[['transfer', 'تحويل'], ['cash', 'كاش']].map(([id, l]) => (
-            <Pressable key={id} onPress={() => setMethod(id)} style={{ flex: 1, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: id === method ? '#fff' : 'transparent' }}>
+            <Pressable key={id} onPress={() => setMethod(id)} accessibilityRole="radio" accessibilityState={{ checked: id === method }} accessibilityLabel={l} style={{ flex: 1, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: id === method ? '#fff' : 'transparent' }}>
               <T weight={id === method ? 'semibold' : 'regular'} style={{ fontSize: 14, color: id === method ? C.blue : C.muted }}>{l}</T>
             </Pressable>
           ))}
