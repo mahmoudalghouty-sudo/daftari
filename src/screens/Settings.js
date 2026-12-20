@@ -117,6 +117,9 @@ export function Settings({ close, onSignOut }) {
   );
 }
 
+// الميزان مأجّل لمرحلة الذكاء الاصطناعي، الكود موجود بس مخفي
+const SHOW_SCALE = false;
+
 // ───────────────────────── معلومات المحل
 function ShopEdit({ back }) {
   const { shop } = useShop();
@@ -165,7 +168,7 @@ function ShopEdit({ back }) {
         <Chips items={CURS} value={cur} onChange={setCur} />
         {cur !== shop.currency ? <Notice kind="info" text="انتبه: تغيير العملة بغيّر الرمز بس، الأسعار القديمة ما بتتحوّل لحالها." /> : null}
       </Card>
-      <Card title="ميزان بيطبع باركود">
+      {SHOW_SCALE ? <Card title="ميزان بيطبع باركود">
         <T style={{ fontSize: 12, color: C.muted, marginTop: -6, lineHeight: 20 }}>إذا عندك ميزان (ملحمة، خضرة، مكسرات) بيطبع ملصق عليه باركود، الكاشير بيقرأ منه الوزن والسعر لحاله.</T>
         <Chips items={[['', 'ما عندي'], ['weight', 'الباركود فيه الوزن'], ['price', 'الباركود فيه السعر']]} value={scale} onChange={setScale} />
         {scale ? (
@@ -175,7 +178,7 @@ function ShopEdit({ back }) {
             <T style={{ fontSize: 12, color: C.muted, lineHeight: 20 }}>بعدها بكل صنف بالوزن اكتب «رقم الصنف على الميزان». إذا مش متأكد، امسح ملصق من الميزان عند الكاشير وبنحكيلك إذا انقرأ صح.</T>
           </>
         ) : null}
-      </Card>
+      </Card> : null}
       <Notice text={err} />
       <Notice text={ok} kind="ok" />
       <Button title="احفظ" onPress={save} loading={busy} />

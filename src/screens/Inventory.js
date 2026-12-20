@@ -38,6 +38,9 @@ export function Chips({ items, value, onChange }) {
 
 const TAG = { ok: [C.greenSoft, C.green], low: ['#FFF7ED', '#C2410C'], out: [C.redSoft, C.red] };
 
+// الميزان مأجّل لمرحلة الذكاء الاصطناعي
+const SCALE_ON = false;
+
 export function Inventory({ openItem, openReceive }) {
   const { products, can, cur, isOwner } = useShop();
   const [q, setQ] = useState('');
@@ -261,10 +264,10 @@ export function ItemEditor({ item, close }) {
             );
           })}
         </View>
-        {byWeight && !hasSizes && shop.scale_mode ? (
+        {byWeight && !hasSizes && SCALE_ON && shop.scale_mode ? (
           <Field label="رقم الصنف على الميزان" value={scaleCode} onChangeText={(t) => setScaleCode(t.replace(/\D/g, ''))} placeholder="مثلاً 12" ltr keyboardType="number-pad" />
         ) : null}
-        {byWeight && !hasSizes && shop.scale_mode && scaleCode.trim() && allProducts.some((p) => p.scale_code && Number(p.scale_code) === Number(scaleCode) && (!item || p.id !== item.id)) ? (
+        {byWeight && !hasSizes && SCALE_ON && shop.scale_mode && scaleCode.trim() && allProducts.some((p) => p.scale_code && Number(p.scale_code) === Number(scaleCode) && (!item || p.id !== item.id)) ? (
           <T style={{ fontSize: 12, color: '#B45309', marginTop: -6 }}>انتبه: هاد الرقم مسجّل على صنف تاني</T>
         ) : null}
         {!hasSizes ? (
