@@ -149,7 +149,8 @@ export function CustomerPicker({ value, onChange }) {
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
   const s = q.trim();
-  const shown = (list || []).filter((c) => !s || c.name.includes(s) || (c.phone || '').includes(s)).slice(0, 6);
+  const all = value && !(list || []).some((c) => c.customer_id === value.customer_id) ? [value, ...(list || [])] : (list || []);
+  const shown = all.filter((c) => !s || c.name.includes(s) || (c.phone || '').includes(s)).slice(0, 6);
 
   async function add() {
     if (!name.trim()) return setErr('اكتب اسم الزبون');
