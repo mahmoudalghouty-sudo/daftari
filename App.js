@@ -7,6 +7,7 @@ import { cacheGet, cacheSet, markOffline } from './src/offline';
 import { C } from './src/ui';
 import { Welcome, Login, Signup, ShopInfo, ShopType, Currency, Ready } from './src/screens/Auth';
 import { Main } from './src/screens/Main';
+import { TermsScreen } from './src/screens/Terms';
 
 if (Platform.OS === 'web') {
   if (typeof document !== 'undefined') { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; document.title = 'دفتري'; }
@@ -106,11 +107,12 @@ export default function App() {
   const screens = {
     welcome: <Welcome {...p} />,
     login: <Login {...p} />,
-    signup: <Signup {...p} onRegistered={async () => { await loadShop(); setDraft(EMPTY); }} />,
+    signup: <Signup {...p} onRegistered={async () => { await supabase.rpc('accept_terms'); await loadShop(); setDraft(EMPTY); }} />,
     shopInfo: <ShopInfo {...p} />,
     shopType: <ShopType {...p} />,
-    currency: <Currency {...p} onRegistered={async () => { await loadShop(); setDraft(EMPTY); }} />,
+    currency: <Currency {...p} onRegistered={async () => { await supabase.rpc('accept_terms'); await loadShop(); setDraft(EMPTY); }} />,
     ready: <Ready {...p} />,
+    terms: <TermsScreen close={() => setScreen('signup')} />,
     home: shop ? <Main key={shop.id} shop={shop} member={member} onSignOut={() => supabase.auth.signOut()} /> : <Welcome {...p} />,
   };
   return (

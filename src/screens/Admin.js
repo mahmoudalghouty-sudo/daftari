@@ -4,6 +4,7 @@ import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '.
 import { supabase, niceError, phoneKey } from '../supabase';
 import { money } from '../store';
 import { waNumber } from './Debts';
+import { TempPassword } from './Settings';
 
 const APP_LINK = 'https://mahmoudalghouty-sudo.github.io/daftari/';
 const STATUS = {
@@ -367,6 +368,10 @@ function ShopPage({ shop: s, back, reload }) {
         ))}
         <T style={{ fontSize: 11, color: C.muted }}>مبيعات وبضاعة وزباين المحل خاصة بالتاجر وما بتطلع هون.</T>
       </Card>
+
+      <TempPassword title="نسي كلمة السر؟" sub="لما التاجر يحكيلك إنه نسي كلمة السر، تأكد إنه هو، وبعدين اعمله كلمة سر جديدة وابعتله إياها." phone={s.phone}
+        run={() => supabase.rpc('admin_reset_password', { p_shop: s.id })}
+        msg={(pw) => `مرحبا ${s.owner_name || ''}، معك إدارة دفتري. كلمة السر الجديدة لحسابك: ${pw}\nادخل فيها وغيّرها من الإعدادات ← غيّر كلمة المرور.`} />
 
       <Card>
         <T weight="semibold" style={{ fontSize: 16 }}>دفعاته الأسبوعية</T>

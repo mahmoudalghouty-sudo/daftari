@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
 import { C, T, Screen, BackButton, Title, Steps, Field, Button, LinkText, Notice, Svg, Path } from '../ui';
 import { supabase, phoneKey, phoneToLogin, niceError, ADMIN_WHATSAPP } from '../supabase';
+import { AgreeBox } from './Terms';
 
 function openWhatsApp(text) {
   const base = ADMIN_WHATSAPP ? `https://wa.me/${ADMIN_WHATSAPP}` : 'https://wa.me/';
@@ -100,6 +101,7 @@ export function Signup({ go, draft, setDraft, onRegistered }) {
     if (!draft.code || draft.code.trim().length < 6) return setErr('اكتب كود التفعيل');
     if ((draft.password || '').length < 6) return setErr('كلمة المرور لازم تكون 6 أحرف أو أكتر');
     if (draft.password !== confirm) return setErr('كلمتين المرور مش متطابقات');
+    if (!draft.agree) return setErr('لازم توافق على شروط الاستخدام');
     setBusy(true);
     const { data, error } = await supabase.rpc('check_activation_code', { p_code: draft.code, p_phone: draft.phone });
     setBusy(false);
@@ -147,6 +149,7 @@ export function Signup({ go, draft, setDraft, onRegistered }) {
         </View>
         <Field label="كلمة المرور" value={draft.password} onChangeText={set('password')} secure />
         <Field label="أكّد كلمة المرور" value={confirm} onChangeText={setConfirm} placeholder="اكتبها مرة تانية" secure />
+        <AgreeBox on={!!draft.agree} toggle={() => setDraft({ ...draft, agree: !draft.agree })} openTerms={() => go('terms')} />
         <Notice text={err} />
       </View>
       <View style={{ marginTop: 'auto' }}><Button title="كمّل" onPress={next} loading={busy} /></View>

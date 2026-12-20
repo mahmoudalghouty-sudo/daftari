@@ -48,6 +48,8 @@ import { SalesList, SaleDetail } from './Sales';
 import { Reports } from './Reports';
 import { Receive } from './Receive';
 import { SuppliersList, SupplierPage, NewSupplier } from './Suppliers';
+import { TermsGate } from './Terms';
+import { isOnline } from '../offline';
 
 const TABS = [
   ['home', 'الرئيسية', 'M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z'],
@@ -72,7 +74,8 @@ export function Main({ shop, member, onSignOut }) {
 }
 
 function Tabs({ onSignOut, openAdmin }) {
-  const { can } = useShop();
+  const { can, member } = useShop();
+  const [termsOk, setTermsOk] = useState(!member || !!member.terms_at);
   const [tab, setTab] = useState('home');
   const [editing, setEditing] = useState(undefined); // undefined = مش مفتوح، null = صنف جديد
   const [debtView, setDebtView] = useState(null); // null | 'new' | customer id
@@ -124,6 +127,7 @@ function Tabs({ onSignOut, openAdmin }) {
     <View style={{ flex: 1, backgroundColor: C.page }}>
       <SyncBar />
       <View style={{ flex: 1 }}>{body}</View>
+      {!termsOk && isOnline() ? <TermsGate onDone={() => setTermsOk(true)} /> : null}
       <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8, paddingBottom: 18, flexDirection: 'row' }}>
         <View style={{ flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', marginHorizontal: 'auto' }}>
           {TABS.map(([id, label, d]) => {

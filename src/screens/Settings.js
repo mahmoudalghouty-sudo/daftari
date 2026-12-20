@@ -5,6 +5,7 @@ import { supabase, niceError, phoneKey, ADMIN_WHATSAPP } from '../supabase';
 import { useShop, money, SYM } from '../store';
 import { Chips, Card, Toggle } from './Inventory';
 import { waNumber } from './Debts';
+import { TermsScreen } from './Terms';
 
 const APP_LINK = 'https://mahmoudalghouty-sudo.github.io/daftari/';
 const TYPES = [['market', 'سوبرماركت'], ['clothes', 'ملابس'], ['home', 'أدوات منزلية'], ['pharma', 'صيدلية'], ['tech', 'إلكترونيات'], ['other', 'غير هيك']];
@@ -74,6 +75,7 @@ export function Settings({ close, onSignOut }) {
   if (view === 'accounts') return <Accounts back={back} />;
   if (view === 'billing') return <Billing back={back} />;
   if (view === 'password') return <Password back={back} />;
+  if (view === 'terms') return <TermsScreen close={back} />;
 
   const st = STATUS[shop.status] || STATUS.trial;
   return (
@@ -106,6 +108,7 @@ export function Settings({ close, onSignOut }) {
       <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
         <Row icon="M5 11h14v10H5zM8 11V7a4 4 0 018 0v4" title="غيّر كلمة المرور" onPress={() => setView('password')} />
         <Line />
+        <Row icon="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8M8 17h5" title="شروط الاستخدام" onPress={() => setView('terms')} />
         <Row icon="M21 12a8 8 0 01-11.6 7.1L3 21l1.9-6.4A8 8 0 1121 12z" title="تواصل مع إدارة دفتري" sub="واتساب" onPress={() => Linking.openURL(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`مرحبا، أنا من ${shop.name}.`)}`)} />
         <Line />
         <Row icon="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11" title="تسجيل الخروج" danger onPress={onSignOut} />
@@ -324,9 +327,48 @@ function StaffEditor({ member, back }) {
             ? <Button title="وقّف هاد الكاشير" kind="secondary" loading={busy === 'off'} onPress={() => save({ active: false }, 'off')} />
             : <Button title="رجّعه يشتغل" kind="secondary" loading={busy === 'on'} onPress={() => save({ active: true }, 'on')} />}
           {member.active ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>لما توقفه ما بقدر يدخل على المحل، بس كل اللي باعه بيضل محفوظ.</T> : null}
+          {member.active ? <TempPassword title="نسي كلمة السر؟" sub="بنعمله كلمة سر جديدة من 6 أرقام وبتبعتله إياها." phone={member.phone}
+            run={() => supabase.rpc('reset_staff_password', { p_member: member.id })}
+            msg={(pw) => `مرحبا ${member.name}، كلمة السر الجديدة لدفتري (${shop.name}): ${pw}\nادخل فيها وغيّرها من الإعدادات.`} /> : null}
         </>
       )}
     </Screen>
+  );
+}
+
+
+// كلمة سر مؤقتة: كبستين، وبعدها بتبين الكلمة وزر واتساب
+export function TempPassword({ title, sub, run, phone, msg }) {
+  const [step, setStep] = React.useState(0);
+  const [pw, setPw] = React.useState('');
+  const [err, setErr] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  async function go() {
+    if (step === 0) return setStep(1);
+    setErr(''); setBusy(true);
+    const { data, error } = await run();
+    setBusy(false);
+    if (error) return setErr(niceError(error));
+    setPw(data); setStep(2);
+  }
+  return (
+    <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 12 }}>
+      <T weight="semibold" style={{ fontSize: 16 }}>{title}</T>
+      {step < 2 ? <T style={{ fontSize: 12, color: C.muted, lineHeight: 20 }}>{sub}</T> : null}
+      {step === 2 ? (
+        <>
+          <View style={{ alignItems: 'center', gap: 6, paddingVertical: 6 }}>
+            <T style={{ fontSize: 13, color: C.muted }}>كلمة السر الجديدة</T>
+            <T weight="bold" selectable style={{ fontSize: 34, letterSpacing: 4, writingDirection: 'ltr' }}>{pw}</T>
+            <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>الكلمة القديمة ما عادت تشتغل. خلّيه يغيّرها من الإعدادات بعد ما يدخل.</T>
+          </View>
+          {phone ? <Button title="ابعتها واتساب" onPress={() => Linking.openURL(`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(msg(pw))}`)} /> : null}
+        </>
+      ) : (
+        <Button title={step === 1 ? 'متأكد؟ اكبس كمان مرة' : 'اعمل كلمة سر جديدة'} kind={step === 1 ? 'primary' : 'secondary'} onPress={go} loading={busy} />
+      )}
+      <Notice text={err} />
+    </View>
   );
 }
 
