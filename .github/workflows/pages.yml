@@ -23,6 +23,7 @@ jobs:
       - run: npx expo export -p web --output-dir dist
         env:
           EXPO_PUBLIC_BUILD: ${{ github.sha }}
+      - run: node scripts/postbuild.js
       - run: echo '{"build":"${{ github.sha }}"}' > dist/version.json
       - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3

@@ -48,7 +48,8 @@ if (Platform.OS === 'web' && typeof navigator !== 'undefined' && 'serviceWorker'
 const EMPTY = { phone: '', code: '', password: '', shopName: '', ownerName: '', shopType: 'market', currency: 'ILS' };
 
 export default function App() {
-  const [fontsOk] = useFonts({ ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold });
+  // على الويب الخطوط محمّلة من الصفحة نفسها (أصغر وأسرع)، فما بنستناها
+  const [fontsOk] = Platform.OS === 'web' ? [true] : useFonts({ ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold });
   const [session, setSession] = useState(undefined);
   const [screen, setScreen] = useState('welcome');
   const [draft, setDraft] = useState(EMPTY);
@@ -89,6 +90,13 @@ export default function App() {
       setScreen((cur) => (['home', 'ready'].includes(cur) ? 'welcome' : cur));
     }
   }, [session, loadShop]);
+
+  const booted = fontsOk && session !== undefined;
+  useEffect(() => {
+    if (!booted || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const b = document.getElementById('boot');
+    if (b) { b.style.transition = 'opacity .2s'; b.style.opacity = '0'; setTimeout(() => b.remove(), 220); }
+  }, [booted]);
 
   if (!fontsOk || session === undefined) {
     return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}><ActivityIndicator color={C.blue} /></View>;
