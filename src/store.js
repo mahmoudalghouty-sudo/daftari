@@ -21,6 +21,29 @@ export function count(n, one, two, few, many) {
   if (n >= 3 && n <= 10) return `${n} ${few}`;
   return `${n} ${many}`;
 }
+// ── الوحدات: بالحبة، بالكرتونة، بالوزن، بالمقاس
+export const isWeight = (p) => p && p.sell_by === 'weight';
+const fmtN = (n, d = 3) => Number(Number(n || 0).toFixed(d)).toString();
+export function kg(q) {
+  const v = Number(q || 0);
+  if (v > 0 && v < 1) return `${Math.round(v * 1000)} غرام`;
+  return `${fmtN(v)} كغ`;
+}
+// "3 كراتين و5 حبات" أو "2.5 كغ" أو "14 حبة"
+export function fmtQty(p, q) {
+  const v = Number(q || 0);
+  if (isWeight(p)) return kg(v);
+  if (p && p.pack_size && v >= Number(p.pack_size)) {
+    const ps = Number(p.pack_size); const c = Math.floor(v / ps); const r = fmtN(v - c * ps);
+    const cs = count(c, 'كرتونة', 'كرتونتين', 'كراتين', 'كرتونة');
+    return Number(r) ? `${cs} و${r} حبة` : cs;
+  }
+  return fmtN(v);
+}
+export const packPrice = (p) => (p.pack_price != null ? Number(p.pack_price) : Number(p.pack_size || 0) * Number(p.sell_price));
+// الكمية الأساسية (حبات أو كيلو) لسطر بيع
+export const baseQty = (p, unit, n) => (unit === 'pack' ? Number(n) * Number(p.pack_size || 1) : Number(n));
+
 export function num(s) {
   const v = parseFloat(String(s ?? '').replace(/[^\d.\-]/g, ''));
   return Number.isFinite(v) ? v : 0;
@@ -52,19 +75,25 @@ export function ShopProvider({ shop: initialShop, member, children }) {
 
   const refresh = useCallback(async () => {
     if (!shop) return;
-    let p, c, a, sh;
+    let p, c, a, sh, vr;
     if (!isOnline()) { setLoading(false); return; }
     try {
-      [p, c, a, sh] = await Promise.all([
+      [p, c, a, sh, vr] = await Promise.all([
         supabase.from('products').select('*').eq('shop_id', shop.id).eq('active', true).order('name'),
         supabase.from('categories').select('*').eq('shop_id', shop.id).order('name'),
         supabase.from('payment_accounts').select('*').eq('shop_id', shop.id).order('created_at'),
         supabase.from('shops').select('*').eq('id', shop.id).single(),
+        supabase.from('product_variants').select('*').eq('shop_id', shop.id).eq('active', true).order('sort').order('created_at'),
       ]);
     } catch (e) { markOffline(); setLoading(false); return; }
     if ([p, c, a].some((r) => r.error && isNetErr(r.error))) { markOffline(); setLoading(false); return; }
     if (!sh.error && sh.data) { setShop(sh.data); cacheSet('shop', sh.data); }
-    if (!p.error) setProducts(p.data || []);
+    // كل موديل بيحمل مقاساته معه
+    if (!p.error) {
+      const vars = (vr && !vr.error && vr.data) || [];
+      p = { ...p, data: (p.data || []).map((x) => ({ ...x, variants: x.has_variants ? vars.filter((v) => v.product_id === x.id) : [] })) };
+      setProducts(p.data);
+    }
     if (!c.error) setCategories(c.data || []);
     if (!a.error) setAccounts(a.data || []);
     if (!p.error && !c.error && !a.error) cacheSet('data:' + shop.id, { products: p.data || [], categories: c.data || [], accounts: a.data || [] });
@@ -78,8 +107,15 @@ export function ShopProvider({ shop: initialShop, member, children }) {
   const takeStock = useCallback((items) => {
     setProducts((list) => {
       const next = list.map((p) => {
-        const it = items.find((i) => i.product_id === p.id);
-        return it ? { ...p, qty: Number(p.qty) - Number(it.qty) } : p;
+        const its = items.filter((i) => i.product_id === p.id);
+        if (!its.length) return p;
+        let qty = Number(p.qty); let variants = p.variants;
+        its.forEach((it) => {
+          const b = baseQty(p, it.unit, it.qty);
+          qty -= b;
+          if (it.variant_id && variants) variants = variants.map((v) => (v.id === it.variant_id ? { ...v, qty: Number(v.qty) - b } : v));
+        });
+        return { ...p, qty, variants };
       });
       cacheGet('data:' + shop.id).then((c) => cacheSet('data:' + shop.id, { ...(c || {}), products: next }));
       return next;

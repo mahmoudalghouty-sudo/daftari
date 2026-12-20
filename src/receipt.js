@@ -1,3 +1,5 @@
+const qtyTxt = (it) => (it.weight ? `${Number(Number(it.qty).toFixed(3))} كغ` : String(Number(it.qty)));
+const lineT = (it) => Math.round(Number(it.qty) * Number(it.price) * 100) / 100;
 // الفاتورة: نص لواتساب، وصفحة للطباعة (على المتصفح)
 import { Linking, Platform } from 'react-native';
 import { money } from './store';
@@ -13,7 +15,7 @@ export function receiptText(shop, sale, items) {
     sale.invoice_no ? `فاتورة رقم ${sale.invoice_no}` : 'فاتورة',
     when(sale.created_at),
     '────────────',
-    ...items.map((it) => `${it.name}\n   ${Number(it.qty)} × ${money(it.price, cur)} = ${money(Number(it.qty) * Number(it.price), cur)}`),
+    ...items.map((it) => `${it.name}\n   ${qtyTxt(it)} × ${money(it.price, cur)} = ${money(lineT(it), cur)}`),
     '────────────',
   ];
   if (Number(sale.discount) > 0) lines.push(`خصم: ${money(sale.discount, cur)}`);
@@ -36,7 +38,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 export function printReceipt(shop, sale, items) {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
   const cur = shop.currency;
-  const rows = items.map((it) => `<tr><td>${esc(it.name)}<div class="s">${Number(it.qty)} × ${esc(money(it.price, cur))}</div></td><td class="n">${esc(money(Number(it.qty) * Number(it.price), cur))}</td></tr>`).join('');
+  const rows = items.map((it) => `<tr><td>${esc(it.name)}<div class="s">${esc(qtyTxt(it))} × ${esc(money(it.price, cur))}</div></td><td class="n">${esc(money(lineT(it), cur))}</td></tr>`).join('');
   const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة ${esc(sale.invoice_no || '')}</title>
 <style>@page{size:80mm auto;margin:4mm}body{font-family:Tahoma,Arial,sans-serif;width:72mm;margin:0 auto;font-size:13px;color:#000}
 h1{font-size:17px;text-align:center;margin:4px 0}.c{text-align:center}.s{font-size:11px;color:#333}table{width:100%;border-collapse:collapse}

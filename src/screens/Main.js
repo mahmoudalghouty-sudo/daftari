@@ -46,6 +46,7 @@ import { Expenses, AddExpense } from './Expenses';
 import { Settings } from './Settings';
 import { SalesList, SaleDetail } from './Sales';
 import { Reports } from './Reports';
+import { Receive } from './Receive';
 
 const TABS = [
   ['home', 'الرئيسية', 'M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z'],
@@ -80,15 +81,17 @@ function Tabs({ onSignOut, openAdmin }) {
   const [saleId, setSaleId] = useState(null);
   const [saleBack, setSaleBack] = useState('home');
   const [reports, setReports] = useState(false);
+  const [receiving, setReceiving] = useState(false);
   const [tick, setTick] = useState(0);
 
   const go = (t, sub) => {
-    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null); setReports(false);
+    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null); setReports(false); setReceiving(false);
     if (t === 'home' && sub === 'reports') setReports(true);
     if (t === 'home' && (sub === 'sales' || sub === 'pending')) setSales(sub === 'pending' ? 'pending' : 'all');
     if (t === 'home' && sub && sub.sale) { setSaleId(sub.sale); setSaleBack(sub.from || 'home'); }
     if (t === 'home' && sub === 'settings') setSettings(true);
     if (t === 'inventory' && sub === 'new') setEditing(null);
+    if (t === 'inventory' && sub === 'receive') setReceiving(true);
     if (t === 'debts' && sub === 'new') setDebtView('new');
     if (t === 'home' && sub === 'expenses') setExpView('list');
     if (t === 'home' && sub === 'expense') setExpView('add');
@@ -100,8 +103,9 @@ function Tabs({ onSignOut, openAdmin }) {
   else if (saleId) body = <SaleDetail id={saleId} close={() => { setSaleId(null); if (saleBack === 'list' && !sales) setSales('all'); setTick((x) => x + 1); }} />;
   else if (sales) body = <SalesList initial={sales} close={() => go('home')} openSale={(id) => { setSaleId(id); setSaleBack('list'); }} />;
   else if (settings) body = <Settings close={() => go('home')} onSignOut={onSignOut} />;
+  else if (tab === 'inventory' && receiving) body = <Receive close={() => setReceiving(false)} />;
   else if (tab === 'inventory' && editing !== undefined) body = <ItemEditor item={editing} close={() => setEditing(undefined)} />;
-  else if (tab === 'inventory') body = <Inventory openItem={(p) => setEditing(p)} />;
+  else if (tab === 'inventory') body = <Inventory openItem={(p) => setEditing(p)} openReceive={() => setReceiving(true)} />;
   else if (tab === 'cashier') body = <Cashier goInventory={() => go('inventory')} />;
   else if (tab === 'debts' && debtView === 'new') body = <NewDebt close={(id) => setDebtView(id || null)} />;
   else if (tab === 'debts' && debtView) body = <CustomerPage id={debtView} close={() => setDebtView(null)} />;

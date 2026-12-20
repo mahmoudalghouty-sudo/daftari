@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Pressable, TextInput, ScrollView } from 'react-native';
 import { C, F, T, Screen, BackButton, Title, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num, stockState, expiringSoon, count } from '../store';
+import { useShop, money, num, stockState, expiringSoon, count, isWeight, fmtQty, kg } from '../store';
 import { BarcodeScanner, ScanButton } from '../Scanner';
 
 const I = ({ d, size = 20, color = C.blue, w = 1.8 }) => (
@@ -38,7 +38,7 @@ export function Chips({ items, value, onChange }) {
 
 const TAG = { ok: [C.greenSoft, C.green], low: ['#FFF7ED', '#C2410C'], out: [C.redSoft, C.red] };
 
-export function Inventory({ openItem }) {
+export function Inventory({ openItem, openReceive }) {
   const { products, can, cur, isOwner } = useShop();
   const [q, setQ] = useState('');
   const [scan, setScan] = useState(false);
@@ -48,7 +48,7 @@ export function Inventory({ openItem }) {
   const list = useMemo(() => {
     const s = q.trim();
     return products.filter((p) => {
-      if (s && !(p.name.includes(s) || (p.barcode || '') === s)) return false;
+      if (s && !(p.name.includes(s) || (p.barcode || '') === s || (p.pack_barcode || '') === s || (p.variants || []).some((v) => v.barcode === s))) return false;
       if (f === 'low') return stockState(p) === 'low';
       if (f === 'out') return stockState(p) === 'out';
       if (f === 'exp') return expiringSoon(p);
@@ -86,11 +86,12 @@ export function Inventory({ openItem }) {
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <T weight="medium" style={{ fontSize: 14 }}>{p.name}</T>
-                <T style={{ fontSize: 12, color: C.muted }}>سعر البيع {money(p.sell_price, cur)}</T>
+                <T style={{ fontSize: 12, color: C.muted }}>سعر البيع {money(p.sell_price, cur)}{isWeight(p) ? ' للكيلو' : ''}{p.pack_size ? ` · كرتونة ${Number(p.pack_size)}` : ''}</T>
+                {p.has_variants && (p.variants || []).length ? <T style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>{p.variants.map((v) => `${v.name}: ${Number(v.qty)}`).join('  ·  ')}</T> : null}
               </View>
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
                 <View style={{ backgroundColor: TAG[st][0], borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
-                  <T weight="semibold" style={{ fontSize: 12, color: TAG[st][1] }}>{st === 'out' ? 'خلص' : `باقي ${Number(p.qty)}`}</T>
+                  <T weight="semibold" style={{ fontSize: 12, color: TAG[st][1] }}>{st === 'out' ? 'خلص' : `باقي ${fmtQty(p, p.qty)}`}</T>
                 </View>
                 {expiringSoon(p) ? <T style={{ fontSize: 11, color: C.red }}>صلاحيته قربت تخلص</T> : null}
               </View>
@@ -98,7 +99,12 @@ export function Inventory({ openItem }) {
           );
         })}
       </View>
-      {can('stock') ? <Button title="+ صنف جديد" onPress={() => openItem(null)} /> : null}
+      {can('stock') ? (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}><Button title="+ صنف جديد" onPress={() => openItem(null)} /></View>
+          {products.length ? <View style={{ flex: 1 }}><Button title="استلام بضاعة" kind="secondary" onPress={openReceive} /></View> : null}
+        </View>
+      ) : null}
     </Screen>
   );
 }
@@ -120,6 +126,14 @@ export function ItemEditor({ item, close }) {
   const [buy, setBuy] = useState(item ? String(Number(item.buy_price)) : '');
   const [sell, setSell] = useState(item ? String(Number(item.sell_price)) : '');
   const [qty, setQty] = useState(item ? Number(item.qty) : 0);
+  const [byWeight, setByWeight] = useState(!!(item && item.sell_by === 'weight'));
+  const [hasPack, setHasPack] = useState(!!(item && item.pack_size));
+  const [packSize, setPackSize] = useState(item && item.pack_size ? String(Number(item.pack_size)) : '');
+  const [packPrice, setPackPrice] = useState(item && item.pack_price != null ? String(Number(item.pack_price)) : '');
+  const [packBarcode, setPackBarcode] = useState(item ? item.pack_barcode || '' : '');
+  const [hasSizes, setHasSizes] = useState(!!(item && item.has_variants));
+  const [sizes, setSizes] = useState(item && item.variants ? item.variants.map((v) => ({ id: v.id, name: v.name, qty: Number(v.qty), series: Number(v.series_qty || 1), barcode: v.barcode || '' })) : []);
+  const [scanFor, setScanFor] = useState(null); // 'pack' أو رقم المقاس
   const [alertQty, setAlertQty] = useState(item ? String(Number(item.alert_qty)) : '5');
   const [hasExp, setHasExp] = useState(!!(item && item.expiry_date));
   const [exp, setExp] = useState(item && item.expiry_date ? item.expiry_date : '');
@@ -137,6 +151,10 @@ export function ItemEditor({ item, close }) {
     if (!name.trim()) return setErr('اكتب اسم الصنف');
     if (num(sell) <= 0) return setErr('اكتب سعر البيع');
     if (hasExp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) return setErr('اكتب تاريخ الانتهاء هيك: 2027-06-15');
+    if (hasPack && !(num(packSize) > 1)) return setErr('اكتب كم حبة بالكرتونة (أكتر من 1)');
+    const sz = sizes.map((z) => ({ ...z, name: z.name.trim() })).filter((z) => z.name);
+    if (hasSizes && !sz.length) return setErr('ضيف مقاس واحد على الأقل');
+    if (hasSizes && new Set(sz.map((z) => z.name)).size !== sz.length) return setErr('في مقاس مكرر');
     setBusy(true);
     try {
       let category_id = null;
@@ -152,12 +170,36 @@ export function ItemEditor({ item, close }) {
       }
       const row = {
         shop_id: shop.id, name: name.trim(), barcode: barcode.trim() || null, category_id,
-        buy_price: num(buy), sell_price: num(sell), qty, alert_qty: num(alertQty), expiry_date: hasExp ? exp : null,
+        buy_price: num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp ? exp : null,
+        sell_by: byWeight && !hasSizes ? 'weight' : 'piece',
+        pack_size: hasPack && !hasSizes ? num(packSize) : null,
+        pack_price: hasPack && !hasSizes && packPrice.trim() ? num(packPrice) : null,
+        pack_barcode: hasPack && !hasSizes ? packBarcode.trim() || null : null,
+        has_variants: hasSizes,
       };
-      const { error } = item
-        ? await supabase.from('products').update(row).eq('id', item.id)
-        : await supabase.from('products').insert(row);
-      if (error) throw error;
+      if (!hasSizes) row.qty = qty;
+      const res = item
+        ? await supabase.from('products').update(row).eq('id', item.id).select().single()
+        : await supabase.from('products').insert({ ...row, qty: hasSizes ? 0 : qty }).select().single();
+      if (res.error) throw res.error;
+      const pid = res.data.id;
+      if (hasSizes) {
+        // المقاسات: عدّل الموجود، ضيف الجديد، وخبّي اللي انشال
+        const keep = sz.filter((z) => z.id).map((z) => z.id);
+        const gone = ((item && item.variants) || []).filter((v) => !keep.includes(v.id)).map((v) => v.id);
+        if (gone.length) { const r = await supabase.from('product_variants').update({ active: false }).in('id', gone); if (r.error) throw r.error; }
+        for (let i = 0; i < sz.length; i++) {
+          const z = sz[i];
+          const v = { shop_id: shop.id, product_id: pid, name: z.name, qty: Math.max(0, num(z.qty)), series_qty: Math.max(0, Math.round(num(z.series))), barcode: z.barcode.trim() || null, sort: i };
+          const r = z.id ? await supabase.from('product_variants').update(v).eq('id', z.id) : await supabase.from('product_variants').insert(v);
+          if (r.error) throw r.error;
+        }
+      } else if (item && item.has_variants) {
+        const r = await supabase.from('product_variants').update({ active: false }).eq('product_id', pid);
+        if (r.error) throw r.error;
+        const r2 = await supabase.from('products').update({ qty }).eq('id', pid);
+        if (r2.error) throw r2.error;
+      }
       await refresh();
       close();
     } catch (e) {
@@ -203,23 +245,69 @@ export function ItemEditor({ item, close }) {
           ) : null}
         </View>
       </Card>
+      <Card title="كيف بتبيعه؟">
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {[['piece', 'بالحبة', 'علب، أكياس، قطع'], ['weight', 'بالوزن', 'مكسرات، بهارات، خضرة'], ['sizes', 'بالمقاسات', 'ملابس، أحذية']].map(([k, t, d]) => {
+            const on = k === 'sizes' ? hasSizes : k === 'weight' ? byWeight && !hasSizes : !byWeight && !hasSizes;
+            return (
+              <Pressable key={k} onPress={() => { setHasSizes(k === 'sizes'); setByWeight(k === 'weight'); if (k === 'sizes' && !sizes.length) setSizes(['S', 'M', 'L', 'XL'].map((n) => ({ name: n, qty: 0, series: 1, barcode: '' }))); }}
+                accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t}
+                style={{ flex: 1, borderRadius: 14, borderWidth: 1.5, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff', padding: 10, gap: 2, alignItems: 'center' }}>
+                <T weight="semibold" style={{ fontSize: 14, color: on ? C.blue : C.ink }}>{t}</T>
+                <T style={{ fontSize: 11, color: C.muted, textAlign: 'center' }}>{d}</T>
+              </Pressable>
+            );
+          })}
+        </View>
+        {!hasSizes ? (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <T style={{ fontSize: 14 }}>بيجي بالكرتونة؟</T>
+                <T style={{ fontSize: 12, color: C.muted }}>بتقدر تبيع حبة أو كرتونة كاملة</T>
+              </View>
+              <Toggle on={hasPack} onPress={() => setHasPack(!hasPack)} label="بيجي بالكرتونة" />
+            </View>
+            {hasPack ? (
+              <>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}><Field label={byWeight ? 'كم كيلو بالكرتونة' : 'كم حبة بالكرتونة'} value={packSize} onChangeText={setPackSize} placeholder="24" ltr keyboardType="decimal-pad" /></View>
+                  <View style={{ flex: 1 }}><Field label="سعر الكرتونة (اختياري)" value={packPrice} onChangeText={setPackPrice} placeholder={num(packSize) > 1 && num(sell) > 0 ? String(Math.round(num(packSize) * num(sell) * 100) / 100) : '0'} ltr keyboardType="decimal-pad" /></View>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
+                  <View style={{ flex: 1 }}><Field label="باركود الكرتونة (اختياري)" value={packBarcode} onChangeText={setPackBarcode} placeholder="امسحه أو اكتبه" ltr /></View>
+                  <ScanButton onPress={() => setScanFor('pack')} label="امسح باركود الكرتونة" size={52} />
+                </View>
+                {num(packSize) > 1 && num(sell) > 0 && packPrice.trim() && num(packPrice) < num(packSize) * num(sell) ? (
+                  <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>الكرتونة أرخص من الحبات بـ {money(num(packSize) * num(sell) - num(packPrice), cur)}</T>
+                ) : null}
+              </>
+            ) : null}
+          </>
+        ) : (
+          <SizesEditor sizes={sizes} setSizes={setSizes} onScan={(i) => setScanFor(i)} />
+        )}
+        {scanFor !== null ? <BarcodeScanner title={scanFor === 'pack' ? 'امسح باركود الكرتونة' : 'امسح باركود المقاس'}
+          onCode={(c) => { if (scanFor === 'pack') setPackBarcode(c); else setSizes((l) => l.map((z, i) => (i === scanFor ? { ...z, barcode: c } : z))); }} onClose={() => setScanFor(null)} /> : null}
+      </Card>
       <Card title="السعر">
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Field label="سعر الشراء" value={buy} onChangeText={setBuy} placeholder="0" ltr keyboardType="decimal-pad" /></View>
-          <View style={{ flex: 1 }}><Field label="سعر البيع" value={sell} onChangeText={setSell} placeholder="0" ltr keyboardType="decimal-pad" /></View>
+          <View style={{ flex: 1 }}><Field label={byWeight && !hasSizes ? 'سعر شراء الكيلو' : 'سعر الشراء'} value={buy} onChangeText={setBuy} placeholder="0" ltr keyboardType="decimal-pad" /></View>
+          <View style={{ flex: 1 }}><Field label={byWeight && !hasSizes ? 'سعر بيع الكيلو' : 'سعر البيع'} value={sell} onChangeText={setSell} placeholder="0" ltr keyboardType="decimal-pad" /></View>
         </View>
         {num(sell) > 0 ? (
           <View style={{ backgroundColor: profit >= 0 ? C.greenSoft : C.redSoft, borderRadius: 14, padding: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T style={{ fontSize: 13, color: profit >= 0 ? '#166534' : C.red }}>{profit >= 0 ? 'ربحك بكل قطعة' : 'بتخسر بكل قطعة'}</T>
+            <T style={{ fontSize: 13, color: profit >= 0 ? '#166534' : C.red }}>{profit >= 0 ? (byWeight && !hasSizes ? 'ربحك بكل كيلو' : 'ربحك بكل قطعة') : (byWeight && !hasSizes ? 'بتخسر بكل كيلو' : 'بتخسر بكل قطعة')}</T>
             <T weight="bold" style={{ fontSize: 17, color: profit >= 0 ? C.green : C.red }}>{money(Math.abs(profit), cur)}{pct !== null ? ` · ${pct}%` : ''}</T>
           </View>
         ) : null}
       </Card>
       <Card title="الكمية">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <T style={{ fontSize: 14 }}>الكمية الموجودة</T>
-          <Stepper value={qty} onChange={setQty} />
+          <T style={{ fontSize: 14 }}>{hasSizes ? 'الكمية الموجودة' : byWeight ? 'الكمية الموجودة (كيلو)' : 'الكمية الموجودة (حبة)'}</T>
+          {hasSizes ? <T weight="semibold">{sizes.reduce((a, z) => a + num(z.qty), 0)} قطعة (مجموع المقاسات)</T> : <Stepper value={qty} onChange={setQty} />}
         </View>
+        {hasPack && !hasSizes && num(packSize) > 1 && qty >= num(packSize) ? <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>يعني {fmtQty({ pack_size: num(packSize), sell_by: 'piece' }, qty)}</T> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <T style={{ fontSize: 14, flex: 1 }}>نبهني لما توصل الكمية لـ</T>
           <TextInput value={alertQty} onChangeText={setAlertQty} keyboardType="number-pad" accessibilityLabel="حد التنبيه"
@@ -238,6 +326,50 @@ export function ItemEditor({ item, close }) {
       <Button title="احفظ الصنف" onPress={save} loading={busy} />
       {item ? <Button title="احذف الصنف" kind="ghost" onPress={remove} disabled={busy} /> : null}
     </Screen>
+  );
+}
+
+const PRESETS = [['S M L XL', ['S', 'M', 'L', 'XL']], ['M L XL 2XL 3XL', ['M', 'L', 'XL', '2XL', '3XL']], ['36 → 41', ['36', '37', '38', '39', '40', '41']], ['أعمار 2 → 12', ['2', '4', '6', '8', '10', '12']]];
+
+function SizesEditor({ sizes, setSizes, onScan }) {
+  const set = (i, k, v) => setSizes((l) => l.map((z, j) => (j === i ? { ...z, [k]: v } : z)));
+  const box = { height: 40, minWidth: 0, width: 0, borderRadius: 10, borderWidth: 1, borderColor: C.line, textAlign: 'center', fontFamily: F.medium, fontSize: 14, color: C.ink, backgroundColor: '#fff', outlineStyle: 'none' };
+  const series = sizes.reduce((a, z) => a + num(z.series), 0);
+  return (
+    <View style={{ gap: 10 }}>
+      <T style={{ fontSize: 12, color: C.muted }}>اختار مقاسات جاهزة أو اكتبهم بإيدك:</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {PRESETS.map(([t, list]) => (
+          <Pressable key={t} onPress={() => setSizes(list.map((n) => ({ name: n, qty: 0, series: 1, barcode: '' })))} accessibilityRole="button"
+            style={{ paddingHorizontal: 12, height: 32, borderRadius: 99, justifyContent: 'center', backgroundColor: C.blueSoft }}>
+            <T style={{ fontSize: 12, color: C.blue }}>{t}</T>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 2 }}>
+        <T style={{ flex: 1.1, fontSize: 11, color: C.muted, textAlign: 'center' }}>المقاس</T>
+        <T style={{ flex: 1, fontSize: 11, color: C.muted, textAlign: 'center' }}>الموجود</T>
+        <T style={{ flex: 1, fontSize: 11, color: C.muted, textAlign: 'center' }}>كم بالسيري</T>
+        <View style={{ width: 80 }} />
+      </View>
+      {sizes.map((z, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+          <TextInput value={z.name} onChangeText={(t) => set(i, 'name', t)} placeholder="M" accessibilityLabel={`اسم المقاس ${i + 1}`} style={[box, { flex: 1.1 }]} />
+          <TextInput value={String(z.qty)} onChangeText={(t) => set(i, 'qty', t)} keyboardType="number-pad" selectTextOnFocus accessibilityLabel={`الموجود من ${z.name || 'المقاس'}`} style={[box, { flex: 1 }]} />
+          <TextInput value={String(z.series)} onChangeText={(t) => set(i, 'series', t)} keyboardType="number-pad" selectTextOnFocus accessibilityLabel={`كم من ${z.name || 'المقاس'} بالسيري`} style={[box, { flex: 1 }]} />
+          <Pressable onPress={() => onScan(i)} accessibilityLabel={`باركود ${z.name}`} style={{ width: 36, height: 40, borderRadius: 10, backgroundColor: z.barcode ? C.greenSoft : C.page, alignItems: 'center', justifyContent: 'center' }}>
+            <T style={{ fontSize: 12, color: z.barcode ? C.green : C.muted }}>{z.barcode ? '✓' : '|||'}</T>
+          </Pressable>
+          <Pressable onPress={() => setSizes((l) => l.filter((_, j) => j !== i))} accessibilityLabel={`شيل مقاس ${z.name}`} style={{ width: 36, height: 40, borderRadius: 10, backgroundColor: C.page, alignItems: 'center', justifyContent: 'center' }}>
+            <T style={{ fontSize: 16, color: C.red }}>×</T>
+          </Pressable>
+        </View>
+      ))}
+      <Pressable onPress={() => setSizes((l) => [...l, { name: '', qty: 0, series: 1, barcode: '' }])} accessibilityRole="button">
+        <T weight="medium" style={{ fontSize: 13, color: C.blue }}>+ ضيف مقاس</T>
+      </Pressable>
+      {series > 0 ? <T style={{ fontSize: 12, color: C.muted }}>السيري الواحد فيه {series} قطع. لما توصلك بضاعة بتحكيلنا كم سيري وبنوزّعهم على المقاسات لحالنا.</T> : null}
+    </View>
   );
 }
 

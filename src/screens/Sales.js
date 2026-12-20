@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, TextInput, ActivityIndicator, Platform } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money } from '../store';
+import { useShop, money, kg } from '../store';
 import { Chips, Card } from './Inventory';
 import { isOnline } from '../offline';
 import { shareReceipt, printReceipt } from '../receipt';
@@ -142,7 +142,7 @@ export function SaleDetail({ id, close }) {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('sales')
-      .select('*, sale_items(id, name, qty, price), customers(name, phone), payment_accounts(label), seller:shop_members!sales_member_id_fkey(name), voider:shop_members!sales_voided_by_fkey(name), sale_returns(id, total, reason, created_at, sale_return_items(sale_item_id, name, qty, price))')
+      .select('*, sale_items(id, name, qty, price, unit, unit_qty, unit_price), customers(name, phone), payment_accounts(label), seller:shop_members!sales_member_id_fkey(name), voider:shop_members!sales_voided_by_fkey(name), sale_returns(id, total, reason, created_at, sale_return_items(sale_item_id, name, qty, price))')
       .eq('id', id).single();
     if (error) return setErr(niceError(error));
     setS(data); setAcc(data.account_id || (accounts[0] && accounts[0].id) || null);
@@ -176,7 +176,7 @@ export function SaleDetail({ id, close }) {
     setMsg(`رجعت البضاعة للمخزون. ${s.method === 'debt' ? `انشال ${money(retSum, cur)} من دين الزبون.` : `رجّع للزبون ${money(retSum, cur)}.`}`);
     refresh(); load();
   }
-  const receiptItems = (s.sale_items || []).map((it) => ({ name: it.name, qty: it.qty, price: it.price }));
+  const receiptItems = (s.sale_items || []).map((it) => ({ name: it.name, qty: it.unit_qty != null ? it.unit_qty : it.qty, price: it.unit_price != null ? it.unit_price : it.price, weight: it.unit === 'weight' }));
 
   async function confirm() {
     setErr(''); setMsg(''); setBusy('confirm');
@@ -221,9 +221,9 @@ export function SaleDetail({ id, close }) {
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ flex: 1 }}>
               <T weight="medium" style={{ fontSize: 14 }}>{it.name}</T>
-              <T style={{ fontSize: 12, color: C.muted }}>{Number(it.qty)} × {money(it.price, cur)}</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{it.unit === 'weight' ? kg(it.qty) : Number(it.unit_qty != null ? it.unit_qty : it.qty)} × {money(it.unit_price != null ? it.unit_price : it.price, cur)}{it.unit === 'weight' ? ' للكيلو' : ''}</T>
             </View>
-            <T weight="semibold" style={{ fontSize: 14 }}>{money(Number(it.qty) * Number(it.price), cur)}</T>
+            <T weight="semibold" style={{ fontSize: 14 }}>{money(it.unit_price != null ? Math.round(Number(it.unit_qty) * Number(it.unit_price) * 100) / 100 : Number(it.qty) * Number(it.price), cur)}</T>
           </View>
         ))}
         <View style={{ height: 1, backgroundColor: '#F1F4F9' }} />
@@ -288,17 +288,18 @@ export function SaleDetail({ id, close }) {
             const left = Number(it.qty) - returnedOf(it.id);
             if (left <= 0) return null;
             const q = ret[it.id] || 0;
-            const setQ = (v) => setRet({ ...ret, [it.id]: Math.max(0, Math.min(left, v)) });
+            const step = it.unit === 'weight' ? left : it.unit === 'pack' && Number(it.unit_qty) > 0 ? Number(it.qty) / Number(it.unit_qty) : 1;
+            const setQ = (v) => setRet({ ...ret, [it.id]: Math.max(0, Math.min(left, Math.round(v * 1000) / 1000)) });
             return (
               <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{it.name}</T>
-                  <T style={{ fontSize: 12, color: C.muted }}>اشترى {left}{returnedOf(it.id) ? ' (بعد اللي رجع)' : ''}</T>
+                  <T style={{ fontSize: 12, color: C.muted }}>اشترى {it.unit === 'weight' ? kg(left) : `${left} حبة`}{returnedOf(it.id) ? ' (بعد اللي رجع)' : ''}</T>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.page, borderRadius: 12, padding: 3 }}>
-                  <Pressable onPress={() => setQ(q + 1)} accessibilityLabel={`زيد ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>
-                  <T weight="semibold" style={{ width: 34, textAlign: 'center', fontSize: 15 }}>{q}</T>
-                  <Pressable onPress={() => setQ(q - 1)} accessibilityLabel={`نقّص ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.muted }}>−</T></Pressable>
+                  <Pressable onPress={() => setQ(q + step)} accessibilityLabel={`زيد ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>
+                  <T weight="semibold" style={{ minWidth: 34, textAlign: 'center', fontSize: 15 }}>{it.unit === 'weight' ? kg(q) : q}</T>
+                  <Pressable onPress={() => setQ(q - step)} accessibilityLabel={`نقّص ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.muted }}>−</T></Pressable>
                 </View>
               </View>
             );
