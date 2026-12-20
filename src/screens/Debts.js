@@ -330,7 +330,7 @@ export function CustomerPage({ id, close }) {
         </Card>
       ) : (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {can('debt') ? <View style={{ flex: 1 }}><Button title="سجّل دفعة" onPress={() => setPaying(true)} /></View> : null}
+          {can('debt') && bal > 0 ? <View style={{ flex: 1 }}><Button title="سجّل دفعة" onPress={() => setPaying(true)} /></View> : null}
           {c.phone && bal > 0 ? (
             <Pressable onPress={() => Linking.openURL(`https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(msg)}`)}
               style={{ flex: 1, height: 56, borderRadius: 18, borderWidth: 1, borderColor: '#BBE5C8', backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }}>

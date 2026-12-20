@@ -322,7 +322,8 @@ export function SaleDetail({ id, close }) {
       ) : null}
       {isOwner && !voided && returns.length ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>في إرجاع على هاي الفاتورة، فما بتنلغى كلها. بتقدر ترجّع الباقي.</T> : null}
       {canVoid && !voiding && !returning ? <Button title="ألغي الفاتورة كلها" kind="secondary" onPress={() => setVoiding(true)} /> : null}
-      {!voided && !isOwner && mine && !fresh ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>مرّ أكتر من 15 دقيقة، بس صاحب المحل بقدر يلغيها هلأ.</T> : null}
+      {!voided && !isOwner && mine && !fresh ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>مرّ أكتر من 15 دقيقة، بس صاحب المحل بقدر يرجّع منها أو يلغيها هلأ.</T> : null}
+      {!voided && !isOwner && !mine ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>هاي الفاتورة مش إلك، بس صاحب المحل بقدر يرجّع منها أو يلغيها.</T> : null}
       {voiding ? (
         <Card title="ليش بدك تلغيها؟">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
