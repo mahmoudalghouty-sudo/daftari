@@ -124,6 +124,8 @@ function ShopEdit({ back }) {
   const [owner, setOwner] = useState(shop.owner_name || '');
   const [type, setType] = useState(shop.shop_type);
   const [cur, setCur] = useState(shop.currency);
+  const [scale, setScale] = useState(shop.scale_mode || '');
+  const [codeLen, setCodeLen] = useState(String(shop.scale_code_len || 5));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
@@ -132,7 +134,7 @@ function ShopEdit({ back }) {
     setErr(''); setOk('');
     if (!name.trim()) return setErr('اكتب اسم المحل');
     setBusy(true);
-    const { error } = await supabase.from('shops').update({ name: name.trim(), owner_name: owner.trim(), shop_type: type, currency: cur }).eq('id', shop.id);
+    const { error } = await supabase.from('shops').update({ name: name.trim(), owner_name: owner.trim(), shop_type: type, currency: cur, scale_mode: scale || null, scale_code_len: Number(codeLen) }).eq('id', shop.id);
     setBusy(false);
     if (error) return setErr(niceError(error));
     setOk('انحفظ ✓');
@@ -162,6 +164,17 @@ function ShopEdit({ back }) {
       <Card title="العملة">
         <Chips items={CURS} value={cur} onChange={setCur} />
         {cur !== shop.currency ? <Notice kind="info" text="انتبه: تغيير العملة بغيّر الرمز بس، الأسعار القديمة ما بتتحوّل لحالها." /> : null}
+      </Card>
+      <Card title="ميزان بيطبع باركود">
+        <T style={{ fontSize: 12, color: C.muted, marginTop: -6, lineHeight: 20 }}>إذا عندك ميزان (ملحمة، خضرة، مكسرات) بيطبع ملصق عليه باركود، الكاشير بيقرأ منه الوزن والسعر لحاله.</T>
+        <Chips items={[['', 'ما عندي'], ['weight', 'الباركود فيه الوزن'], ['price', 'الباركود فيه السعر']]} value={scale} onChange={setScale} />
+        {scale ? (
+          <>
+            <T style={{ fontSize: 13 }}>كم رقم لكود الصنف بالباركود؟</T>
+            <Chips items={[['4', '4 أرقام'], ['5', '5 أرقام (الأشهر)'], ['6', '6 أرقام']]} value={codeLen} onChange={setCodeLen} />
+            <T style={{ fontSize: 12, color: C.muted, lineHeight: 20 }}>بعدها بكل صنف بالوزن اكتب «رقم الصنف على الميزان». إذا مش متأكد، امسح ملصق من الميزان عند الكاشير وبنحكيلك إذا انقرأ صح.</T>
+          </>
+        ) : null}
       </Card>
       <Notice text={err} />
       <Notice text={ok} kind="ok" />

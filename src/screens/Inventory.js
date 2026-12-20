@@ -134,6 +134,7 @@ export function ItemEditor({ item, close }) {
   const [hasSizes, setHasSizes] = useState(!!(item && item.has_variants));
   const [sizes, setSizes] = useState(item && item.variants ? item.variants.map((v) => ({ id: v.id, name: v.name, qty: Number(v.qty), series: Number(v.series_qty || 1), barcode: v.barcode || '' })) : []);
   const [scanFor, setScanFor] = useState(null); // 'pack' أو رقم المقاس
+  const [scaleCode, setScaleCode] = useState(item ? item.scale_code || '' : '');
   const [alertQty, setAlertQty] = useState(item ? String(Number(item.alert_qty)) : '5');
   const [hasExp, setHasExp] = useState(!!(item && item.expiry_date));
   const [exp, setExp] = useState(item && item.expiry_date ? item.expiry_date : '');
@@ -176,6 +177,7 @@ export function ItemEditor({ item, close }) {
         pack_price: hasPack && !hasSizes && packPrice.trim() ? num(packPrice) : null,
         pack_barcode: hasPack && !hasSizes ? packBarcode.trim() || null : null,
         has_variants: hasSizes,
+        scale_code: byWeight && !hasSizes && scaleCode.trim() ? String(Number(scaleCode.trim())) : null,
       };
       if (!hasSizes) row.qty = qty;
       const res = item
@@ -259,6 +261,12 @@ export function ItemEditor({ item, close }) {
             );
           })}
         </View>
+        {byWeight && !hasSizes && shop.scale_mode ? (
+          <Field label="رقم الصنف على الميزان" value={scaleCode} onChangeText={(t) => setScaleCode(t.replace(/\D/g, ''))} placeholder="مثلاً 12" ltr keyboardType="number-pad" />
+        ) : null}
+        {byWeight && !hasSizes && shop.scale_mode && scaleCode.trim() && allProducts.some((p) => p.scale_code && Number(p.scale_code) === Number(scaleCode) && (!item || p.id !== item.id)) ? (
+          <T style={{ fontSize: 12, color: '#B45309', marginTop: -6 }}>انتبه: هاد الرقم مسجّل على صنف تاني</T>
+        ) : null}
         {!hasSizes ? (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

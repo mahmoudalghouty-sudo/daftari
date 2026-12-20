@@ -44,6 +44,17 @@ export const packPrice = (p) => (p.pack_price != null ? Number(p.pack_price) : N
 // الكمية الأساسية (حبات أو كيلو) لسطر بيع
 export const baseQty = (p, unit, n) => (unit === 'pack' ? Number(n) * Number(p.pack_size || 1) : Number(n));
 
+// باركود الميزان: 2 + كود الصنف + الوزن بالغرام (أو السعر) + رقم تحقق
+export function parseScale(code, shop) {
+  if (!shop || !shop.scale_mode || !/^2\d{12}$/.test(code)) return null;
+  const n = Number(shop.scale_code_len || 5);
+  const plu = String(Number(code.slice(2, 2 + n)));
+  const val = Number(code.slice(2 + n, 12));
+  if (!(val > 0)) return null;
+  return shop.scale_mode === 'price' ? { plu, price: val / 100 } : { plu, kg: val / 1000 };
+}
+export const sameScaleCode = (a, b) => a != null && b != null && String(Number(a)) === String(Number(b));
+
 export function num(s) {
   const v = parseFloat(String(s ?? '').replace(/[^\d.\-]/g, ''));
   return Number.isFinite(v) ? v : 0;

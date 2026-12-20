@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Pressable, TextInput, Platform } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty } from '../store';
+import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, parseScale, sameScaleCode } from '../store';
 import { SearchBox, Chips, Card, Toggle } from './Inventory';
 import { CustomerPicker, bumpCustomer } from './Debts';
 import { sendSale, isOnline } from '../offline';
@@ -69,6 +69,14 @@ export function Cashier({ goInventory }) {
 
   // باركود: الحبة، الكرتونة، أو مقاس معيّن
   function findCode(code) {
+    const sc = parseScale(code, shop);
+    if (sc) {
+      const p = products.find((x) => isWeight(x) && sameScaleCode(x.scale_code, sc.plu));
+      if (p) {
+        const w = sc.kg != null ? sc.kg : Number(p.sell_price) > 0 ? Math.round((sc.price / Number(p.sell_price)) * 1000) / 1000 : 0;
+        if (w > 0) return { p, unit: 'weight', w };
+      }
+    }
     for (const p of products) {
       if (p.barcode && p.barcode === code) return { p, unit: 'piece' };
       if (p.pack_barcode && p.pack_barcode === code) return { p, unit: 'pack' };
@@ -81,6 +89,7 @@ export function Cashier({ goInventory }) {
     const hit = findCode(code);
     if (!hit) return null;
     if (hit.p.has_variants && !hit.v) { setPick({ p: hit.p, mode: 'variant' }); return hit; }
+    if (hit.w) { addLine(hit.p.id, null, 'weight', hit.w); return hit; }
     if (isWeight(hit.p) && hit.unit !== 'pack') { setPick({ p: hit.p, mode: 'weight' }); return hit; }
     addLine(hit.p.id, hit.v ? hit.v.id : null, hit.unit, 1);
     return hit;
@@ -93,7 +102,8 @@ export function Cashier({ goInventory }) {
   }
   function onScan(code) {
     const hit = findCode(code);
-    if (!hit) return { ok: false, text: `ما في صنف بهاد الباركود (${code})` };
+    if (!hit) return { ok: false, text: parseScale(code, shop) ? `ملصق ميزان، بس ما في صنف رقمه ${parseScale(code, shop).plu}` : `ما في صنف بهاد الباركود (${code})` };
+    if (hit.w) { addLine(hit.p.id, null, 'weight', hit.w); return { ok: true, text: `✓ ${hit.p.name} · ${kg(hit.w)} · ${money(Math.round(hit.w * Number(hit.p.sell_price) * 100) / 100, cur)}` }; }
     if ((hit.p.has_variants && !hit.v) || (isWeight(hit.p) && hit.unit !== 'pack')) {
       setScan(false); setPick({ p: hit.p, mode: hit.p.has_variants ? 'variant' : 'weight' });
       return { ok: true, text: hit.p.name };
