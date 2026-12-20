@@ -334,7 +334,7 @@ export function CustomerPage({ id, close }) {
           {c.phone && bal > 0 ? (
             <Pressable onPress={() => Linking.openURL(`https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(msg)}`)}
               style={{ flex: 1, height: 56, borderRadius: 18, borderWidth: 1, borderColor: '#BBE5C8', backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <T weight="semibold" style={{ fontSize: 15, color: C.green }}>ذكّره واتساب</T>
+              <T weight="semibold" style={{ fontSize: 15, color: C.green }}>ذكّر بالدين واتساب</T>
             </Pressable>
           ) : null}
         </View>

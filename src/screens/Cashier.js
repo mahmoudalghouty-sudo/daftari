@@ -186,7 +186,7 @@ export function Cashier({ goInventory }) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <T weight="medium" style={{ fontSize: 14 }}>{l.name}</T>
-                    <T style={{ fontSize: 12, color: C.muted }}>{money(l.price, cur)} {w ? 'للكيلو' : l.unit === 'pack' ? 'للكرتونة' : 'للحبة'}{w ? ` · ${kg(l.n)}` : ''}</T>
+                    <T style={{ fontSize: 12, color: C.muted }}>{money(l.price, cur)} {w ? 'للكيلو' : l.unit === 'pack' ? 'للكرتونة' : l.v ? 'للقطعة' : 'للحبة'}{w ? ` · ${kg(l.n)}` : ''}</T>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.page, borderRadius: 12, padding: 3 }}>
                     <Pressable onPress={() => addLine(l.pid, l.vid, l.unit, w ? 0.25 : 1)} accessibilityLabel={`زيد ${l.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>

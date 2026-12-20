@@ -134,8 +134,10 @@ export function ItemEditor({ item, close }) {
   const [packSize, setPackSize] = useState(item && item.pack_size ? String(Number(item.pack_size)) : '');
   const [packPrice, setPackPrice] = useState(item && item.pack_price != null ? String(Number(item.pack_price)) : '');
   const [packBarcode, setPackBarcode] = useState(item ? item.pack_barcode || '' : '');
-  const [hasSizes, setHasSizes] = useState(!!(item && item.has_variants));
-  const [sizes, setSizes] = useState(item && item.variants ? item.variants.map((v) => ({ id: v.id, name: v.name, qty: Number(v.qty), series: Number(v.series_qty || 1), barcode: v.barcode || '' })) : []);
+  const clothes = shop.shop_type === 'clothes';
+  const [hasSizes, setHasSizes] = useState(item ? !!item.has_variants : clothes);
+  const [sizes, setSizes] = useState(item && item.variants ? item.variants.map((v) => ({ id: v.id, name: v.name, qty: Number(v.qty), series: Number(v.series_qty || 1), barcode: v.barcode || '' })) : (!item && shop.shop_type === 'clothes' ? ['36', '38', '40', '42', '44', '46', '48', '50'].map((n) => ({ name: n, qty: 0, series: 1, barcode: '' })) : []));
+  const [sureDel, setSureDel] = useState(false);
   const [scanFor, setScanFor] = useState(null); // 'pack' أو رقم المقاس
   const [scaleCode, setScaleCode] = useState(item ? item.scale_code || '' : '');
   const [alertQty, setAlertQty] = useState(item ? String(Number(item.alert_qty)) : '5');
@@ -174,7 +176,7 @@ export function ItemEditor({ item, close }) {
       }
       const row = {
         shop_id: shop.id, name: name.trim(), barcode: barcode.trim() || null, category_id,
-        buy_price: num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp ? exp : null,
+        buy_price: num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? exp : null,
         sell_by: byWeight && !hasSizes ? 'weight' : 'piece',
         pack_size: hasPack && !hasSizes ? num(packSize) : null,
         pack_price: hasPack && !hasSizes && packPrice.trim() ? num(packPrice) : null,
@@ -215,6 +217,7 @@ export function ItemEditor({ item, close }) {
   }
 
   async function remove() {
+    if (!sureDel) return setSureDel(true);
     setBusy(true);
     const { error } = await supabase.from('products').update({ active: false }).eq('id', item.id);
     setBusy(false);
@@ -230,7 +233,7 @@ export function ItemEditor({ item, close }) {
         <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">{item ? 'عدّل الصنف' : 'صنف جديد'}</T>
       </View>
       <Card>
-        <Field label="اسم الصنف" value={name} onChangeText={setName} placeholder="مثلاً: تونة" autoCapitalize="sentences" />
+        <Field label="اسم الصنف" value={name} onChangeText={setName} placeholder={clothes ? 'مثلاً: عباية سادة' : 'مثلاً: تونة'} autoCapitalize="sentences" />
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
           <View style={{ flex: 1 }}><Field label="الباركود (اختياري)" value={barcode} onChangeText={setBarcode} placeholder="امسحه أو اكتبه" ltr keyboardType="number-pad" /></View>
           <ScanButton onPress={() => setScan(true)} label="امسح باركود الصنف بالكاميرا" size={52} />
@@ -320,7 +323,7 @@ export function ItemEditor({ item, close }) {
       <Card title="الكمية">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T style={{ fontSize: 14 }}>{hasSizes ? 'الكمية الموجودة' : byWeight ? 'الكمية الموجودة (كيلو)' : 'الكمية الموجودة (حبة)'}</T>
-          {hasSizes ? <T weight="semibold">{sizes.reduce((a, z) => a + num(z.qty), 0)} قطعة (مجموع المقاسات)</T> : <Stepper value={qty} onChange={setQty} />}
+          {hasSizes ? <T weight="semibold">{count(sizes.reduce((a, z) => a + num(z.qty), 0), 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')} (مجموع المقاسات)</T> : <Stepper value={qty} onChange={setQty} />}
         </View>
         {hasPack && !hasSizes && num(packSize) > 1 && qty >= num(packSize) ? <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>يعني {(fmtQty({ pack_size: num(packSize), sell_by: 'piece' }, qty).match(/\((.*)\)/) || [, ''])[1]}</T> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -328,18 +331,19 @@ export function ItemEditor({ item, close }) {
           <TextInput value={alertQty} onChangeText={setAlertQty} keyboardType="number-pad" accessibilityLabel="حد التنبيه"
             style={{ width: 64, height: 44, borderRadius: 12, borderWidth: 1, borderColor: C.line, textAlign: 'center', fontFamily: F.semibold, fontSize: 16, color: C.ink, backgroundColor: '#fff', outlineStyle: 'none' }} />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        {!hasSizes ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1 }}>
             <T style={{ fontSize: 14 }}>إله تاريخ انتهاء؟</T>
             <T style={{ fontSize: 12, color: C.muted }}>بنبهك قبلها بأسبوع</T>
           </View>
           <Toggle on={hasExp} onPress={() => setHasExp(!hasExp)} label="تاريخ انتهاء" />
-        </View>
-        {hasExp ? <Field label="تاريخ الانتهاء" value={exp} onChangeText={setExp} placeholder="2027-06-15" ltr keyboardType="numbers-and-punctuation" /> : null}
+        </View> : null}
+        {hasExp && !hasSizes ? <Field label="تاريخ الانتهاء" value={exp} onChangeText={setExp} placeholder="2027-06-15" ltr keyboardType="numbers-and-punctuation" /> : null}
       </Card>
       <Notice text={err} />
       <Button title="احفظ الصنف" onPress={save} loading={busy} />
-      {item ? <Button title="احذف الصنف" kind="ghost" onPress={remove} disabled={busy} /> : null}
+      {item ? <Button title={sureDel ? 'متأكد؟ اكبس مرة تانية للحذف' : 'احذف الصنف'} kind="ghost" onPress={remove} disabled={busy} /> : null}
+      {item && sureDel ? <T style={{ fontSize: 12, color: C.red, textAlign: 'center' }}>الصنف بيختفي من البضاعة والكاشير، بس الفواتير القديمة بتضل زي ما هي.</T> : null}
     </Screen>
   );
 }
