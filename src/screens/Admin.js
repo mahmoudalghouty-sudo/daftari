@@ -199,7 +199,7 @@ function Codes({ back }) {
   };
   const msg = (c) => `أهلاً فيك بدفتري 👋\nهاد كود التفعيل تبعك: ${c.code}\nافتح الرابط وسجّل برقم جوالك نفسه:\n${APP_LINK}`;
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch (e) {} };
-  const cancel = async (id) => { await supabase.from('activation_codes').update({ cancelled: true }).eq('id', id); load(); };
+  const cancel = async (id, code) => { await supabase.from('activation_codes').update({ cancelled: true }).eq('id', id); if (made && made.code === code) setMade(null); load(); };
   const state = (c) => (c.used_at ? ['انستعمل', C.green, C.greenSoft] : c.cancelled ? ['ملغي', C.muted, '#F1F4F9'] : new Date(c.expires_at) < new Date() ? ['انتهى', C.red, C.redSoft] : ['بستنى', C.blue, C.blueSoft]);
 
   return (
@@ -241,7 +241,7 @@ function Codes({ back }) {
                 <T weight="semibold" style={{ fontSize: 15, letterSpacing: 1 }}>{c.code}</T>
                 <T style={{ fontSize: 12, color: C.muted }}>{'\u2066' + c.phone + '\u2069'} · {dateAr(c.created_at)}{c.kind === 'admin' ? ' · إدارة' : ''}</T>
               </View>
-              {label === 'بستنى' ? <Small title="ألغيه" color={C.red} bg={C.redSoft} onPress={() => cancel(c.id)} label={`ألغي الكود ${c.code}`} /> : null}
+              {label === 'بستنى' ? <Small title="ألغيه" color={C.red} bg={C.redSoft} onPress={() => cancel(c.id, c.code)} label={`ألغي الكود ${c.code}`} /> : null}
               <T weight="medium" style={{ fontSize: 12, color: fg, backgroundColor: bg, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, overflow: 'hidden' }}>{label}</T>
             </View>
           );
@@ -338,6 +338,8 @@ function ShopPage({ shop: s, back, reload }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
   const [bills, setBills] = useState(null);
+  const [at, setAt] = useState('');
+  const [sure, setSure] = useState('');
 
   const loadBills = useCallback(async () => {
     const { data } = await supabase.from('weekly_bills').select('*').eq('shop_id', s.id).order('week_start', { ascending: false }).limit(12);
@@ -345,8 +347,8 @@ function ShopPage({ shop: s, back, reload }) {
   }, [s.id]);
   useEffect(() => { loadBills(); }, [loadBills]);
 
-  const update = async (patch, ok, key) => {
-    setErr(''); setMsg(''); setBusy(key);
+  const update = async (patch, ok, key, place) => {
+    setErr(''); setMsg(''); setBusy(key); setAt(place || ''); setSure('');
     const { error } = await supabase.from('shops').update(patch).eq('id', s.id);
     setBusy('');
     if (error) return setErr(niceError(error));
@@ -355,12 +357,12 @@ function ShopPage({ shop: s, back, reload }) {
   const savePrice = () => {
     const n = Number(String(price).replace(',', '.'));
     if (!(n >= 0)) return setErr('اكتب السعر رقم');
-    update({ daily_price: n }, 'انحفظ السعر اليومي', 'price');
+    update({ daily_price: n }, 'انحفظ السعر اليومي', 'price', 'price');
   };
   const extend = () => {
     const base = s.trial_until && daysLeft(s.trial_until) > 0 ? new Date(s.trial_until + 'T12:00:00') : new Date();
     base.setDate(base.getDate() + 7);
-    update({ trial_until: ymd(base), status: 'trial' }, 'زدت التجربة أسبوع', 'trial');
+    update({ trial_until: ymd(base), status: 'trial' }, 'زدت التجربة أسبوع', 'trial', 'status');
   };
   const mark = async (b, paid) => {
     setBusy(b.id);
@@ -385,8 +387,8 @@ function ShopPage({ shop: s, back, reload }) {
         <View style={{ flex: 1 }}><Button title="اتصال" kind="secondary" onPress={() => Linking.openURL(`tel:${s.phone}`)} /></View>
       </View>
 
-      {msg ? <Notice text={msg} kind="ok" /> : null}
-      {err ? <Notice text={err} /> : null}
+      {!at && msg ? <Notice text={msg} kind="ok" /> : null}
+      {!at && err ? <Notice text={err} /> : null}
 
       <Activity s={s} />
 
@@ -397,6 +399,8 @@ function ShopPage({ shop: s, back, reload }) {
           <View style={{ flex: 1 }}><Field label={`المبلغ لليوم (₪)`} value={price} onChangeText={setPrice} placeholder="مثلاً 3" keyboardType="decimal-pad" ltr /></View>
           <View style={{ width: 110 }}><Button title="احفظ" onPress={savePrice} loading={busy === 'price'} /></View>
         </View>
+        {at === 'price' && msg ? <Notice text={msg} kind="ok" /> : null}
+        {at === 'price' && err ? <Notice text={err} /> : null}
       </Card>
 
       <Card>
@@ -411,15 +415,18 @@ function ShopPage({ shop: s, back, reload }) {
             const [label, fg, bg] = STATUS[st];
             const on = s.status === st;
             return (
-              <Pressable key={st} disabled={on || !!busy} onPress={() => update({ status: st }, st === 'off' ? 'انوقف الحساب، التاجر ما بقدر يستعمل التطبيق' : `صار الحساب ${label}`, st)}
+              <Pressable key={st} disabled={on || !!busy} onPress={() => (st !== 'active' && sure !== st ? setSure(st) : update({ status: st }, st === 'off' ? 'انوقف الحساب، التاجر ما بقدر يستعمل التطبيق' : `صار الحساب ${label}`, st, 'status'))}
                 accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`خلّي الحساب ${label}`}
                 style={{ flex: 1, minWidth: 90, paddingVertical: 11, borderRadius: 12, backgroundColor: on ? bg : '#fff', borderWidth: 1.5, borderColor: on ? fg : C.lineSoft, alignItems: 'center' }}>
-                <T weight="semibold" style={{ fontSize: 13, color: on ? fg : C.ink, textAlign: 'center' }}>{on ? `${label} ✓` : label}</T>
+                <T weight="semibold" style={{ fontSize: 13, color: on ? fg : sure === st ? C.red : C.ink, textAlign: 'center' }}>{on ? `${label} ✓` : sure === st ? 'متأكد؟ اكبس كمان' : label}</T>
               </Pressable>
             );
           })}
         </View>
+        {sure === 'off' ? <T style={{ fontSize: 12, color: C.red }}>لما توقفه، التاجر وكاشيريته ما بقدروا يستعملوا التطبيق لحد ما ترجّعه.</T> : null}
         <Button title="زيد التجربة أسبوع" kind="secondary" onPress={extend} loading={busy === 'trial'} />
+        {at === 'status' && msg ? <Notice text={msg} kind="ok" /> : null}
+        {at === 'status' && err ? <Notice text={err} /> : null}
       </Card>
 
       <Card>
