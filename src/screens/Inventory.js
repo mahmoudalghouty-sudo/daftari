@@ -250,7 +250,7 @@ export function ItemEditor({ item, close }) {
           {[['piece', 'بالحبة', 'علب، أكياس، قطع'], ['weight', 'بالوزن', 'مكسرات، بهارات، خضرة'], ['sizes', 'بالمقاسات', 'ملابس، أحذية']].map(([k, t, d]) => {
             const on = k === 'sizes' ? hasSizes : k === 'weight' ? byWeight && !hasSizes : !byWeight && !hasSizes;
             return (
-              <Pressable key={k} onPress={() => { setHasSizes(k === 'sizes'); setByWeight(k === 'weight'); if (k === 'sizes' && !sizes.length) setSizes(['S', 'M', 'L', 'XL'].map((n) => ({ name: n, qty: 0, series: 1, barcode: '' }))); }}
+              <Pressable key={k} onPress={() => { setHasSizes(k === 'sizes'); setByWeight(k === 'weight'); if (k === 'sizes' && !sizes.length) setSizes(range(36, 50, 2).map((n) => ({ name: n, qty: 0, series: 1, barcode: '' }))); }}
                 accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t}
                 style={{ flex: 1, borderRadius: 14, borderWidth: 1.5, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff', padding: 10, gap: 2, alignItems: 'center' }}>
                 <T weight="semibold" style={{ fontSize: 14, color: on ? C.blue : C.ink }}>{t}</T>
@@ -329,9 +329,18 @@ export function ItemEditor({ item, close }) {
   );
 }
 
-const PRESETS = [['S M L XL', ['S', 'M', 'L', 'XL']], ['M L XL 2XL 3XL', ['M', 'L', 'XL', '2XL', '3XL']], ['36 → 41', ['36', '37', '38', '39', '40', '41']], ['أعمار 2 → 12', ['2', '4', '6', '8', '10', '12']]];
+const range = (a, b, st = 1) => Array.from({ length: Math.floor((b - a) / st) + 1 }, (_, i) => String(a + i * st));
+const PRESETS = [['36 → 50', range(36, 50, 2)], ['36 → 50 (كل الأرقام)', range(36, 50)], ['S M L XL', ['S', 'M', 'L', 'XL']], ['M → 3XL', ['M', 'L', 'XL', '2XL', '3XL']], ['أعمار 2 → 12', range(2, 12, 2)]];
 
 function SizesEditor({ sizes, setSizes, onScan }) {
+  const [extra, setExtra] = useState('');
+  const addExtra = () => {
+    const names = extra.split(/[\s,،]+/).map((x) => x.trim()).filter(Boolean);
+    const have = sizes.map((z) => z.name.trim());
+    const add = names.filter((n, i) => !have.includes(n) && names.indexOf(n) === i);
+    if (add.length) setSizes((l) => [...l, ...add.map((n) => ({ name: n, qty: 0, series: 1, barcode: '' }))]);
+    setExtra('');
+  };
   const set = (i, k, v) => setSizes((l) => l.map((z, j) => (j === i ? { ...z, [k]: v } : z)));
   const box = { height: 40, minWidth: 0, width: 0, borderRadius: 10, borderWidth: 1, borderColor: C.line, textAlign: 'center', fontFamily: F.medium, fontSize: 14, color: C.ink, backgroundColor: '#fff', outlineStyle: 'none' };
   const series = sizes.reduce((a, z) => a + num(z.series), 0);
@@ -365,9 +374,13 @@ function SizesEditor({ sizes, setSizes, onScan }) {
           </Pressable>
         </View>
       ))}
-      <Pressable onPress={() => setSizes((l) => [...l, { name: '', qty: 0, series: 1, barcode: '' }])} accessibilityRole="button">
-        <T weight="medium" style={{ fontSize: 13, color: C.blue }}>+ ضيف مقاس</T>
-      </Pressable>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <TextInput value={extra} onChangeText={setExtra} onSubmitEditing={addExtra} placeholder="ضيف مقاسات تانية: 52 54 أو XXL أو 10/12" accessibilityLabel="مقاسات إضافية"
+          style={[box, { flex: 1, width: undefined, textAlign: 'right', paddingHorizontal: 12, fontSize: 13 }]} />
+        <Pressable onPress={addExtra} accessibilityRole="button" accessibilityLabel="ضيف المقاسات" style={{ height: 40, paddingHorizontal: 16, borderRadius: 10, backgroundColor: C.blue, justifyContent: 'center' }}>
+          <T weight="semibold" style={{ color: '#fff', fontSize: 13 }}>ضيف</T>
+        </Pressable>
+      </View>
       {series > 0 ? <T style={{ fontSize: 12, color: C.muted }}>السيري الواحد فيه {series} قطع. لما توصلك بضاعة بتحكيلنا كم سيري وبنوزّعهم على المقاسات لحالنا.</T> : null}
     </View>
   );
