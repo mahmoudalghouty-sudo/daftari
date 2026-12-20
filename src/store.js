@@ -36,7 +36,7 @@ export function fmtQty(p, q) {
   if (p && p.pack_size && v >= Number(p.pack_size)) {
     const ps = Number(p.pack_size); const c = Math.floor(v / ps); const r = fmtN(v - c * ps);
     const cs = count(c, 'كرتونة', 'كرتونتين', 'كراتين', 'كرتونة');
-    return `${fmtN(v)} (${Number(r) ? `${cs} و${r} حبة` : cs})`;
+    return `${fmtN(v)} (${Number(r) ? `${cs} و${count(r, 'حبة', 'حبتين', 'حبات', 'حبة')}` : cs})`;
   }
   return fmtN(v);
 }

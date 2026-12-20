@@ -483,7 +483,7 @@ function Bills({ back, shops }) {
     const { data, error } = await supabase.rpc('build_weekly_bills', { p_week_start: ymd(lastWeek) });
     setBusy('');
     if (error) return setErr(niceError(error));
-    setMsg(data ? `طلعت ${data} فاتورة للأسبوع الماضي` : 'ما في فواتير جديدة (كل التجار بالتجربة أو موقوفين)');
+    setMsg(data ? `طلعت ${nInv(data)} للأسبوع الماضي` : 'ما في فواتير جديدة (كل التجار بالتجربة أو موقوفين)');
     load();
   };
   const mark = async (b, paid) => {

@@ -29,7 +29,7 @@ export function daysSince(c) {
 }
 export function ago(c) {
   const d = daysSince(c);
-  const w = d <= 0 ? 'اليوم' : d === 1 ? 'مبارح' : d === 2 ? 'يومين' : `${d} يوم`;
+  const w = d <= 0 ? 'اليوم' : d === 1 ? 'مبارح' : d === 2 ? 'يومين' : d <= 10 ? `${d} أيام` : `${d} يوم`;
   return c.last_pay ? (d <= 0 ? 'دفع اليوم' : `آخر دفعة من ${w}`) : (d <= 0 ? 'عليه من اليوم' : `عليه من ${w}`);
 }
 export const isLate = (c) => Number(c.balance) > 0 && daysSince(c) > 30;

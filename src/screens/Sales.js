@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, TextInput, ActivityIndicator, Platform } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, kg } from '../store';
+import { useShop, money, kg, count } from '../store';
 import { Chips, Card } from './Inventory';
 import { isOnline } from '../offline';
 import { shareReceipt, printReceipt } from '../receipt';
@@ -82,7 +82,7 @@ export function SalesList({ close, openSale, initial = 'all' }) {
         <T style={{ fontSize: 13, color: '#DCE6FF' }}>{{ day: 'مبيعات اليوم', yesterday: 'مبيعات مبارح', week: 'مبيعات هالأسبوع', month: 'مبيعات هالشهر' }[range]}</T>
         <T weight="bold" style={{ fontSize: 30, color: '#fff' }}>{money(sum ? sum.sales : 0, cur)}</T>
         <T style={{ fontSize: 13, color: '#DCE6FF' }}>
-          {sum ? `${sum.invoices} فاتورة` : '…'}
+          {sum ? count(sum.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة') : '…'}
           {sum && sum.pending ? ` · ${sum.pending} تحويل بستنى تأكيد` : ''}
           {sum && sum.voided ? ` · ${sum.voided} ملغية` : ''}
         </T>
@@ -294,7 +294,7 @@ export function SaleDetail({ id, close }) {
               <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{it.name}</T>
-                  <T style={{ fontSize: 12, color: C.muted }}>اشترى {it.unit === 'weight' ? kg(left) : it.unit === 'pack' && step > 1 ? (left / step === 1 ? `كرتونة (${left} حبة)` : `${Number((left / step).toFixed(2))} كرتونة (${left} حبة)`) : `${left} حبة`}{returnedOf(it.id) ? ' (بعد اللي رجع)' : ''}</T>
+                  <T style={{ fontSize: 12, color: C.muted }}>اشترى {it.unit === 'weight' ? kg(left) : it.unit === 'pack' && step > 1 ? (left / step === 1 ? `كرتونة (${left} حبة)` : `${Number((left / step).toFixed(2))} كرتونة (${left} حبة)`) : count(left, 'حبة وحدة', 'حبتين', 'حبات', 'حبة')}{returnedOf(it.id) ? ' (بعد اللي رجع)' : ''}</T>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.page, borderRadius: 12, padding: 3 }}>
                   <Pressable onPress={() => setRet((r) => ({ ...r, [it.id]: Math.max(0, Math.min(left, Math.round(((r[it.id] || 0) + step) * 1000) / 1000)) }))} accessibilityLabel={`زيد ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>

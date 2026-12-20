@@ -303,7 +303,11 @@ export function ItemEditor({ item, close }) {
           <View style={{ flex: 1 }}><Field label={byWeight && !hasSizes ? 'سعر شراء الكيلو' : 'سعر الشراء'} value={buy} onChangeText={setBuy} placeholder="0" ltr keyboardType="decimal-pad" /></View>
           <View style={{ flex: 1 }}><Field label={byWeight && !hasSizes ? 'سعر بيع الكيلو' : 'سعر البيع'} value={sell} onChangeText={setSell} placeholder="0" ltr keyboardType="decimal-pad" /></View>
         </View>
-        {num(sell) > 0 ? (
+        {num(sell) > 0 && !(num(buy) > 0) ? (
+          <View style={{ backgroundColor: C.page, borderRadius: 14, padding: 12 }}>
+            <T style={{ fontSize: 13, color: C.muted, lineHeight: 20 }}>اكتب سعر الشراء عشان نحسبلك الربح. أو بينحسب لحاله أول ما تعمل «استلام بضاعة».</T>
+          </View>
+        ) : num(sell) > 0 ? (
           <View style={{ backgroundColor: profit >= 0 ? C.greenSoft : C.redSoft, borderRadius: 14, padding: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <T style={{ fontSize: 13, color: profit >= 0 ? '#166534' : C.red }}>{profit >= 0 ? (byWeight && !hasSizes ? 'ربحك بكل كيلو' : 'ربحك بكل قطعة') : (byWeight && !hasSizes ? 'بتخسر بكل كيلو' : 'بتخسر بكل قطعة')}</T>
             <T weight="bold" style={{ fontSize: 17, color: profit >= 0 ? C.green : C.red }}>{money(Math.abs(profit), cur)}{pct !== null ? ` · ${pct}%` : ''}</T>
@@ -315,7 +319,7 @@ export function ItemEditor({ item, close }) {
           <T style={{ fontSize: 14 }}>{hasSizes ? 'الكمية الموجودة' : byWeight ? 'الكمية الموجودة (كيلو)' : 'الكمية الموجودة (حبة)'}</T>
           {hasSizes ? <T weight="semibold">{sizes.reduce((a, z) => a + num(z.qty), 0)} قطعة (مجموع المقاسات)</T> : <Stepper value={qty} onChange={setQty} />}
         </View>
-        {hasPack && !hasSizes && num(packSize) > 1 && qty >= num(packSize) ? <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>يعني {fmtQty({ pack_size: num(packSize), sell_by: 'piece' }, qty)}</T> : null}
+        {hasPack && !hasSizes && num(packSize) > 1 && qty >= num(packSize) ? <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>يعني {(fmtQty({ pack_size: num(packSize), sell_by: 'piece' }, qty).match(/\((.*)\)/) || [, ''])[1]}</T> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <T style={{ fontSize: 14, flex: 1 }}>نبهني لما توصل الكمية لـ</T>
           <TextInput value={alertQty} onChangeText={setAlertQty} keyboardType="number-pad" accessibilityLabel="حد التنبيه"

@@ -153,7 +153,7 @@ export function Receive({ close }) {
             <T style={{ fontSize: 12, color: C.muted }}>
               {r.unit === 'series' && num(r.qty) > 0
                 ? `بينضاف: ${(r.p.variants || []).filter((v) => Number(v.series_qty) > 0).map((v) => `${v.name} +${Number(v.series_qty) * num(r.qty)}`).join('  ·  ')}`
-                : `بينضاف ${isWeight(r.p) ? kg(b) : `${b} حبة`}`}
+                : `بينضاف ${isWeight(r.p) ? kg(b) : count(b, 'حبة وحدة', 'حبتين', 'حبات', 'حبة')}`}
               {num(r.cost) > 0 && b > 0 ? ` · ${isWeight(r.p) ? 'الكيلو' : 'الحبة'} عليك ${money(Math.round((num(r.qty) * num(r.cost) / b) * 100) / 100, cur)}` : ''}
               {num(r.qty) * num(r.cost) > 0 ? ` · المجموع ${money(num(r.qty) * num(r.cost), cur)}` : ''}
             </T>
