@@ -19,25 +19,10 @@ export const KINDS = {
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-// المصاريف اللي بتتكرر كل شهر: لو إجا يومها هالشهر وما انسجلت، بنسجلها لحالها
+// المصاريف اللي بتتكرر كل شهر: السيرفر بيسجلها لحاله كل ليلة، وهون بس احتياط
 async function fillRecurring(shopId) {
-  const { data } = await supabase.from('expenses').select('*').eq('shop_id', shopId).eq('recurring', true).order('spent_on', { ascending: false });
-  if (!data || !data.length) return 0;
-  const now = new Date();
-  const monthStart = ymd(new Date(now.getFullYear(), now.getMonth(), 1));
-  const seen = new Set();
-  const rows = [];
-  for (const e of data) {
-    const key = `${e.kind}|${e.note || ''}|${e.amount}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (e.spent_on >= monthStart) continue;
-    const day = Math.min(Number(e.spent_on.slice(8, 10)), new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
-    if (now.getDate() < day) continue;
-    rows.push({ shop_id: shopId, kind: e.kind, amount: e.amount, method: e.method, note: e.note, recurring: true, spent_on: ymd(new Date(now.getFullYear(), now.getMonth(), day)) });
-  }
-  if (rows.length) await supabase.from('expenses').insert(rows);
-  return rows.length;
+  const { data } = await supabase.rpc('fill_recurring', { p_shop: shopId });
+  return data || 0;
 }
 
 export function Expenses({ close, openAdd, openEdit, tick }) {
