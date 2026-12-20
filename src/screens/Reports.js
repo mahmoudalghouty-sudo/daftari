@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { C, T, Screen, BackButton, Notice } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, count } from '../store';
+import { useShop, money, count, kg } from '../store';
 import { Chips, Card } from './Inventory';
 import { isOnline } from '../offline';
 
@@ -115,7 +115,7 @@ export function Reports({ close }) {
                   <T weight="semibold" style={{ width: 20, color: C.muted, fontSize: 13 }}>{i + 1}</T>
                   <View style={{ flex: 1 }}>
                     <T weight="medium" style={{ fontSize: 14 }}>{p.name}</T>
-                    <T style={{ fontSize: 12, color: C.muted }}>انباع {Number(p.qty)} · ربح {money(p.profit, cur)}</T>
+                    <T style={{ fontSize: 12, color: C.muted }}>انباع {p.weight ? kg(p.qty) : Number(Number(p.qty).toFixed(3))} · ربح {money(p.profit, cur)}</T>
                   </View>
                   <T weight="semibold" style={{ fontSize: 14 }}>{money(p.sales, cur)}</T>
                 </View>

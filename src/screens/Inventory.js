@@ -87,7 +87,7 @@ export function Inventory({ openItem, openReceive }) {
               <View style={{ flex: 1, gap: 2 }}>
                 <T weight="medium" style={{ fontSize: 14 }}>{p.name}</T>
                 <T style={{ fontSize: 12, color: C.muted }}>سعر البيع {money(p.sell_price, cur)}{isWeight(p) ? ' للكيلو' : ''}{p.pack_size ? ` · كرتونة ${Number(p.pack_size)}` : ''}</T>
-                {p.has_variants && (p.variants || []).length ? <T style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>{p.variants.map((v) => `${v.name}: ${Number(v.qty)}`).join('  ·  ')}</T> : null}
+                {p.has_variants && (p.variants || []).length ? <T style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>{p.variants.map((v) => `\u2068${v.name}: ${Number(v.qty)}\u2069`).join('  ·  ')}</T> : null}
               </View>
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
                 <View style={{ backgroundColor: TAG[st][0], borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
