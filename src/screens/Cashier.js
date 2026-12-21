@@ -307,7 +307,7 @@ const Row = ({ label, value }) => (
   </View>
 );
 
-export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subtotal, withDiscount }) {
+export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subtotal, withDiscount, offerSaved = 0 }) {
   const { shop, accounts, cur, can, takeStock } = useShop();
   const [discTxt, setDiscTxt] = useState('');
   const [showDisc, setShowDisc] = useState(false);
@@ -342,7 +342,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
     const extra = { change: method === 'cash' && given ? change : null, customerName: method === 'debt' ? cust.name : null, customerPhone: method === 'debt' ? cust.phone : null,
-      items: lines.filter((l) => l.n > 0).map((l) => ({ name: l.name, qty: l.n, price: l.price, weight: !l.custom && isWeight(l.p) && l.unit !== 'pack' })), discount: disc };
+      items: lines.filter((l) => l.n > 0).map((l) => ({ name: l.name, qty: l.n, price: l.price, weight: !l.custom && isWeight(l.p) && l.unit !== 'pack' })), discount: disc + offerSaved };
     if (res.offline) {
       takeStock(items);
       if (method === 'debt') await bumpCustomer(shop.id, cust, total, false);
@@ -386,7 +386,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
           <Pressable onPress={() => setShowDisc(true)} accessibilityRole="button" style={{ marginTop: -8 }}><T weight="medium" style={{ fontSize: 14, color: C.blue }}>+ خصم على الفاتورة</T></Pressable>
         )
       ) : null}
-      {withDiscount && disc > 0 ? <T style={{ fontSize: 13, color: C.green, marginTop: -8 }}>المجموع {money(subtotal, cur)} · خصم {money(disc, cur)}</T> : null}
+      {withDiscount && (disc > 0 || offerSaved > 0) ? <T style={{ fontSize: 13, color: C.green, marginTop: -8 }}>{offerSaved > 0 ? `وفّر ${money(offerSaved, cur)} من العروض` : ''}{offerSaved > 0 && disc > 0 ? ' · ' : ''}{disc > 0 ? `خصم ${money(disc, cur)}` : ''}</T> : null}
       <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.page, borderRadius: 16, padding: 4 }}>
         {tab('transfer', 'تحويل')}{tab('cash', 'كاش')}{can('debt') ? tab('debt', 'دين') : null}
       </View>

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable, TextInput, ScrollView } from 'react-native';
 import { C, F, T, Button, Field, Notice, Svg, Path } from '../ui';
-import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, parseScale, sameScaleCode, expiringSoon } from '../store';
+import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, parseScale, sameScaleCode, expiringSoon, offerSavings, offerLabel } from '../store';
 import { cacheGet, cacheSet, uuid } from '../offline';
 import { BarcodeScanner } from '../Scanner';
 import { PickSheet, Payment, Done } from './Cashier';
@@ -24,7 +24,7 @@ const tint = (name) => TINTS[[...String(name)].reduce((a, c) => a + c.charCodeAt
 
 // كاشير السوبرماركت: الباركود أول
 export function MarketCashier({ goInventory }) {
-  const { shop, member, products, cur, refresh } = useShop();
+  const { shop, member, products, offers, cur, refresh } = useShop();
   const [cart, setCart] = useState({}); // key -> { pid, vid, unit, n } أو { custom, name, price, n }
   const [order, setOrder] = useState([]); // ترتيب السطور (الجديد تحت)
   const [q, setQ] = useState('');
@@ -54,7 +54,9 @@ export function MarketCashier({ goInventory }) {
     const stock = v ? Number(v.qty) : Number(p.qty);
     return { key, ...l, p, v, price, name, stock, total: Math.round(l.n * price * 100) / 100 };
   }).filter(Boolean);
-  const subtotal = Math.round(lines.reduce((a, l) => a + l.total, 0) * 100) / 100;
+  const gross = Math.round(lines.reduce((a, l) => a + l.total, 0) * 100) / 100;
+  const off = offerSavings(lines, offers);
+  const subtotal = Math.round((gross - off.total) * 100) / 100;
 
   const put = (key, val) => {
     setCart((c) => { const n = { ...c }; if (!val || val.n <= 0) delete n[key]; else n[key] = val; return n; });
@@ -142,7 +144,7 @@ export function MarketCashier({ goInventory }) {
 
   if (done) return <Done sale={done} onNew={reset} />;
   if (paying) {
-    return <Payment withDiscount subtotal={subtotal} lines={lines} close={() => setPaying(false)}
+    return <Payment withDiscount subtotal={subtotal} offerSaved={off.total} lines={lines} close={() => setPaying(false)}
       onPaid={async (sale) => { if (!sale.offline) refresh(); setDone(sale); }} />;
   }
 
@@ -215,7 +217,7 @@ export function MarketCashier({ goInventory }) {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <T weight="medium" style={{ fontSize: 14 }}>{l.name}</T>
-                      <T style={{ fontSize: 12, color: C.muted }}>{w ? `${kg(l.n)} × ${money(l.price, cur)}` : `${l.n} × ${money(l.price, cur)}`}</T>
+                      <T style={{ fontSize: 12, color: C.muted }}>{w ? `${kg(l.n)} × ${money(l.price, cur)}` : `${l.n} × ${money(l.price, cur)}`}{!l.custom && off.per[l.p.id] ? <T style={{ fontSize: 12, color: C.green }}>{` · عرض ${offerLabel(off.per[l.p.id].offer)} (−${money(off.per[l.p.id].saved, cur)})`}</T> : null}</T>
                     </View>
                     {w ? (
                       <Pressable onPress={() => setPick({ p: l.p, mode: 'weight', edit: l.key })} accessibilityRole="button" accessibilityLabel={`غيّر وزن ${l.name}`}
@@ -275,7 +277,7 @@ export function MarketCashier({ goInventory }) {
 
       <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 10, backgroundColor: C.page, borderTopWidth: 1, borderTopColor: C.lineSoft }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4 }}>
-          <T style={{ fontSize: 14, color: C.muted }}>{lines.length ? count(lines.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف') : 'الفاتورة فاضية'}</T>
+          <T style={{ fontSize: 14, color: C.muted, flex: 1 }}>{lines.length ? count(lines.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف') : 'الفاتورة فاضية'}{off.total > 0 ? <T style={{ fontSize: 14, color: C.green }}>{` · وفّر ${money(off.total, cur)} من العروض`}</T> : null}</T>
           <T weight="bold" style={{ fontSize: 30 }}>{money(subtotal, cur)}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>

@@ -67,6 +67,7 @@ export function ShopProvider({ shop: initialShop, member, children }) {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const isOwner = member && member.role === 'owner';
@@ -81,6 +82,7 @@ export function ShopProvider({ shop: initialShop, member, children }) {
         setProducts((x) => (x.length ? x : c.products || []));
         setCategories((x) => (x.length ? x : c.categories || []));
         setAccounts((x) => (x.length ? x : c.accounts || []));
+        setOffers((x) => (x.length ? x : c.offers || []));
         setLoading(false);
       }
     })();
@@ -88,15 +90,16 @@ export function ShopProvider({ shop: initialShop, member, children }) {
 
   const refresh = useCallback(async () => {
     if (!shop) return;
-    let p, c, a, sh, vr;
+    let p, c, a, sh, vr, of;
     if (!isOnline()) { setLoading(false); return; }
     try {
-      [p, c, a, sh, vr] = await Promise.all([
+      [p, c, a, sh, vr, of] = await Promise.all([
         supabase.from('products').select('*').eq('shop_id', shop.id).eq('active', true).order('name'),
         supabase.from('categories').select('*').eq('shop_id', shop.id).order('name'),
         supabase.from('payment_accounts').select('*').eq('shop_id', shop.id).order('created_at'),
         supabase.from('shops').select('*').eq('id', shop.id).single(),
         supabase.from('product_variants').select('*').eq('shop_id', shop.id).eq('active', true).order('sort').order('created_at'),
+        supabase.from('offers').select('*').eq('shop_id', shop.id).eq('active', true),
       ]);
     } catch (e) { markOffline(); setLoading(false); return; }
     if ([p, c, a].some((r) => r.error && isNetErr(r.error))) { markOffline(); setLoading(false); return; }
@@ -109,7 +112,9 @@ export function ShopProvider({ shop: initialShop, member, children }) {
     }
     if (!c.error) setCategories(c.data || []);
     if (!a.error) setAccounts(a.data || []);
-    if (!p.error && !c.error && !a.error) cacheSet('data:' + shop.id, { products: p.data || [], categories: c.data || [], accounts: a.data || [] });
+    const offs = (of && !of.error && of.data) || [];
+    setOffers(offs);
+    if (!p.error && !c.error && !a.error) cacheSet('data:' + shop.id, { products: p.data || [], categories: c.data || [], accounts: a.data || [], offers: offs });
     setLoading(false);
   }, [shop && shop.id]);
 
@@ -135,7 +140,7 @@ export function ShopProvider({ shop: initialShop, member, children }) {
     });
   }, [shop && shop.id]);
 
-  const value = { shop, member, isOwner, can, products, categories, accounts, loading, refresh, takeStock, cur: (shop && shop.currency) || 'ILS' };
+  const value = { shop, member, isOwner, can, products, categories, accounts, offers, loading, refresh, takeStock, cur: (shop && shop.currency) || 'ILS' };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -150,4 +155,42 @@ export function expiringSoon(p, days) {
   if (!p.expiry_date) return false;
   const d = new Date(p.expiry_date + 'T00:00:00');
   return (d - new Date()) / 86400000 <= days;
+}
+
+// العروض: نفس حساب السيرفر بالزبط، أحسن عرض واحد لكل صنف
+export function liveOffers(offers) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return (offers || []).filter((o) => o.active && (!o.ends_on || new Date(o.ends_on + 'T00:00:00') >= today));
+}
+export function offerSavings(lines, offers) {
+  const live = liveOffers(offers);
+  const by = {};
+  for (const l of lines) {
+    if (l.custom || !l.p || l.unit === 'pack') continue;
+    const k = l.p.id;
+    if (!by[k]) by[k] = { p: l.p, q: 0, price: Number(l.price), w: isWeight(l.p) };
+    by[k].q += Number(l.n);
+  }
+  let total = 0; const per = {};
+  for (const k of Object.keys(by)) {
+    const { p, q, price, w } = by[k];
+    let best = 0; let bo = null;
+    for (const o of live) {
+      if (!(o.product_id === p.id || (!o.product_id && o.category_id && o.category_id === p.category_id))) continue;
+      let sv = 0;
+      if (o.kind === 'bundle' && !w) sv = Math.floor(q / o.qty) * (o.qty * price - Number(o.bundle_price));
+      else if (o.kind === 'second' && !w) sv = Math.floor(q / 2) * price * Number(o.percent) / 100;
+      else if (o.kind === 'percent') sv = q * price * Number(o.percent) / 100;
+      sv = Math.round(Math.max(sv, 0) * 100) / 100;
+      if (sv > best) { best = sv; bo = o; }
+    }
+    if (best > 0) { total += best; per[k] = { saved: best, offer: bo }; }
+  }
+  return { total: Math.round(total * 100) / 100, per };
+}
+export function offerLabel(o, cur, products) {
+  if (!o) return '';
+  if (o.kind === 'bundle') return `${o.qty} بـ${Number(o.bundle_price)}`;
+  if (o.kind === 'second') return Number(o.percent) === 50 ? 'التانية بنص السعر' : `التانية بخصم ${Number(o.percent)}%`;
+  return `خصم ${Number(o.percent)}%`;
 }

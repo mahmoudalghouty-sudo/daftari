@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Pressable, TextInput, ScrollView } from 'react-native';
 import { C, F, T, Screen, BackButton, Title, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num, stockState, expiringSoon, count, isWeight, fmtQty, kg } from '../store';
+import { useShop, money, num, stockState, expiringSoon, count, isWeight, fmtQty, kg, liveOffers, offerLabel } from '../store';
 import { BarcodeScanner, ScanButton } from '../Scanner';
 import { feat } from '../features';
 
@@ -42,8 +42,11 @@ const TAG = { ok: [C.greenSoft, C.green], low: ['#FFF7ED', '#C2410C'], out: [C.r
 // الميزان مأجّل لمرحلة الذكاء الاصطناعي
 const SCALE_ON = false;
 
-export function Inventory({ openItem, openReceive, initialFilter }) {
-  const { products, can, cur, isOwner } = useShop();
+export function Inventory({ openItem, openReceive, initialFilter, openOffers }) {
+  const { products, can, cur, isOwner, shop, offers } = useShop();
+  const live = liveOffers(offers);
+  const offerOf = (p) => live.find((o) => o.product_id === p.id || (!o.product_id && o.category_id && o.category_id === p.category_id));
+  const daysLeft = (p) => Math.ceil((new Date(p.expiry_date + 'T00:00:00') - new Date()) / 86400000);
   const [q, setQ] = useState('');
   const [scan, setScan] = useState(false);
   const [f, setF] = useState(initialFilter === 'expiring' ? 'exp' : initialFilter === 'low' ? 'low' : 'all');
@@ -66,6 +69,12 @@ export function Inventory({ openItem, openReceive, initialFilter }) {
         <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">البضاعة</T>
         <T style={{ fontSize: 13, color: C.muted }}>كل اللي عندك بالمحل بمكان واحد</T>
       </View>
+      {shop.shop_type === 'market' && can('stock') ? (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Pressable onPress={openReceive} accessibilityRole="button" style={{ flex: 1, height: 52, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, alignItems: 'center', justifyContent: 'center' }}><T weight="medium" style={{ fontSize: 14 }}>استلام بضاعة</T></Pressable>
+          {openOffers ? <Pressable onPress={openOffers} accessibilityRole="button" style={{ flex: 1, height: 52, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, alignItems: 'center', justifyContent: 'center' }}><T weight="medium" style={{ fontSize: 14, color: C.green }}>العروض{live.length ? ` (${live.length})` : ''}</T></Pressable> : null}
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Stat label="عدد الأصناف" value={String(products.length)} />
         {isOwner || can('reports') ? <Stat label="قيمة البضاعة" value={money(value, cur)} /> : null}
@@ -97,7 +106,9 @@ export function Inventory({ openItem, openReceive, initialFilter }) {
                 <View style={{ backgroundColor: TAG[st][0], borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
                   <T weight="semibold" style={{ fontSize: 12, color: TAG[st][1] }}>{st === 'out' ? 'خلص' : `باقي ${fmtQty(p, p.qty)}`}</T>
                 </View>
-                {expiringSoon(p) ? <T style={{ fontSize: 11, color: C.red }}>صلاحيته قربت تخلص</T> : null}
+                {expiringSoon(p) ? <T style={{ fontSize: 11, color: C.red }}>{daysLeft(p) < 0 ? 'انتهت صلاحيته' : daysLeft(p) === 0 ? 'بتنتهي اليوم' : `بتنتهي بعد ${daysLeft(p)} ${daysLeft(p) <= 10 ? 'أيام' : 'يوم'}`}</T> : null}
+                {st === 'out' && shop.shop_type === 'market' ? <T style={{ fontSize: 11, color: '#B45309' }}>اطلب من المورد</T> : null}
+                {offerOf(p) ? <T style={{ fontSize: 11, color: C.green }}>عليه عرض {offerLabel(offerOf(p))}</T> : null}
               </View>
             </Pressable>
           );
