@@ -40,6 +40,7 @@ function SyncBar() {
 }
 import { Home } from './Home';
 import { Cashier } from './Cashier';
+import { MarketCashier } from './MarketCashier';
 import { Inventory, ItemEditor } from './Inventory';
 import { Debts, NewDebt, CustomerPage } from './Debts';
 import { Expenses, AddExpense } from './Expenses';
@@ -74,7 +75,7 @@ export function Main({ shop, member, onSignOut }) {
 }
 
 function Tabs({ onSignOut, openAdmin }) {
-  const { can, member } = useShop();
+  const { can, member, shop } = useShop();
   const [termsOk, setTermsOk] = useState(!member || !!member.terms_at);
   // النسخة المحفوظة على الجهاز ممكن تكون قديمة: أول ما توصل من السيرفر إنه وافق، بنسكّر الشروط
   useEffect(() => { if (member && member.terms_at) setTermsOk(true); }, [member && member.terms_at]);
@@ -115,7 +116,7 @@ function Tabs({ onSignOut, openAdmin }) {
   else if (tab === 'inventory' && receiving) body = <Receive close={() => setReceiving(false)} />;
   else if (tab === 'inventory' && editing !== undefined) body = <ItemEditor item={editing} close={() => setEditing(undefined)} />;
   else if (tab === 'inventory') body = <Inventory openItem={(p) => setEditing(p)} openReceive={() => setReceiving(true)} />;
-  else if (tab === 'cashier') body = <Cashier goInventory={() => go('inventory')} />;
+  else if (tab === 'cashier') body = shop && shop.shop_type === 'market' ? <MarketCashier goInventory={() => go('inventory')} /> : <Cashier goInventory={() => go('inventory')} />;
   else if (tab === 'debts' && supView === 'new') body = <NewSupplier close={(id) => setSupView(id || 'list')} />;
   else if (tab === 'debts' && supView && supView !== 'list') body = <SupplierPage id={supView} close={() => setSupView('list')} />;
   else if (tab === 'debts' && supView === 'list') body = <SuppliersList openSupplier={setSupView} newSupplier={() => setSupView('new')} toCustomers={() => setSupView(null)} />;

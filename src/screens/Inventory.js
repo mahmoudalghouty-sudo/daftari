@@ -125,6 +125,7 @@ function Stat({ label, value, warn }) {
 export function ItemEditor({ item, close }) {
   const { shop, categories, refresh, cur } = useShop();
   const F_ = feat(shop);
+  const [quick, setQuick] = useState(!!(item && item.quick));
   const [name, setName] = useState(item ? item.name : '');
   const [barcode, setBarcode] = useState(item ? item.barcode || '' : '');
   const [cat, setCat] = useState(item && item.category_id ? (categories.find((c) => c.id === item.category_id) || {}).name || '' : '');
@@ -185,7 +186,7 @@ export function ItemEditor({ item, close }) {
       }
       const row = {
         shop_id: shop.id, name: name.trim(), barcode: barcode.trim() || null, category_id,
-        buy_price: autoBuy && !hasSizes ? Math.round((num(packBuy) / num(packSize)) * 10000) / 10000 : num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? exp : null,
+        buy_price: autoBuy && !hasSizes ? Math.round((num(packBuy) / num(packSize)) * 10000) / 10000 : num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? exp : null, quick,
         sell_by: byWeight && !hasSizes ? 'weight' : 'piece',
         pack_size: hasPack && !hasSizes ? num(packSize) : null,
         pack_price: hasPack && !hasSizes && F_.packSell && packPrice.trim() ? num(packPrice) : null,
@@ -357,6 +358,17 @@ export function ItemEditor({ item, close }) {
         </View> : null}
         {hasExp && !hasSizes ? <Field label="تاريخ الانتهاء" value={exp} onChangeText={setExp} placeholder="2027-06-15" ltr keyboardType="numbers-and-punctuation" /> : null}
       </Card>
+      {F_.market && !hasSizes ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <T weight="semibold" style={{ fontSize: 15 }}>زر سريع بشاشة البيع</T>
+              <T style={{ fontSize: 12, color: C.muted }}>للأشياء اللي ما عليها باركود أو بتنباع كتير، زي الخبز والخضرة</T>
+            </View>
+            <Toggle on={quick} onPress={() => setQuick(!quick)} label="زر سريع بشاشة البيع" />
+          </View>
+        </Card>
+      ) : null}
       <Notice text={err} />
       <Button title="احفظ الصنف" onPress={save} loading={busy} />
       {item ? <Button title={sureDel ? 'متأكد؟ اكبس مرة تانية للحذف' : 'احذف الصنف'} kind="ghost" onPress={remove} disabled={busy} /> : null}

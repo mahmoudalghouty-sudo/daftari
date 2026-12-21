@@ -236,7 +236,7 @@ export function Cashier({ goInventory }) {
 }
 
 // اختيار المقاس أو الوزن
-function PickSheet({ pick, cur, close, onAdd }) {
+export function PickSheet({ pick, cur, close, onAdd }) {
   const { p, mode } = pick;
   const [w, setW] = useState('');
   const [amt, setAmt] = useState('');
@@ -246,7 +246,7 @@ function PickSheet({ pick, cur, close, onAdd }) {
   return (
     <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 900, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' }} accessibilityViewIsModal>
       <Pressable onPress={close} style={{ flex: 1 }} accessibilityLabel="سكّر" />
-      <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 30, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
+      <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 104, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>
             <T weight="semibold" style={{ fontSize: 18 }}>{p.name}</T>
@@ -307,8 +307,12 @@ const Row = ({ label, value }) => (
   </View>
 );
 
-function Payment({ total, lines, disc, close, onPaid }) {
+export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subtotal, withDiscount }) {
   const { shop, accounts, cur, can, takeStock } = useShop();
+  const [discTxt, setDiscTxt] = useState('');
+  const [showDisc, setShowDisc] = useState(false);
+  const disc = withDiscount ? Math.min(num(discTxt), subtotal) : disc0;
+  const total = withDiscount ? Math.round((subtotal - disc) * 100) / 100 : total0;
   const [method, setMethod] = useState('transfer');
   const [cust, setCust] = useState(null);
   const [account, setAccount] = useState(accounts[0] ? accounts[0].id : null);
@@ -323,7 +327,7 @@ function Payment({ total, lines, disc, close, onPaid }) {
     if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
     if (method === 'debt' && !cust) return setErr('اختار الزبون اللي رح ينسجل عليه الدين');
     setBusy(true);
-    const items = lines.filter((l) => l.n > 0).map((l) => ({ product_id: l.p.id, qty: l.n, ...(l.vid ? { variant_id: l.vid } : {}), ...(l.unit === 'pack' ? { unit: 'pack' } : {}) }));
+    const items = lines.filter((l) => l.n > 0).map((l) => (l.custom ? { product_id: null, name: l.name, price: l.price, qty: l.n } : { product_id: l.p.id, qty: l.n, ...(l.vid ? { variant_id: l.vid } : {}), ...(l.unit === 'pack' ? { unit: 'pack' } : {}) }));
     const res = await sendSale({
       p_shop: shop.id,
       p_items: items,
@@ -338,7 +342,7 @@ function Payment({ total, lines, disc, close, onPaid }) {
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
     const extra = { change: method === 'cash' && given ? change : null, customerName: method === 'debt' ? cust.name : null, customerPhone: method === 'debt' ? cust.phone : null,
-      items: lines.filter((l) => l.n > 0).map((l) => ({ name: l.name, qty: l.n, price: l.price, weight: isWeight(l.p) && l.unit !== 'pack' })), discount: disc };
+      items: lines.filter((l) => l.n > 0).map((l) => ({ name: l.name, qty: l.n, price: l.price, weight: !l.custom && isWeight(l.p) && l.unit !== 'pack' })), discount: disc };
     if (res.offline) {
       takeStock(items);
       if (method === 'debt') await bumpCustomer(shop.id, cust, total, false);
@@ -371,6 +375,18 @@ function Payment({ total, lines, disc, close, onPaid }) {
         <T style={{ fontSize: 14, color: C.muted }}>{isOnline() ? `المطلوب · فاتورة ${shop.next_invoice}` : 'المطلوب · بدون نت'}</T>
         <T weight="bold" style={{ fontSize: 28 }}>{money(total, cur)}</T>
       </View>
+      {withDiscount && can('discount') ? (
+        showDisc ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -8 }}>
+            <T style={{ flex: 1, fontSize: 14, color: C.muted }}>خصم على الفاتورة</T>
+            <TextInput value={discTxt} onChangeText={setDiscTxt} keyboardType="decimal-pad" placeholder="0" autoFocus accessibilityLabel="الخصم"
+              style={{ width: 110, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: C.blue, textAlign: 'center', fontFamily: F.semibold, fontSize: 16, color: C.ink, outlineStyle: 'none' }} />
+          </View>
+        ) : (
+          <Pressable onPress={() => setShowDisc(true)} accessibilityRole="button" style={{ marginTop: -8 }}><T weight="medium" style={{ fontSize: 14, color: C.blue }}>+ خصم على الفاتورة</T></Pressable>
+        )
+      ) : null}
+      {withDiscount && disc > 0 ? <T style={{ fontSize: 13, color: C.green, marginTop: -8 }}>المجموع {money(subtotal, cur)} · خصم {money(disc, cur)}</T> : null}
       <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.page, borderRadius: 16, padding: 4 }}>
         {tab('transfer', 'تحويل')}{tab('cash', 'كاش')}{can('debt') ? tab('debt', 'دين') : null}
       </View>
@@ -406,7 +422,7 @@ function Payment({ total, lines, disc, close, onPaid }) {
           <TextInput value={given} onChangeText={setGiven} keyboardType="decimal-pad" placeholder={String(total)} accessibilityLabel="المبلغ اللي دفعه الزبون"
             style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.blue, paddingHorizontal: 16, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {[['مظبوط', total], ['50', 50], ['100', 100], ['200', 200]].map(([l, v]) => (
+            {cashChips(total).map(([l, v]) => (
               <Pressable key={l} onPress={() => setGiven(String(v))} style={{ flex: 1, height: 44, borderRadius: 12, borderWidth: 1, borderColor: C.lineSoft, alignItems: 'center', justifyContent: 'center' }}>
                 <T style={{ fontSize: 14 }}>{l}</T>
               </Pressable>
@@ -426,6 +442,17 @@ function Payment({ total, lines, disc, close, onPaid }) {
   );
 }
 
+// أزرار الكاش: المبلغ مظبوط، وأقرب أوراق فوقه
+export function cashChips(total) {
+  const out = [['مظبوط', total]];
+  for (const step of [10, 20, 50, 100, 200]) {
+    const v = Math.ceil(total / step) * step;
+    if (v > total && !out.some((x) => x[1] === v)) out.push([String(v), v]);
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+
 function Choice({ on, onPress, label, color, soft }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} style={{ flex: 1, height: 46, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? color : C.lineSoft, backgroundColor: on ? soft : '#fff', alignItems: 'center', justifyContent: 'center' }}>
@@ -434,7 +461,7 @@ function Choice({ on, onPress, label, color, soft }) {
   );
 }
 
-function Done({ sale, onNew }) {
+export function Done({ sale, onNew }) {
   const { cur, shop } = useShop();
   const items = sale.items || [];
   const rs = { ...sale, discount: sale.discount != null ? sale.discount : 0, cash_given: sale.change != null ? Number(sale.total) + Number(sale.change) : sale.cash_given };
