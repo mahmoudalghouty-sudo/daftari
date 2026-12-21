@@ -52,6 +52,7 @@ import { Reports } from './Reports';
 import { Receive } from './Receive';
 import { SuppliersList, SupplierPage, NewSupplier } from './Suppliers';
 import { TermsGate } from './Terms';
+import { CatProfit, SlowItems, Loyalty, Activity, Export } from './Numbers';
 import { More, Stocktake, Damaged, Reorder, SupplierReturn, Prices } from './OwnerTools';
 import { isOnline, cacheGet, cacheSet } from '../offline';
 
@@ -134,6 +135,11 @@ function Tabs({ onSignOut, openAdmin }) {
   else if (tool === 'reorder') body = <Reorder close={back} />;
   else if (tool === 'sreturn') body = <SupplierReturn close={back} />;
   else if (tool === 'prices') body = <Prices close={back} />;
+  else if (tool === 'catprofit') body = <CatProfit close={back} />;
+  else if (tool === 'slow') body = <SlowItems close={back} openOffers={() => { setTool(null); setOffersView(true); }} />;
+  else if (tool === 'loyalty') body = <Loyalty close={back} />;
+  else if (tool === 'activity') body = <Activity close={back} />;
+  else if (tool === 'export') body = <Export close={back} />;
   else if (closeDay) body = <CloseDay close={() => go('home')} />;
   else if (offersView) body = <Offers close={() => setOffersView(false)} />;
   else if (tab === 'more' && reports) body = <Reports close={() => setReports(false)} />;

@@ -107,7 +107,7 @@ function ProductFind({ onPick, placeholder = 'امسح أو اكتب اسم ال
 // ───────────────────────── قائمة المزيد
 export function More({ open }) {
   const { can, isOwner } = useShop();
-  const SOON = ['catprofit', 'slow', 'loyalty', 'activity', 'export'];
+  const SOON = [];
   const tile = (key, label, d, fg, bg, show = true) => (show && !SOON.includes(key) ? (
     <Pressable key={key} onPress={() => open(key)} accessibilityRole="button"
       style={{ width: '31%', flexGrow: 1, maxWidth: '33.3%', backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 6, alignItems: 'center', gap: 8 }}>

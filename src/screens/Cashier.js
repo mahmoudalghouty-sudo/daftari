@@ -315,6 +315,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
   const total = withDiscount ? Math.round((subtotal - disc) * 100) / 100 : total0;
   const [method, setMethod] = useState('transfer');
   const [cust, setCust] = useState(null);
+  const [pointsOn, setPointsOn] = useState(false);
   const [account, setAccount] = useState(accounts[0] ? accounts[0].id : null);
   const [arrived, setArrived] = useState(true);
   const [given, setGiven] = useState('');
@@ -326,6 +327,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
     setErr('');
     if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
     if (method === 'debt' && !cust) return setErr('اختار الزبون اللي رح ينسجل عليه الدين');
+    if (method !== 'debt' && shop.loyalty_on && pointsOn && !cust) return setErr('اختار الزبون اللي بدك تسجّله النقاط');
     setBusy(true);
     const items = lines.filter((l) => l.n > 0).map((l) => (l.custom ? { product_id: null, name: l.name, price: l.price, qty: l.n } : { product_id: l.p.id, qty: l.n, ...(l.vid ? { variant_id: l.vid } : {}), ...(l.unit === 'pack' ? { unit: 'pack' } : {}) }));
     const res = await sendSale({
@@ -337,7 +339,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
       p_transfer_status: arrived ? 'confirmed' : 'pending',
       p_receipt_url: null,
       p_cash_given: method === 'cash' && given ? num(given) : null,
-      p_customer: method === 'debt' ? cust.customer_id : null,
+      p_customer: method === 'debt' ? cust.customer_id : (shop.loyalty_on && pointsOn && cust ? cust.customer_id : null),
     }, { total, label: `بيعة ${money(total, cur)}` });
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
@@ -436,6 +438,17 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
           ) : null}
         </View>
       )}
+      {shop.loyalty_on && method !== 'debt' ? (
+        <View style={{ gap: 10 }}>
+          <Pressable onPress={() => setPointsOn(!pointsOn)} accessibilityRole="checkbox" accessibilityState={{ checked: pointsOn }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: pointsOn ? C.blue : '#fff', borderWidth: pointsOn ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+              {pointsOn ? <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round"><Path d="M5 12l5 5 9-10" /></Svg> : null}
+            </View>
+            <T style={{ fontSize: 14 }}>سجّل النقاط لزبون ({Math.floor(total / Number(shop.loyalty_every || 10))} نقطة)</T>
+          </Pressable>
+          {pointsOn ? <CustomerPicker value={cust} onChange={setCust} /> : null}
+        </View>
+      ) : null}
       <Notice text={err} />
       <View style={{ marginTop: 'auto' }}><Button title="تأكيد البيع" onPress={confirm} loading={busy} /></View>
     </Screen>
