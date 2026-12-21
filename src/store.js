@@ -1,17 +1,19 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { cacheGet, cacheSet, onSynced, isNetErr, markOffline, isOnline } from './offline';
+import { CUR, curSym } from './currencies';
 
 const Ctx = createContext(null);
 export const useShop = () => useContext(Ctx);
 
-export const SYM = { ILS: '₪', USD: '$', JOD: 'د.أ' };
+export const SYM = Object.fromEntries(Object.values(CUR).map((c) => [c.code, c.sym]));
 
 export function money(n, cur = 'ILS') {
   const v = Number(n || 0);
   const s = v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   // السالب: الإشارة لازم تضل جنب الرقم حتى بالعربي
-  return v < 0 ? `${SYM[cur] || '₪'} \u2066${s}\u2069` : `${SYM[cur] || '₪'} ${s}`;
+  const sym = curSym(cur);
+  return v < 0 ? `${sym} \u2066${s}\u2069` : `${sym} ${s}`;
 }
 // عدّ بالعربي: صنف واحد، صنفين، 3 أصناف، 11 صنف
 export function count(n, one, two, few, many) {

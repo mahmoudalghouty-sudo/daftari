@@ -4,6 +4,7 @@ import { C, F, T, Screen, BackButton, Title, Field, Button, Notice, Svg, Path } 
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, stockState, expiringSoon, count, isWeight, fmtQty, kg } from '../store';
 import { BarcodeScanner, ScanButton } from '../Scanner';
+import { feat } from '../features';
 
 const I = ({ d, size = 20, color = C.blue, w = 1.8 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -123,6 +124,7 @@ function Stat({ label, value, warn }) {
 
 export function ItemEditor({ item, close }) {
   const { shop, categories, refresh, cur } = useShop();
+  const F_ = feat(shop);
   const [name, setName] = useState(item ? item.name : '');
   const [barcode, setBarcode] = useState(item ? item.barcode || '' : '');
   const [cat, setCat] = useState(item && item.category_id ? (categories.find((c) => c.id === item.category_id) || {}).name || '' : '');
@@ -186,7 +188,7 @@ export function ItemEditor({ item, close }) {
         buy_price: autoBuy && !hasSizes ? Math.round((num(packBuy) / num(packSize)) * 10000) / 10000 : num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? exp : null,
         sell_by: byWeight && !hasSizes ? 'weight' : 'piece',
         pack_size: hasPack && !hasSizes ? num(packSize) : null,
-        pack_price: hasPack && !hasSizes && packPrice.trim() ? num(packPrice) : null,
+        pack_price: hasPack && !hasSizes && F_.packSell && packPrice.trim() ? num(packPrice) : null,
         pack_barcode: hasPack && !hasSizes ? packBarcode.trim() || null : null,
         has_variants: hasSizes,
         scale_code: byWeight && !hasSizes && scaleCode.trim() ? String(Number(scaleCode.trim())) : null,
@@ -262,7 +264,7 @@ export function ItemEditor({ item, close }) {
       </Card>
       <Card title="كيف بتبيعه؟">
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {[['piece', 'بالحبة', 'علب، أكياس، قطع'], ['weight', 'بالوزن', 'مكسرات، بهارات، خضرة'], ['sizes', 'بالمقاسات', 'ملابس، أحذية']].map(([k, t, d]) => {
+          {[['piece', 'بالحبة', 'علب، أكياس، قطع'], ['weight', 'بالوزن', 'مكسرات، بهارات، خضرة'], ['sizes', 'بالمقاسات', 'ملابس، أحذية']].filter(([k]) => (k !== 'sizes' || F_.sizes || hasSizes) && (k !== 'weight' || F_.weight || byWeight)).map(([k, t, d]) => {
             const on = k === 'sizes' ? hasSizes : k === 'weight' ? byWeight && !hasSizes : !byWeight && !hasSizes;
             return (
               <Pressable key={k} onPress={() => { setHasSizes(k === 'sizes'); setByWeight(k === 'weight'); if (k === 'sizes' && !sizes.length) setSizes(range(36, 50, 2).map((n) => ({ name: n, qty: 0, series: 1, barcode: '' }))); }}
@@ -284,10 +286,10 @@ export function ItemEditor({ item, close }) {
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <View style={{ flex: 1 }}>
-                <T style={{ fontSize: 14 }}>بيجي بالكرتونة؟</T>
-                <T style={{ fontSize: 12, color: C.muted }}>بتقدر تبيع حبة أو كرتونة كاملة</T>
+                <T style={{ fontSize: 14 }}>{F_.packSell ? 'بيجي بالكرتونة؟' : 'بتشتريه بالكرتونة؟'}</T>
+                <T style={{ fontSize: 12, color: C.muted }}>{F_.packSell ? 'بتقدر تبيع حبة أو كرتونة كاملة' : 'منحسبلك سعر الحبة لحاله'}</T>
               </View>
-              <Toggle on={hasPack} onPress={() => setHasPack(!hasPack)} label="بيجي بالكرتونة" />
+              <Toggle on={hasPack} onPress={() => setHasPack(!hasPack)} label={F_.packSell ? 'بيجي بالكرتونة' : 'بتشتريه بالكرتونة'} />
             </View>
             {hasPack ? (
               <>
@@ -300,14 +302,14 @@ export function ItemEditor({ item, close }) {
                     <T style={{ fontSize: 13, color: '#166534' }}>{byWeight ? 'الكيلو' : 'الحبة'} عليك {money(num(packBuy) / num(packSize), cur)} (انحسبت لحالها)</T>
                   </View>
                 ) : null}
-                <View style={{ flexDirection: 'row', gap: 10 }}>
+ {F_.packSell ? <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}><Field label="بتبيع الكرتونة كاملة بكم؟ (اختياري)" value={packPrice} onChangeText={setPackPrice} placeholder={num(packSize) > 1 && num(sell) > 0 ? String(Math.round(num(packSize) * num(sell) * 100) / 100) : '0'} ltr keyboardType="decimal-pad" /></View>
-                </View>
+                </View> : null}
                 <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
                   <View style={{ flex: 1 }}><Field label="باركود الكرتونة (اختياري)" value={packBarcode} onChangeText={setPackBarcode} placeholder="امسحه أو اكتبه" ltr /></View>
                   <ScanButton onPress={() => setScanFor('pack')} label="امسح باركود الكرتونة" size={52} />
                 </View>
-                {num(packSize) > 1 && num(sell) > 0 && packPrice.trim() && num(packPrice) < num(packSize) * num(sell) ? (
+                {F_.packSell && num(packSize) > 1 && num(sell) > 0 && packPrice.trim() && num(packPrice) < num(packSize) * num(sell) ? (
                   <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>الكرتونة أرخص من الحبات بـ {money(num(packSize) * num(sell) - num(packPrice), cur)}</T>
                 ) : null}
               </>

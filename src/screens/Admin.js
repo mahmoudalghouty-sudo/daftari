@@ -13,7 +13,7 @@ const STATUS = {
   late: ['متأخر', '#9A3412', '#FFF7ED'],
   off: ['موقوف', C.red, C.redSoft],
 };
-const TYPES = { market: 'سوبر ماركت', clothes: 'ملابس', home: 'أدوات منزلية', pharma: 'صيدلية', tech: 'إلكترونيات', other: 'غيره' };
+const TYPES = { market: 'سوبرماركت', clothes: 'ملابس', food: 'مطعم',  home: 'أدوات منزلية', pharma: 'صيدلية', tech: 'إلكترونيات', other: 'غيره' };
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const weekStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 1) % 7));
@@ -170,10 +170,21 @@ function AdminHome({ close, shops, err, go, standalone }) {
 }
 
 // ───────────────────────── الأكواد
+const CODE_TYPES = [
+  ['market', 'سوبرماركت', 'M3 4h2l2.4 11h11l2-8H6.2M9 20.5a1 1 0 100-2 1 1 0 000 2zM18 20.5a1 1 0 100-2 1 1 0 000 2z', '#1D4ED8', '#EAF0FF'],
+  ['clothes', 'ملابس وأحذية', 'M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 01-8 0z', '#BE185D', '#FDF2F8'],
+  ['food', 'مطعم أو كافيه', 'M7 3v8a2 2 0 002 2v8M5 3v5M9 3v5M17 21V3c-2 0-3 3-3 7h3', '#B45309', '#FFF4E5'],
+  ['pharma', 'صيدلية', 'M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z', '#15803D', '#ECFDF3'],
+];
+const CODE_TYPE_NAME = Object.fromEntries(CODE_TYPES.map((t) => [t[0], t[1]]));
+
 function Codes({ back }) {
   const [phone, setPhone] = useState('');
   const [days, setDays] = useState('3');
   const [forAdmin, setForAdmin] = useState(false);
+  const [type, setType] = useState('market');
+  const [trial, setTrial] = useState('7');
+  const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [made, setMade] = useState(null);
@@ -192,10 +203,10 @@ function Codes({ back }) {
     setBusy(true);
     const { data, error } = forAdmin
       ? await supabase.rpc('new_admin_code', { p_phone: phone.trim() })
-      : await supabase.rpc('new_activation_code', { p_phone: phone.trim(), p_days: Number(days) });
+      : await supabase.rpc('new_shop_code', { p_phone: phone.trim(), p_type: type, p_trial: Number(trial), p_price: Number(price) || 0 });
     setBusy(false);
     if (error) return setErr(niceError(error));
-    setMade({ code: data, phone: phone.trim(), admin: forAdmin }); setCopied(false); setPhone(''); setForAdmin(false); load();
+    setMade({ code: data, phone: phone.trim(), admin: forAdmin, type, trial }); setCopied(false); setPhone(''); setForAdmin(false); load();
   };
   const msg = (c) => `أهلاً فيك بدفتري 👋\nهاد كود التفعيل تبعك: ${c.code}\nافتح الرابط وسجّل برقم جوالك نفسه:\n${APP_LINK}`;
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch (e) {} };
@@ -210,8 +221,23 @@ function Codes({ back }) {
         <Chips items={[['shop', 'لتاجر'], ['admin', 'لحساب إدارة (إلك)']]} value={forAdmin ? 'admin' : 'shop'} onChange={(v) => setForAdmin(v === 'admin')} />
         {forAdmin ? <T style={{ fontSize: 12, color: C.muted, lineHeight: 20 }}>كود لحساب إدارة بس، بدون محل. بيشتغل يوم واحد. سجّل فيه من «حساب جديد» بالرقم اللي كتبته.</T> : (
           <>
-            <T weight="medium" style={{ fontSize: 14 }}>الكود بيضل شغّال قديش؟</T>
-            <Chips items={[['1', 'يوم'], ['3', '3 أيام'], ['7', 'أسبوع']]} value={days} onChange={setDays} />
+            <T weight="medium" style={{ fontSize: 14 }}>شو نوع محله؟</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {CODE_TYPES.map(([id, label, d, fg, bg]) => {
+                const on = type === id;
+                return (
+                  <Pressable key={id} onPress={() => setType(id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label}
+                    style={{ width: '48%', flexGrow: 1, minHeight: 84, borderRadius: 18, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueSoft : '#fff', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                    <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: on ? '#fff' : bg, alignItems: 'center', justifyContent: 'center' }}><I d={d} color={on ? C.blue : fg} /></View>
+                    <T weight="semibold" style={{ fontSize: 14, color: on ? C.blue : C.ink, textAlign: 'center' }}>{label}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <T style={{ fontSize: 12, color: C.muted }}>التاجر ما بيختار النوع: بيوصله مع الكود، والتطبيق بيفتح بأدوات نوعه بس.</T>
+            <T weight="medium" style={{ fontSize: 14 }}>كم يوم تجربة؟</T>
+            <Chips items={[['0', 'بدون'], ['7', 'أسبوع'], ['14', 'أسبوعين'], ['30', 'شهر']]} value={trial} onChange={setTrial} />
+            <Field label="سعر اليوم بعد التجربة (اختياري)" value={price} onChangeText={setPrice} placeholder="بتقدر تحطه بعدين" keyboardType="decimal-pad" ltr />
           </>
         )}
         {err ? <Notice text={err} /> : null}
@@ -220,7 +246,8 @@ function Codes({ back }) {
 
       {made ? (
         <Card style={{ alignItems: 'center', borderWidth: 1.5, borderColor: C.blue }}>
-          <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>{made.admin ? 'كود حساب إدارة لـ ' : 'الكود الجديد لـ '}{'\u2066' + made.phone + '\u2069'}</T>
+          <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>{made.admin ? 'كود حساب إدارة لـ ' : 'الكود الجديد لـ '}{'\u2066' + made.phone + '\u2069'}{made.admin ? '' : ` · ${CODE_TYPE_NAME[made.type]} · ${made.trial === '0' ? 'بدون تجربة' : `تجربة ${{ 7: 'أسبوع', 14: 'أسبوعين', 30: 'شهر' }[made.trial]}`}`}</T>
+          {made.admin ? null : <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>بيشتغل مرة وحدة بس، لتاجر واحد، خلال يومين</T>}
           <T weight="bold" selectable style={{ fontSize: 34, letterSpacing: 3, textAlign: 'center', writingDirection: 'ltr' }}>{made.code}</T>
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
             <View style={{ flex: 1 }}><Button title="ابعته واتساب" onPress={() => openWa(made.phone, msg(made))} /></View>
@@ -239,7 +266,7 @@ function Codes({ back }) {
             <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#F1F4F9' }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <T weight="semibold" style={{ fontSize: 15, letterSpacing: 1 }}>{c.code}</T>
-                <T style={{ fontSize: 12, color: C.muted }}>{'\u2066' + c.phone + '\u2069'} · {dateAr(c.created_at)}{c.kind === 'admin' ? ' · إدارة' : ''}</T>
+                <T style={{ fontSize: 12, color: C.muted }}>{'\u2066' + c.phone + '\u2069'} · {dateAr(c.created_at)}{c.kind === 'admin' ? ' · إدارة' : c.shop_type ? ` · ${CODE_TYPE_NAME[c.shop_type] || ''}` : ''}</T>
               </View>
               {label === 'بستنى' ? <Small title="ألغيه" color={C.red} bg={C.redSoft} onPress={() => cancel(c.id, c.code)} label={`ألغي الكود ${c.code}`} /> : null}
               <T weight="medium" style={{ fontSize: 12, color: fg, backgroundColor: bg, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, overflow: 'hidden' }}>{label}</T>

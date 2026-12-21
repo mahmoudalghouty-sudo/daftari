@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, Linking, ActivityIndicator, Platform } from 'react-native';
 import { C, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError, phoneKey, ADMIN_WHATSAPP } from '../supabase';
-import { useShop, money, SYM } from '../store';
+import { useShop, money } from '../store';
+import { CurrencyPicker } from '../CurrencyPicker';
+import { TYPE_NAMES } from './Auth';
 import { Chips, Card, Toggle } from './Inventory';
 import { waNumber } from './Debts';
 import { TermsScreen } from './Terms';
@@ -127,6 +129,7 @@ function ShopEdit({ back }) {
   const [owner, setOwner] = useState(shop.owner_name || '');
   const [type, setType] = useState(shop.shop_type);
   const [cur, setCur] = useState(shop.currency);
+  const [sellPack, setSellPack] = useState(!!shop.sell_pack);
   const [scale, setScale] = useState(shop.scale_mode || '');
   const [codeLen, setCodeLen] = useState(String(shop.scale_code_len || 5));
   const [busy, setBusy] = useState(false);
@@ -137,7 +140,7 @@ function ShopEdit({ back }) {
     setErr(''); setOk('');
     if (!name.trim()) return setErr('اكتب اسم المحل');
     setBusy(true);
-    const { error } = await supabase.from('shops').update({ name: name.trim(), owner_name: owner.trim(), shop_type: type, currency: cur, scale_mode: scale || null, scale_code_len: Number(codeLen) }).eq('id', shop.id);
+    const { error } = await supabase.from('shops').update({ name: name.trim(), owner_name: owner.trim(), currency: cur, sell_pack: sellPack, scale_mode: scale || null, scale_code_len: Number(codeLen) }).eq('id', shop.id);
     setBusy(false);
     if (error) return setErr(niceError(error));
     setOk('انحفظ ✓');
@@ -155,17 +158,20 @@ function ShopEdit({ back }) {
         </View>
       </Card>
       <Card title="نوع المحل">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {TYPES.map(([id, label]) => (
-            <Pressable key={id} onPress={() => setType(id)} accessibilityRole="button" accessibilityState={{ selected: type === id }}
-              style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, borderWidth: 1.5, borderColor: type === id ? C.blue : C.lineSoft, backgroundColor: type === id ? C.blueTint : '#fff' }}>
-              <T weight="medium" style={{ fontSize: 13, color: type === id ? C.blue : C.ink }}>{label}</T>
-            </Pressable>
-          ))}
-        </View>
+        <T style={{ fontSize: 15 }}>{TYPE_NAMES[shop.shop_type] || 'محل'}</T>
+        <T style={{ fontSize: 12, color: C.muted }}>نوع المحل بيجي مع كود التفعيل. لو بدك تغيره تواصل معنا.</T>
+        {shop.shop_type === 'market' ? (
+          <Pressable onPress={() => setSellPack(!sellPack)} accessibilityRole="switch" accessibilityState={{ checked: sellPack }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 6 }}>
+            <View style={{ flex: 1 }}>
+              <T style={{ fontSize: 14 }}>بتبيع كراتين كاملة كمان؟</T>
+              <T style={{ fontSize: 12, color: C.muted }}>شغّلها لو بتبيع جملة، بيطلعلك سعر الكرتونة وزرها بالكاشير</T>
+            </View>
+            <View style={{ width: 50, height: 30, borderRadius: 99, backgroundColor: sellPack ? C.blue : '#CBD3E1', justifyContent: 'center', paddingHorizontal: 3, alignItems: sellPack ? 'flex-start' : 'flex-end' }}><View style={{ width: 24, height: 24, borderRadius: 99, backgroundColor: '#fff' }} /></View>
+          </Pressable>
+        ) : null}
       </Card>
       <Card title="العملة">
-        <Chips items={CURS} value={cur} onChange={setCur} />
+        <CurrencyPicker value={cur} onChange={setCur} />
         {cur !== shop.currency ? <Notice kind="info" text="انتبه: تغيير العملة بغيّر الرمز بس، الأسعار القديمة ما بتتحوّل لحالها." /> : null}
       </Card>
       {SHOW_SCALE ? <Card title="ميزان بيطبع باركود">

@@ -4,7 +4,7 @@ import Svg, { Path, Circle, Rect } from './svg';
 
 export const C = {
   blue: '#1D4ED8', blueSoft: '#EAF0FF', blueTint: '#F8FAFF', ink: '#0F172A', muted: '#5B6478',
-  line: '#D6DDEA', lineSoft: '#E3E8F2', bg: '#FFFFFF', page: '#F5F7FB',
+  line: '#D6DDEA', lineSoft: '#E3E8F1', bg: '#FFFFFF', page: '#F4F6FB',
   green: '#15803D', greenSoft: '#F0FDF4', red: '#B42318', redSoft: '#FEF2F2',
 };
 export const F = {
@@ -99,7 +99,7 @@ export function Button({ title, onPress, kind = 'primary', loading, disabled }) 
         (disabled || loading) && { opacity: 0.55 }, pressed && { opacity: 0.85 }]}
     >
       {loading ? <ActivityIndicator color={primary ? '#fff' : C.blue} /> :
-        <T weight={primary ? 'semibold' : 'medium'} style={{ fontSize: 16, color: primary ? '#fff' : C.ink, textAlign: 'center' }}>{title}</T>}
+        <T weight={primary ? 'bold' : 'medium'} style={{ fontSize: 17, color: primary ? '#fff' : C.ink, textAlign: 'center' }}>{title}</T>}
     </Pressable>
   );
 }
@@ -128,7 +128,7 @@ export const s = StyleSheet.create({
   back: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
   field: { height: 52, overflow: 'hidden', minWidth: 0, borderRadius: 14, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8, backgroundColor: C.bg },
   input: { flex: 1, minWidth: 0, width: '100%', fontFamily: F.regular, fontSize: 15, color: C.ink, height: '100%', outlineStyle: 'none', paddingHorizontal: 0 },
-  btn: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btn: { height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
 });
 
 export { Svg, Path, Circle, Rect };

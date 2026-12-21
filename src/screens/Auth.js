@@ -1,3 +1,4 @@
+import { CurrencyPicker } from '../CurrencyPicker';
 import React, { useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
 import { C, T, Screen, BackButton, Title, Steps, Field, Button, LinkText, Notice, Svg, Path } from '../ui';
@@ -104,13 +105,15 @@ export function Signup({ go, draft, setDraft, onRegistered }) {
     if (draft.password !== confirm) return setErr('كلمتين المرور مش متطابقات');
     if (!draft.agree) return setErr('لازم توافق على شروط الاستخدام');
     setBusy(true);
-    const { data, error } = await supabase.rpc('check_activation_code', { p_code: draft.code, p_phone: draft.phone });
+    const { data: info, error } = await supabase.rpc('code_info', { p_code: draft.code, p_phone: draft.phone });
     setBusy(false);
     if (error) return setErr(niceError(error));
+    const data = info && info.status;
     const msg = { wrong: 'الكود مش صحيح أو مش لهاد الرقم', used: 'الكود انستخدم من قبل', expired: 'الكود انتهت مدته، اطلب كود جديد' }[data];
     if (msg) return setErr(msg);
     if (data === 'staff') return joinAsCashier();
     if (data === 'admin') return joinAsAdmin();
+    setDraft({ ...draft, codeType: info.shop_type || null, shopType: info.shop_type || draft.shopType });
     go('shopInfo');
   }
 
@@ -186,12 +189,13 @@ export function ShopInfo({ go, draft, setDraft }) {
   function next() {
     if (!(draft.shopName || '').trim()) return setErr('اكتب اسم المحل');
     if (!(draft.ownerName || '').trim()) return setErr('اكتب اسم صاحب المحل');
-    go('shopType');
+    go(draft.codeType ? 'currency' : 'shopType');
   }
   return (
     <Screen>
       <Steps n={1} onBack={() => go('signup')} />
       <Title title="عرّفنا على محلك" sub="الاسم رح يطلع على الفواتير" />
+      {draft.codeType ? <CodeTypeCard type={draft.codeType} /> : null}
       <View style={{ gap: 14 }}>
         <Field label="اسم المحل" value={draft.shopName} onChangeText={set('shopName')} placeholder="مثلاً: سوبرماركت الأمل" autoCapitalize="words" />
         <Field label="اسم صاحب المحل" value={draft.ownerName} onChangeText={set('ownerName')} placeholder="اسمك الكامل" autoCapitalize="words" />
@@ -202,11 +206,26 @@ export function ShopInfo({ go, draft, setDraft }) {
   );
 }
 
+export const TYPE_NAMES = { market: 'سوبرماركت', clothes: 'ملابس وأحذية', food: 'مطعم أو كافيه', pharma: 'صيدلية', home: 'أدوات منزلية', tech: 'إلكترونيات', other: 'محل' };
+function CodeTypeCard({ type }) {
+  const d = (TYPES.find((t) => t[0] === type) || TYPES[0])[2];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.greenSoft, borderRadius: 16, padding: 12 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Icon d={d} size={22} color={C.green} /></View>
+      <View style={{ flex: 1 }}>
+        <T weight="bold" style={{ fontSize: 15, color: '#166534' }}>الكود شغّال · {TYPE_NAMES[type] || ''}</T>
+        <T style={{ fontSize: 12, color: '#166534' }}>التطبيق رح يفتحلك بأدوات {TYPE_NAMES[type] || 'محلك'}</T>
+      </View>
+    </View>
+  );
+}
+
 const TYPES = [
   ['market', 'سوبرماركت', 'M3 4h2l2 11h11l2-8H6M9 20a1 1 0 100-2 1 1 0 000 2zM17 20a1 1 0 100-2 1 1 0 000 2z'],
   ['clothes', 'ملابس', 'M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 01-8 0z'],
   ['home', 'أدوات منزلية', 'M3 10l9-7 9 7v10a1 1 0 01-1 1H4a1 1 0 01-1-1zM9 21v-6h6v6'],
   ['pharma', 'صيدلية', 'M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z'],
+  ['food', 'مطعم أو كافيه', 'M7 3v8a2 2 0 002 2v8M5 3v5M9 3v5M17 21V3c-2 0-3 3-3 7h3'],
   ['tech', 'إلكترونيات', 'M7 2h10a1 1 0 011 1v18a1 1 0 01-1 1H7a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2'],
   ['other', 'غير هيك', 'M5 12h.01M12 12h.01M19 12h.01'],
 ];
@@ -234,8 +253,6 @@ export function ShopType({ go, draft, setDraft }) {
   );
 }
 
-const CURRENCIES = [['ILS', '₪', 'شيكل'], ['USD', '$', 'دولار'], ['JOD', 'د.أ', 'دينار']];
-
 export function Currency({ go, draft, setDraft, onRegistered }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -254,7 +271,7 @@ export function Currency({ go, draft, setDraft, onRegistered }) {
       if (!data.session) throw new Error('Email not confirmed');
       const { error: e2 } = await supabase.rpc('register_shop', {
         p_code: draft.code, p_phone: draft.phone, p_shop_name: draft.shopName.trim(),
-        p_owner_name: draft.ownerName.trim(), p_shop_type: draft.shopType || 'market', p_currency: cur,
+        p_owner_name: draft.ownerName.trim(), p_shop_type: draft.codeType || draft.shopType || 'market', p_currency: cur,
       });
       if (e2) throw e2;
       await onRegistered();
@@ -268,22 +285,11 @@ export function Currency({ go, draft, setDraft, onRegistered }) {
 
   return (
     <Screen>
-      <Steps n={3} onBack={() => go('shopType')} />
+      <Steps n={3} onBack={() => go(draft.codeType ? 'shopInfo' : 'shopType')} />
       <Title title="العملة" sub="بتقدر تغيّرها بعدين من الإعدادات" />
       <View style={{ gap: 10 }}>
         <T weight="semibold" style={{ fontSize: 14 }}>بأي عملة بتبيع؟</T>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {CURRENCIES.map(([id, sym, label]) => {
-            const on = id === cur;
-            return (
-              <Pressable key={id} onPress={() => setDraft({ ...draft, currency: id })} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }}
-                style={{ flex: 1, height: 68, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : C.bg, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                <T weight="semibold" style={{ fontSize: 18, color: on ? C.blue : C.ink, textAlign: 'center' }}>{sym}</T>
-                <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>{label}</T>
-              </Pressable>
-            );
-          })}
-        </View>
+        <CurrencyPicker value={cur} onChange={(c) => setDraft({ ...draft, currency: c })} />
       </View>
       <Notice kind="info" text="حسابات البنك والمحفظة اللي بتوصلك عليها التحويلات بتضيفها بعدين من الإعدادات." />
       <Notice text={err} />

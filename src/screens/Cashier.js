@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Pressable, TextInput, Platform } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
+import { feat } from '../features';
 import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, parseScale, sameScaleCode } from '../store';
 import { SearchBox, Chips, Card, Toggle } from './Inventory';
 import { CustomerPicker, bumpCustomer } from './Debts';
@@ -197,7 +198,7 @@ export function Cashier({ goInventory }) {
                   <T weight="semibold" style={{ width: 70, textAlign: 'left' }}>{money(l.total, cur)}</T>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  {l.p.pack_size && !l.v ? (
+                  {l.p.pack_size && !l.v && feat(shop).packSell ? (
                     <Pressable onPress={() => switchUnit(l)} accessibilityRole="button" accessibilityLabel={l.unit === 'pack' ? 'خليها بالحبة' : 'خليها بالكرتونة'}
                       style={{ flexDirection: 'row', borderRadius: 10, borderWidth: 1, borderColor: C.lineSoft, overflow: 'hidden' }}>
                       <T weight="medium" style={{ fontSize: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: l.unit !== 'pack' ? C.blue : '#fff', color: l.unit !== 'pack' ? '#fff' : C.muted }}>حبة</T>
