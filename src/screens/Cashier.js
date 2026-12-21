@@ -313,7 +313,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
   const [showDisc, setShowDisc] = useState(false);
   const disc = withDiscount ? Math.min(num(discTxt), subtotal) : disc0;
   const total = withDiscount ? Math.round((subtotal - disc) * 100) / 100 : total0;
-  const [method, setMethod] = useState('transfer');
+  const [method, setMethod] = useState(withDiscount ? 'cash' : 'transfer');
   const [cust, setCust] = useState(null);
   const [pointsOn, setPointsOn] = useState(false);
   const [account, setAccount] = useState(accounts[0] ? accounts[0].id : null);

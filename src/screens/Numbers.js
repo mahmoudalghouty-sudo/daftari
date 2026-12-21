@@ -34,9 +34,7 @@ export function CatProfit({ close }) {
   const [err, setErr] = useState('');
   useEffect(() => {
     setRows(null);
-    const now = new Date();
-    const from = per === 'today' ? now : per === 'week' ? ago(6) : new Date(now.getFullYear(), now.getMonth(), 1);
-    supabase.rpc('category_profit', { p_shop: shop.id, p_from: iso(from), p_to: iso(now) }).then(({ data, error }) => { if (error) setErr(niceError(error)); setRows(data || []); });
+    supabase.rpc('category_profit_period', { p_shop: shop.id, p_period: per }).then(({ data, error }) => { if (error) setErr(niceError(error)); setRows(data || []); });
   }, [per, shop.id]);
   const tot = (rows || []).reduce((a, r) => ({ s: a.s + Number(r.sales), p: a.p + Number(r.profit) }), { s: 0, p: 0 });
   const max = Math.max(1, ...(rows || []).map((r) => Number(r.profit)));

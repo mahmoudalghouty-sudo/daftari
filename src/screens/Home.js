@@ -33,7 +33,7 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
     try {
       const [s, r] = await Promise.all([
         supabase.rpc('today_summary', { p_shop: shop.id }),
-        supabase.from('sales').select('id, invoice_no, total, method, transfer_status, created_at, voided_at').eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(3),
+        supabase.from('sales').select('id, invoice_no, total, method, transfer_status, created_at, voided_at').eq('shop_id', shop.id).order('created_at', { ascending: false }).order('invoice_no', { ascending: false }).limit(3),
       ]);
       if ((s.error && isNetErr(s.error)) || (r.error && isNetErr(r.error))) return markOffline();
       if (!s.error) setSum(s.data);
