@@ -52,6 +52,7 @@ import { Reports } from './Reports';
 import { Receive } from './Receive';
 import { SuppliersList, SupplierPage, NewSupplier } from './Suppliers';
 import { TermsGate } from './Terms';
+import { More, Stocktake, Damaged, Reorder, SupplierReturn, Prices } from './OwnerTools';
 import { isOnline, cacheGet, cacheSet } from '../offline';
 
 const TABS = [
@@ -60,6 +61,7 @@ const TABS = [
   ['inventory', 'البضاعة', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8'],
   ['debts', 'الديون', 'M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8M8 17h5'],
 ];
+const MORE_TAB = ['more', 'المزيد', 'M4 6h16M4 12h16M4 18h16'];
 
 export function Main({ shop, member, onSignOut }) {
   const [isAdmin, setIsAdmin] = useState(false);
@@ -97,9 +99,11 @@ function Tabs({ onSignOut, openAdmin }) {
   const [offersView, setOffersView] = useState(false);
   const [invFilter, setInvFilter] = useState(null);
   const [tick, setTick] = useState(0);
+  const [tool, setTool] = useState(null);
+  const market = shop && shop.shop_type === 'market';
 
   const go = (t, sub) => {
-    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null); setReports(false); setReceiving(false); setSupView(null); setCloseDay(false); setInvFilter(null); setOffersView(false);
+    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null); setReports(false); setReceiving(false); setSupView(null); setCloseDay(false); setInvFilter(null); setOffersView(false); setTool(null);
     if (t === 'home' && sub === 'reports') setReports(true);
     if (t === 'home' && (sub === 'sales' || sub === 'pending')) setSales(sub === 'pending' ? 'pending' : 'all');
     if (t === 'home' && sub && sub.sale) { setSaleId(sub.sale); setSaleBack(sub.from || 'home'); }
@@ -116,9 +120,26 @@ function Tabs({ onSignOut, openAdmin }) {
     setTick((x) => x + 1);
   };
 
+  const openTool = (k) => {
+    if (k === 'offers') return setOffersView(true);
+    if (k === 'reports') return setReports(true);
+    if (k === 'expenses') return setExpView('list');
+    if (k === 'settings') return setSettings(true);
+    setTool(k);
+  };
+  const back = () => setTool(null);
   let body;
-  if (closeDay) body = <CloseDay close={() => go('home')} />;
+  if (tool === 'stocktake') body = <Stocktake close={back} />;
+  else if (tool === 'damage') body = <Damaged close={back} />;
+  else if (tool === 'reorder') body = <Reorder close={back} />;
+  else if (tool === 'sreturn') body = <SupplierReturn close={back} />;
+  else if (tool === 'prices') body = <Prices close={back} />;
+  else if (closeDay) body = <CloseDay close={() => go('home')} />;
   else if (offersView) body = <Offers close={() => setOffersView(false)} />;
+  else if (tab === 'more' && reports) body = <Reports close={() => setReports(false)} />;
+  else if (tab === 'more' && settings) body = <Settings close={() => setSettings(false)} onSignOut={onSignOut} />;
+  else if (tab === 'more' && expView === 'list') body = <Expenses tick={tick} close={() => setExpView(null)} openAdd={() => setExpView('add')} openEdit={can('expense') ? (e) => setExpView({ edit: e }) : null} />;
+  else if (tab === 'more' && !expView) body = <More open={openTool} />;
   else if (reports) body = <Reports close={() => go('home')} />;
   else if (saleId) body = <SaleDetail id={saleId} close={() => { setSaleId(null); if (saleBack === 'list' && !sales) setSales('all'); setTick((x) => x + 1); }} />;
   else if (sales) body = <SalesList initial={sales} close={() => go('home')} openSale={(id) => { setSaleId(id); setSaleBack('list'); }} />;
@@ -144,7 +165,7 @@ function Tabs({ onSignOut, openAdmin }) {
       {!termsOk && isOnline() ? <TermsGate onDone={() => { setTermsOk(true); if (member) cacheGet('me:' + member.user_id).then((m) => m && cacheSet('me:' + member.user_id, { ...m, terms_at: new Date().toISOString() })); }} /> : null}
       <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8, paddingBottom: 18, flexDirection: 'row' }}>
         <View style={{ flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', marginHorizontal: 'auto' }}>
-          {TABS.map(([id, label, d]) => {
+          {(market ? [...TABS, MORE_TAB] : TABS).map(([id, label, d]) => {
             const on = id === tab;
             return (
               <Pressable key={id} onPress={() => go(id)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4 }}>
