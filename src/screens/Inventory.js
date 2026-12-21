@@ -134,6 +134,13 @@ export function ItemEditor({ item, close }) {
   const [packSize, setPackSize] = useState(item && item.pack_size ? String(Number(item.pack_size)) : '');
   const [packPrice, setPackPrice] = useState(item && item.pack_price != null ? String(Number(item.pack_price)) : '');
   const [packBarcode, setPackBarcode] = useState(item ? item.pack_barcode || '' : '');
+  const r2 = (x) => String(Math.round(x * 100) / 100);
+  const [packBuy, setPackBuy] = useState(item && item.pack_size && Number(item.buy_price) > 0 ? r2(Number(item.buy_price) * Number(item.pack_size)) : '');
+  // سعر شراء الكرتونة ← سعر شراء الحبة لحاله
+  const onPackBuy = (v) => { setPackBuy(v); if (num(packSize) > 1 && num(v) > 0) setBuy(r2(num(v) / num(packSize))); };
+  const onPackSize = (v) => { setPackSize(v); if (num(v) > 1 && num(packBuy) > 0) setBuy(r2(num(packBuy) / num(v))); };
+  const onBuy = (v) => { setBuy(v); if (hasPack && num(packSize) > 1 && packBuy.trim()) setPackBuy(num(v) > 0 ? r2(num(v) * num(packSize)) : ''); };
+  const autoBuy = hasPack && num(packSize) > 1 && num(packBuy) > 0 && buy === r2(num(packBuy) / num(packSize));
   const clothes = shop.shop_type === 'clothes';
   const [hasSizes, setHasSizes] = useState(item ? !!item.has_variants : clothes);
   const [sizes, setSizes] = useState(item && item.variants ? item.variants.map((v) => ({ id: v.id, name: v.name, qty: Number(v.qty), series: Number(v.series_qty || 1), barcode: v.barcode || '' })) : (!item && shop.shop_type === 'clothes' ? ['36', '38', '40', '42', '44', '46', '48', '50'].map((n) => ({ name: n, qty: 0, series: 1, barcode: '' })) : []));
@@ -176,7 +183,7 @@ export function ItemEditor({ item, close }) {
       }
       const row = {
         shop_id: shop.id, name: name.trim(), barcode: barcode.trim() || null, category_id,
-        buy_price: num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? exp : null,
+        buy_price: autoBuy && !hasSizes ? Math.round((num(packBuy) / num(packSize)) * 10000) / 10000 : num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? exp : null,
         sell_by: byWeight && !hasSizes ? 'weight' : 'piece',
         pack_size: hasPack && !hasSizes ? num(packSize) : null,
         pack_price: hasPack && !hasSizes && packPrice.trim() ? num(packPrice) : null,
@@ -285,8 +292,16 @@ export function ItemEditor({ item, close }) {
             {hasPack ? (
               <>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}><Field label={byWeight ? 'كم كيلو بالكرتونة' : 'كم حبة بالكرتونة'} value={packSize} onChangeText={setPackSize} placeholder="24" ltr keyboardType="decimal-pad" /></View>
-                  <View style={{ flex: 1 }}><Field label="سعر الكرتونة (اختياري)" value={packPrice} onChangeText={setPackPrice} placeholder={num(packSize) > 1 && num(sell) > 0 ? String(Math.round(num(packSize) * num(sell) * 100) / 100) : '0'} ltr keyboardType="decimal-pad" /></View>
+                  <View style={{ flex: 1 }}><Field label={byWeight ? 'كم كيلو بالكرتونة' : 'كم حبة بالكرتونة'} value={packSize} onChangeText={onPackSize} placeholder="12" ltr keyboardType="decimal-pad" /></View>
+                  <View style={{ flex: 1 }}><Field label="اشتريتها بكم؟" value={packBuy} onChangeText={onPackBuy} placeholder="مثلاً 80" ltr keyboardType="decimal-pad" /></View>
+                </View>
+                {num(packSize) > 1 && num(packBuy) > 0 ? (
+                  <View style={{ backgroundColor: C.greenSoft, borderRadius: 12, padding: 10, marginTop: -4 }}>
+                    <T style={{ fontSize: 13, color: '#166534' }}>{byWeight ? 'الكيلو' : 'الحبة'} عليك {money(num(packBuy) / num(packSize), cur)} (انحسبت لحالها)</T>
+                  </View>
+                ) : null}
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}><Field label="بتبيع الكرتونة كاملة بكم؟ (اختياري)" value={packPrice} onChangeText={setPackPrice} placeholder={num(packSize) > 1 && num(sell) > 0 ? String(Math.round(num(packSize) * num(sell) * 100) / 100) : '0'} ltr keyboardType="decimal-pad" /></View>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
                   <View style={{ flex: 1 }}><Field label="باركود الكرتونة (اختياري)" value={packBarcode} onChangeText={setPackBarcode} placeholder="امسحه أو اكتبه" ltr /></View>
@@ -306,7 +321,7 @@ export function ItemEditor({ item, close }) {
       </Card>
       <Card title="السعر">
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Field label={byWeight && !hasSizes ? 'سعر شراء الكيلو' : 'سعر الشراء'} value={buy} onChangeText={setBuy} placeholder="0" ltr keyboardType="decimal-pad" /></View>
+          <View style={{ flex: 1 }}><Field label={byWeight && !hasSizes ? 'سعر شراء الكيلو' : (hasPack && !hasSizes ? 'سعر شراء الحبة' : 'سعر الشراء')} value={buy} onChangeText={onBuy} placeholder="0" ltr keyboardType="decimal-pad" /></View>
           <View style={{ flex: 1 }}><Field label={byWeight && !hasSizes ? 'سعر بيع الكيلو' : 'سعر البيع'} value={sell} onChangeText={setSell} placeholder="0" ltr keyboardType="decimal-pad" /></View>
         </View>
         {num(sell) > 0 && !(num(buy) > 0) ? (
