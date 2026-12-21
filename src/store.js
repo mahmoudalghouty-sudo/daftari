@@ -145,7 +145,8 @@ export function stockState(p) {
   if (q <= Number(p.alert_qty || 0)) return 'low';
   return 'ok';
 }
-export function expiringSoon(p, days = 7) {
+export function expiringSoon(p, days) {
+  if (days == null) days = p.expiry_alert_days != null ? Number(p.expiry_alert_days) : 7;
   if (!p.expiry_date) return false;
   const d = new Date(p.expiry_date + 'T00:00:00');
   return (d - new Date()) / 86400000 <= days;

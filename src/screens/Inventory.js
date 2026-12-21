@@ -42,11 +42,11 @@ const TAG = { ok: [C.greenSoft, C.green], low: ['#FFF7ED', '#C2410C'], out: [C.r
 // الميزان مأجّل لمرحلة الذكاء الاصطناعي
 const SCALE_ON = false;
 
-export function Inventory({ openItem, openReceive }) {
+export function Inventory({ openItem, openReceive, initialFilter }) {
   const { products, can, cur, isOwner } = useShop();
   const [q, setQ] = useState('');
   const [scan, setScan] = useState(false);
-  const [f, setF] = useState('all');
+  const [f, setF] = useState(initialFilter === 'expiring' ? 'exp' : initialFilter === 'low' ? 'low' : 'all');
   const low = products.filter((p) => stockState(p) !== 'ok').length;
   const value = products.reduce((a, p) => a + Math.max(0, Number(p.qty)) * Number(p.buy_price), 0);
   const list = useMemo(() => {
@@ -126,6 +126,7 @@ export function ItemEditor({ item, close }) {
   const { shop, categories, refresh, cur } = useShop();
   const F_ = feat(shop);
   const [quick, setQuick] = useState(!!(item && item.quick));
+  const [alertDays, setAlertDays] = useState(String(item && item.expiry_alert_days ? item.expiry_alert_days : 7));
   const [name, setName] = useState(item ? item.name : '');
   const [barcode, setBarcode] = useState(item ? item.barcode || '' : '');
   const [cat, setCat] = useState(item && item.category_id ? (categories.find((c) => c.id === item.category_id) || {}).name || '' : '');
@@ -186,7 +187,7 @@ export function ItemEditor({ item, close }) {
       }
       const row = {
         shop_id: shop.id, name: name.trim(), barcode: barcode.trim() || null, category_id,
-        buy_price: autoBuy && !hasSizes ? Math.round((num(packBuy) / num(packSize)) * 10000) / 10000 : num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? exp : null, quick,
+        buy_price: autoBuy && !hasSizes ? Math.round((num(packBuy) / num(packSize)) * 10000) / 10000 : num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? exp : null, quick, expiry_alert_days: Number(alertDays) || 7,
         sell_by: byWeight && !hasSizes ? 'weight' : 'piece',
         pack_size: hasPack && !hasSizes ? num(packSize) : null,
         pack_price: hasPack && !hasSizes && F_.packSell && packPrice.trim() ? num(packPrice) : null,
@@ -352,11 +353,17 @@ export function ItemEditor({ item, close }) {
         {!hasSizes ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1 }}>
             <T style={{ fontSize: 14 }}>إله تاريخ انتهاء؟</T>
-            <T style={{ fontSize: 12, color: C.muted }}>بنبهك قبلها بأسبوع</T>
+            <T style={{ fontSize: 12, color: C.muted }}>بنبهك بالرئيسية قبل ما يخرب</T>
           </View>
           <Toggle on={hasExp} onPress={() => setHasExp(!hasExp)} label="تاريخ انتهاء" />
         </View> : null}
         {hasExp && !hasSizes ? <Field label="تاريخ الانتهاء" value={exp} onChangeText={setExp} placeholder="2027-06-15" ltr keyboardType="numbers-and-punctuation" /> : null}
+        {hasExp && !hasSizes ? (
+          <View style={{ gap: 6 }}>
+            <T style={{ fontSize: 13 }}>نبّهني قبل</T>
+            <Chips items={[['3', '3 أيام'], ['7', 'أسبوع'], ['14', 'أسبوعين'], ['30', 'شهر']]} value={alertDays} onChange={setAlertDays} />
+          </View>
+        ) : null}
       </Card>
       {F_.market && !hasSizes ? (
         <Card>

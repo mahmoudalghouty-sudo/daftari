@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
 import { C, T, Screen, Svg, Path } from '../ui';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
-import { useShop, money, stockState, fmtQty } from '../store';
+import { useShop, money, stockState, fmtQty, expiringSoon, count } from '../store';
 import { cacheGet, cacheSet, useSync, isNetErr, markOffline, isOnline } from '../offline';
 
 const I = ({ d, size = 22, color = C.blue }) => (
@@ -19,6 +19,10 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
   const { shop, member, products, can, cur } = useShop();
   const [sum, setSum] = useState(null);
   const [recent, setRecent] = useState([]);
+  const [drawer, setDrawer] = useState(null);
+  const [debtSum, setDebtSum] = useState(null);
+  const [heldN, setHeldN] = useState(0);
+  const market = shop.shop_type === 'market';
 
   const { queue } = useSync();
   const load = useCallback(async () => {
@@ -35,11 +39,26 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
       if (!s.error) setSum(s.data);
       if (!r.error) setRecent(r.data || []);
       if (!s.error && !r.error) cacheSet(key, { sum: s.data, recent: r.data || [], day: new Date().toDateString() });
+      if (shop.shop_type === 'market') {
+        const [d, cb, sb] = await Promise.all([
+          supabase.rpc('drawer_status', { p_shop: shop.id }),
+          supabase.from('customer_balances').select('balance').eq('shop_id', shop.id).gt('balance', 0),
+          supabase.from('supplier_balances').select('balance').eq('shop_id', shop.id).gt('balance', 0),
+        ]);
+        if (!d.error) setDrawer(d.data);
+        setDebtSum({
+          cust: (cb.data || []).reduce((a, x) => a + Number(x.balance), 0), custN: (cb.data || []).length,
+          sup: (sb.data || []).reduce((a, x) => a + Number(x.balance), 0), supN: (sb.data || []).length,
+        });
+      }
     } catch (e) { markOffline(); }
   }, [shop.id]);
   const pendingSales = queue.filter((j) => j.type === 'sale' && j.args.p_shop === shop.id);
   useEffect(() => { if (!queue.length) load(); }, [queue.length]);
   useEffect(() => { load(); }, [load, tick]);
+  useEffect(() => { cacheGet(`held:${shop.id}`, []).then((h) => setHeldN((h || []).length)); }, [shop.id, tick]);
+  const expiring = products.filter((p) => !p.has_variants && expiringSoon(p));
+  const lowAll = products.filter((p) => stockState(p) !== 'ok');
 
   const lowItems = products.filter((p) => stockState(p) !== 'ok').slice(0, 3);
   const showMoney = can('reports');
@@ -86,17 +105,53 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {showMoney ? <Mini label="الربح" value={money(sum ? sum.profit : 0, cur)} /> : null}
-          {showMoney ? <Mini label="المصاريف" value={money(sum ? sum.expenses : 0, cur)} /> : null}
+          {showMoney && !market ? <Mini label="المصاريف" value={money(sum ? sum.expenses : 0, cur)} /> : null}
           <Mini label="الفواتير" value={String(sum ? sum.invoices : 0)} />
+          {market && drawer ? <Mini label="بالدرج" value={money(drawer.expected, cur)} /> : null}
         </View>
+        {market ? (
+          <Pressable onPress={() => go('cashier')} accessibilityRole="button" style={{ height: 54, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+            <T weight="bold" style={{ fontSize: 17, color: C.blue }}>ابدأ البيع</T>
+          </Pressable>
+        ) : null}
       </View>
 
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      {market ? (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {can('stock') ? <Quick label="استلام بضاعة" d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8" onPress={() => go('inventory', 'receive')} /> : null}
+          {can('expense') ? <Quick label="مصروف" d="M12 3v18M17 7H9.5a3 3 0 000 6h5a3 3 0 010 6H6" onPress={() => go('home', 'expense')} /> : null}
+          <Quick label="تسكير اليوم" d="M3 7h18v12H3zM3 11h18M8 15h3" onPress={() => go('home', 'closeday')} />
+        </View>
+      ) : null}
+      {market && (expiring.length || lowAll.length || heldN) ? (
+        <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 16, gap: 2 }}>
+          <T weight="semibold" style={{ fontSize: 16, marginBottom: 6 }}>انتبه لهدول</T>
+          {expiring.length ? <Alert onPress={() => go('inventory', 'expiring')} fg={C.red} bg={C.redSoft} d="M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z" text={`${count(expiring.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} صلاحيته بتنتهي قريب`} act="شوف" /> : null}
+          {lowAll.length ? <Alert onPress={() => go('inventory', 'low')} fg="#B45309" bg="#FFF4E5" d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8" text={`${count(lowAll.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} قرب يخلص من المحل`} act="شوف" /> : null}
+          {heldN ? <Alert onPress={() => go('cashier')} fg={C.blue} bg={C.blueSoft} d="M9 6v12M15 6v12" text={`${heldN === 1 ? 'فاتورة معلّقة' : heldN === 2 ? 'فاتورتين معلّقات' : `${heldN} فواتير معلّقة`}`} act="كمّلها" /> : null}
+        </View>
+      ) : null}
+      {market && debtSum && can('debt') ? (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Pressable onPress={() => go('debts')} accessibilityRole="button" style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 2 }}>
+            <T style={{ fontSize: 13, color: C.muted }}>إلك عند الزباين</T>
+            <T weight="bold" style={{ fontSize: 20, color: C.green }}>{money(debtSum.cust, cur)}</T>
+            <T style={{ fontSize: 12, color: C.muted }}>{count(debtSum.custN, 'زبون واحد', 'زبونين', 'زباين', 'زبون')}</T>
+          </Pressable>
+          <Pressable onPress={() => go('debts', 'suppliers')} accessibilityRole="button" style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 2 }}>
+            <T style={{ fontSize: 13, color: C.muted }}>عليك للموردين</T>
+            <T weight="bold" style={{ fontSize: 20, color: C.red }}>{money(debtSum.sup, cur)}</T>
+            <T style={{ fontSize: 12, color: C.muted }}>{count(debtSum.supN, 'مورد واحد', 'موردين', 'موردين', 'مورد')}</T>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {!market ? <View style={{ flexDirection: 'row', gap: 10 }}>
         <Quick label="بيع جديد" d="M12 5v14M5 12h14" primary onPress={() => go('cashier')} />
         {can('stock') ? <Quick label="إضافة صنف" d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8" onPress={() => go('inventory', 'new')} /> : null}
         {can('expense') ? <Quick label="مصروف" d="M3 6h18v13H3zM3 10h18M7 15h4" onPress={() => go('home', 'expense')} /> : null}
         {can('debt') ? <Quick label="دين" d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8M8 17h5" onPress={() => go('debts', 'new')} /> : null}
-      </View>
+      </View> : null}
       {can('expense') || can('reports') ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {can('reports') ? (
@@ -124,7 +179,7 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
         </Pressable>
       ) : null}
 
-      {lowItems.length ? (
+      {!market && lowItems.length ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 10 }}>
           <T weight="semibold" style={{ fontSize: 16 }}>تنبيهات البضاعة</T>
           {lowItems.map((p) => (
@@ -160,6 +215,14 @@ const Mini = ({ label, value }) => (
     <T style={{ fontSize: 12, color: '#DCE6FF' }}>{label}</T>
     <T weight="semibold" style={{ fontSize: 16, color: '#fff' }}>{value}</T>
   </View>
+);
+
+const Alert = ({ onPress, fg, bg, d, text, act }) => (
+  <Pressable onPress={onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }}>
+    <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}><I d={d} size={19} color={fg} /></View>
+    <T style={{ flex: 1, fontSize: 14 }}>{text}</T>
+    <T style={{ fontSize: 13, color: C.blue }}>{act}</T>
+  </Pressable>
 );
 
 const Quick = ({ label, d, primary, onPress }) => (

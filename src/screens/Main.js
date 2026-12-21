@@ -41,6 +41,7 @@ function SyncBar() {
 import { Home } from './Home';
 import { Cashier } from './Cashier';
 import { MarketCashier } from './MarketCashier';
+import { CloseDay } from './CloseDay';
 import { Inventory, ItemEditor } from './Inventory';
 import { Debts, NewDebt, CustomerPage } from './Debts';
 import { Expenses, AddExpense } from './Expenses';
@@ -91,10 +92,12 @@ function Tabs({ onSignOut, openAdmin }) {
   const [reports, setReports] = useState(false);
   const [receiving, setReceiving] = useState(false);
   const [supView, setSupView] = useState(null); // null | 'list' | 'new' | supplier id
+  const [closeDay, setCloseDay] = useState(false);
+  const [invFilter, setInvFilter] = useState(null);
   const [tick, setTick] = useState(0);
 
   const go = (t, sub) => {
-    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null); setReports(false); setReceiving(false); setSupView(null);
+    setTab(t); setEditing(undefined); setDebtView(null); setExpView(null); setSettings(false); setSales(null); setSaleId(null); setReports(false); setReceiving(false); setSupView(null); setCloseDay(false); setInvFilter(null);
     if (t === 'home' && sub === 'reports') setReports(true);
     if (t === 'home' && (sub === 'sales' || sub === 'pending')) setSales(sub === 'pending' ? 'pending' : 'all');
     if (t === 'home' && sub && sub.sale) { setSaleId(sub.sale); setSaleBack(sub.from || 'home'); }
@@ -105,17 +108,20 @@ function Tabs({ onSignOut, openAdmin }) {
     if (t === 'debts' && sub === 'suppliers') setSupView('list');
     if (t === 'home' && sub === 'expenses') setExpView('list');
     if (t === 'home' && sub === 'expense') setExpView('add');
+    if (t === 'home' && sub === 'closeday') setCloseDay(true);
+    if (t === 'inventory' && (sub === 'low' || sub === 'expiring')) setInvFilter(sub);
     setTick((x) => x + 1);
   };
 
   let body;
-  if (reports) body = <Reports close={() => go('home')} />;
+  if (closeDay) body = <CloseDay close={() => go('home')} />;
+  else if (reports) body = <Reports close={() => go('home')} />;
   else if (saleId) body = <SaleDetail id={saleId} close={() => { setSaleId(null); if (saleBack === 'list' && !sales) setSales('all'); setTick((x) => x + 1); }} />;
   else if (sales) body = <SalesList initial={sales} close={() => go('home')} openSale={(id) => { setSaleId(id); setSaleBack('list'); }} />;
   else if (settings) body = <Settings close={() => go('home')} onSignOut={onSignOut} />;
   else if (tab === 'inventory' && receiving) body = <Receive close={() => setReceiving(false)} />;
   else if (tab === 'inventory' && editing !== undefined) body = <ItemEditor item={editing} close={() => setEditing(undefined)} />;
-  else if (tab === 'inventory') body = <Inventory openItem={(p) => setEditing(p)} openReceive={() => setReceiving(true)} />;
+  else if (tab === 'inventory') body = <Inventory initialFilter={invFilter} openItem={(p) => setEditing(p)} openReceive={() => setReceiving(true)} />;
   else if (tab === 'cashier') body = shop && shop.shop_type === 'market' ? <MarketCashier goInventory={() => go('inventory')} /> : <Cashier goInventory={() => go('inventory')} />;
   else if (tab === 'debts' && supView === 'new') body = <NewSupplier close={(id) => setSupView(id || 'list')} />;
   else if (tab === 'debts' && supView && supView !== 'list') body = <SupplierPage id={supView} close={() => setSupView('list')} />;
