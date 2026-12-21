@@ -8,6 +8,7 @@ import { TYPE_NAMES } from './Auth';
 import { Chips, Card, Toggle } from './Inventory';
 import { waNumber } from './Debts';
 import { TermsScreen } from './Terms';
+import { soundOn, setSound } from '../fx';
 
 const APP_LINK = 'https://mahmoudalghouty-sudo.github.io/daftari/';
 const TYPES = [['market', 'سوبرماركت'], ['clothes', 'ملابس'], ['home', 'أدوات منزلية'], ['pharma', 'صيدلية'], ['tech', 'إلكترونيات'], ['other', 'غير هيك']];
@@ -157,6 +158,7 @@ function ShopEdit({ back }) {
           <T style={{ fontSize: 12, color: C.muted }}>الرقم ما بيتغير لأنه هو اللي بتدخل فيه. لو بدك تغيره تواصل معنا.</T>
         </View>
       </Card>
+      <SoundCard />
       <Card title="نوع المحل">
         <T style={{ fontSize: 15 }}>{TYPE_NAMES[shop.shop_type] || 'محل'}</T>
         <T style={{ fontSize: 12, color: C.muted }}>نوع المحل بيجي مع كود التفعيل. لو بدك تغيره تواصل معنا.</T>
@@ -583,5 +585,20 @@ function Password({ back }) {
       <Notice text={ok} kind="ok" />
       <Button title="احفظ" onPress={save} loading={busy} />
     </Screen>
+  );
+}
+
+function SoundCard() {
+  const [on, setOn] = useState(soundOn());
+  return (
+    <Card title="الأصوات">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <T style={{ fontSize: 14 }}>أصوات التطبيق</T>
+          <T style={{ fontSize: 12, color: C.muted }}>بيب لما تمسح صنف، ورنّة لما تخلص بيعة</T>
+        </View>
+        <Toggle on={on} label="أصوات التطبيق" onPress={() => { setSound(!on); setOn(!on); }} />
+      </View>
+    </Card>
   );
 }

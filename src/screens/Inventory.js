@@ -480,8 +480,8 @@ export function Stepper({ value, onChange, min = 0 }) {
 export function Toggle({ on, onPress, label }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }}
-      style={{ width: 52, height: 32, borderRadius: 99, backgroundColor: on ? C.blue : '#D6DDEA', padding: 3, alignItems: on ? 'flex-start' : 'flex-end' }}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff' }} />
+      style={{ width: 52, height: 32, borderRadius: 99, backgroundColor: on ? C.blue : '#D6DDEA', padding: 3, alignItems: 'flex-start', transitionProperty: 'background-color', transitionDuration: '220ms' }}>
+      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff', transform: [{ translateX: on ? 0 : -20 }], transitionProperty: 'transform', transitionDuration: '260ms', transitionTimingFunction: 'cubic-bezier(.2,.8,.2,1)', shadowColor: '#0F172A', shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }} />
     </Pressable>
   );
 }

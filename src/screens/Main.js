@@ -55,6 +55,7 @@ import { TermsGate } from './Terms';
 import { CatProfit, SlowItems, Loyalty, Activity, Export } from './Numbers';
 import { More, Stocktake, Damaged, Reorder, SupplierReturn, Prices } from './OwnerTools';
 import { isOnline, cacheGet, cacheSet } from '../offline';
+import { anim } from '../fx';
 
 const TABS = [
   ['home', 'الرئيسية', 'M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z'],
@@ -175,7 +176,9 @@ function Tabs({ onSignOut, openAdmin }) {
             const on = id === tab;
             return (
               <Pressable key={id} onPress={() => go(id)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4 }}>
-                <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={on ? C.blue : C.muted} strokeWidth={on ? 2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
+                <View key={on ? 'on' : 'off'} style={[{ width: 48, height: 30, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.blueSoft : 'transparent' }, on ? anim.pop : null]}>
+                  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={on ? C.blue : C.muted} strokeWidth={on ? 2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
+                </View>
                 <T weight={on ? 'semibold' : 'regular'} style={{ fontSize: 11, color: on ? C.blue : C.muted, textAlign: 'center' }}>{label}</T>
               </Pressable>
             );

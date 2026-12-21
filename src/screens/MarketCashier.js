@@ -5,6 +5,7 @@ import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, p
 import { cacheGet, cacheSet, uuid } from '../offline';
 import { BarcodeScanner } from '../Scanner';
 import { PickSheet, Payment, Done } from './Cashier';
+import { anim, play } from '../fx';
 
 const I = ({ d, size = 20, color = C.ink, w = 2 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -69,7 +70,7 @@ export function MarketCashier({ goInventory }) {
     put(key, { pid, vid: vid || null, unit, n });
     return key;
   };
-  const flash = (key, text, ok = true) => setLast({ key, text, ok });
+  const flash = (key, text, ok = true) => { play(ok ? 'add' : 'error'); setLast({ key, text, ok, t: Date.now() }); };
 
   function findCode(code) {
     const sc = parseScale(code, shop);
@@ -194,7 +195,7 @@ export function MarketCashier({ goInventory }) {
         ) : q.trim() && !/^[0-9]{6,}$/.test(q.trim()) ? <T style={{ fontSize: 13, color: C.muted, paddingHorizontal: 4 }}>ما في صنف بهالاسم</T> : null}
 
         {last ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: last.ok ? C.greenSoft : C.redSoft, borderRadius: 14, padding: 10, paddingHorizontal: 12 }}>
+          <View key={last.t} style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: last.ok ? C.greenSoft : C.redSoft, borderRadius: 14, padding: 10, paddingHorizontal: 12 }, last.ok ? anim.bump : anim.shake]}>
             <View style={{ width: 26, height: 26, borderRadius: 99, backgroundColor: last.ok ? C.green : C.red, alignItems: 'center', justifyContent: 'center' }}>
               <I d={last.ok ? ICON.check : ICON.close} size={14} color="#fff" w={3} />
             </View>
@@ -213,7 +214,7 @@ export function MarketCashier({ goInventory }) {
               const w = !l.custom && isWeight(l.p) && l.unit !== 'pack';
               const over = !l.custom && baseQty(l.p, l.unit, l.n) > l.stock;
               return (
-                <View key={l.key} style={{ paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: '#EEF1F6', gap: 4 }}>
+                <View key={l.key} style={[{ paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: '#EEF1F6', gap: 4 }, anim.enter]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <T weight="medium" style={{ fontSize: 14 }}>{l.name}</T>
@@ -314,7 +315,7 @@ function Sheet({ title, sub, close, children }) {
   return (
     <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 900, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' }} accessibilityViewIsModal>
       <Pressable onPress={close} style={{ flex: 1 }} accessibilityLabel="سكّر" />
-      <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 104, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center', maxHeight: '85%' }}>
+      <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 104, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center', maxHeight: '85%' }, anim.slideUp]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <T weight="bold" style={{ fontSize: 18 }}>{title}</T>

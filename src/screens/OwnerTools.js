@@ -6,6 +6,7 @@ import { useShop, money, num, count, isWeight, fmtQty } from '../store';
 import { BarcodeScanner } from '../Scanner';
 import { waNumber } from './Debts';
 import { code128Svg } from '../barcode';
+import { anim } from '../fx';
 
 const I = ({ d, size = 20, color = C.ink, w = 2 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -108,9 +109,10 @@ function ProductFind({ onPick, placeholder = 'امسح أو اكتب اسم ال
 export function More({ open }) {
   const { can, isOwner } = useShop();
   const SOON = [];
+  let n = 0;
   const tile = (key, label, d, fg, bg, show = true) => (show && !SOON.includes(key) ? (
     <Pressable key={key} onPress={() => open(key)} accessibilityRole="button"
-      style={{ width: '31.5%', backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 6, alignItems: 'center', gap: 8 }}>
+      style={[anim.enter, anim.delay(40 * n++), { width: '31.5%', backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 6, alignItems: 'center', gap: 8 }]}>
       <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}><I d={d} color={fg} /></View>
       <T weight="medium" style={{ fontSize: 13, textAlign: 'center' }}>{label}</T>
     </Pressable>

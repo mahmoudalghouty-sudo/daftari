@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { anim, play } from './fx';
 import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import Svg, { Path, Circle, Rect } from './svg';
 
@@ -16,7 +17,7 @@ export function T({ style, weight = 'regular', ...p }) {
 }
 
 export function Screen({ children, scroll = true, bg = C.bg }) {
-  const inner = <View style={[s.screen, { backgroundColor: bg }]}>{children}</View>;
+  const inner = <View style={[s.screen, { backgroundColor: bg }, anim.enter]}>{children}</View>;
   if (!scroll) return <View style={{ flex: 1, backgroundColor: bg }}>{inner}</View>;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: bg }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
@@ -113,13 +114,29 @@ export function LinkText({ title, onPress, color = C.blue }) {
 }
 
 export function Notice({ text, kind = 'error' }) {
+  useEffect(() => { if (text && kind === 'error') play('error'); if (text && kind === 'ok') play('success'); }, [text, kind]);
   if (!text) return null;
   const map = { error: [C.redSoft, C.red], ok: [C.greenSoft, C.green], info: [C.blueTint, '#334155'] };
   return (
-    <View style={{ backgroundColor: map[kind][0], borderRadius: 14, padding: 12 }}>
+    <View key={text} style={[{ backgroundColor: map[kind][0], borderRadius: 14, padding: 12 }, kind === 'error' ? anim.shake : anim.enter]}>
       <T style={{ fontSize: 13, lineHeight: 21, color: map[kind][1] }}>{text}</T>
     </View>
   );
+}
+
+// رقم بيعدّ من القديم للجديد بنعومة
+export function CountUp({ value, format = (x) => String(x), style, weight }) {
+  const [shown, setShown] = useState(Number(value) || 0);
+  const from = useRef(Number(value) || 0);
+  useEffect(() => {
+    const to = Number(value) || 0; const a = from.current;
+    if (a === to || typeof requestAnimationFrame === 'undefined') { setShown(to); from.current = to; return; }
+    const t0 = Date.now(); let raf;
+    const step = () => { const k = Math.min(1, (Date.now() - t0) / 700); const e = 1 - Math.pow(1 - k, 3); setShown(Math.round((a + (to - a) * e) * 100) / 100); if (k < 1) raf = requestAnimationFrame(step); else from.current = to; };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <T weight={weight} style={style}>{format(shown)}</T>;
 }
 
 export const s = StyleSheet.create({

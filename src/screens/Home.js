@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
-import { C, T, Screen, Svg, Path } from '../ui';
+import { C, T, Screen, Svg, Path, CountUp } from '../ui';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { useShop, money, stockState, fmtQty, expiringSoon, count } from '../store';
 import { cacheGet, cacheSet, useSync, isNetErr, markOffline, isOnline } from '../offline';
@@ -99,7 +99,7 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
       <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 14 }}>
         <View style={{ gap: 4 }}>
           <T style={{ fontSize: 14, color: '#DCE6FF' }}>مبيعات اليوم</T>
-          <T weight="bold" style={{ fontSize: 34, color: '#fff' }}>{money(sum ? sum.sales : 0, cur)}</T>
+          <CountUp weight="bold" style={{ fontSize: 34, color: '#fff' }} value={sum ? Number(sum.sales) : 0} format={(x) => money(x, cur)} />
           {pendingSales.length ? <T style={{ fontSize: 13, color: '#FDE68A' }}>+ {money(pendingSales.reduce((a, j) => a + Number(j.total || 0), 0), cur)} من {pendingSales.length === 1 ? 'بيعة' : `${pendingSales.length} بيعات`} محفوظة بدون نت</T> : null}
           <T style={{ fontSize: 13, color: '#DCE6FF' }}>تحويل {money(sum ? sum.transfer : 0, cur)} · كاش {money(sum ? sum.cash : 0, cur)}{sum && Number(sum.debt) > 0 ? ` · دين ${money(sum.debt, cur)}` : ''}</T>
         </View>

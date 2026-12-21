@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { anim, play } from '../fx';
 import { View, Pressable, TextInput, Platform } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
@@ -246,7 +247,7 @@ export function PickSheet({ pick, cur, close, onAdd }) {
   return (
     <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 900, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' }} accessibilityViewIsModal>
       <Pressable onPress={close} style={{ flex: 1 }} accessibilityLabel="سكّر" />
-      <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 104, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
+      <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 104, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }, anim.slideUp]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>
             <T weight="semibold" style={{ fontSize: 18 }}>{p.name}</T>
@@ -313,7 +314,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
   const [showDisc, setShowDisc] = useState(false);
   const disc = withDiscount ? Math.min(num(discTxt), subtotal) : disc0;
   const total = withDiscount ? Math.round((subtotal - disc) * 100) / 100 : total0;
-  const [method, setMethod] = useState(withDiscount ? 'cash' : 'transfer');
+  const [method, setMethod] = useState('transfer');
   const [cust, setCust] = useState(null);
   const [pointsOn, setPointsOn] = useState(false);
   const [account, setAccount] = useState(accounts[0] ? accounts[0].id : null);
@@ -478,15 +479,18 @@ export function Done({ sale, onNew }) {
   const { cur, shop } = useShop();
   const items = sale.items || [];
   const rs = { ...sale, discount: sale.discount != null ? sale.discount : 0, cash_given: sale.change != null ? Number(sale.total) + Number(sale.change) : sale.cash_given };
+  useEffect(() => { play('success'); if (sale.method === 'cash') { const t = setTimeout(() => play('cash'), 420); return () => clearTimeout(t); } return undefined; }, []);
   return (
     <Screen>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-        <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 96, height: 96, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={[{ position: 'absolute', width: 96, height: 96, borderRadius: 48, backgroundColor: C.greenSoft }, anim.ring]} />
+          <View style={[{ position: 'absolute', width: 96, height: 96, borderRadius: 48, backgroundColor: C.greenSoft }, anim.pop]} />
+          <View style={[{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }, anim.pop, anim.delay(120)]}>
             <Svg width={34} height={34} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 12l5 5L20 7" /></Svg>
           </View>
         </View>
-        <T weight="bold" style={{ fontSize: 24, textAlign: 'center' }}>انباعت!</T>
+        <T weight="bold" style={[{ fontSize: 24, textAlign: 'center' }, anim.enter, anim.delay(250)]}>انباعت!</T>
         <T style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>{sale.offline ? money(sale.total, cur) : `فاتورة رقم ${sale.invoice_no || ''} · ${money(sale.total, cur)}`}</T>
         {sale.offline ? <T style={{ fontSize: 13, color: '#B45309', backgroundColor: '#FFF7ED', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' }}>انحفظت على الجهاز (ما في نت). رح تنبعت لحالها لما يرجع النت وتاخد رقم فاتورة.</T> : null}
         {sale.change != null ? <T weight="semibold" style={{ fontSize: 18, color: C.green, textAlign: 'center' }}>الباقي للزبون: {money(sale.change, cur)}</T> : null}

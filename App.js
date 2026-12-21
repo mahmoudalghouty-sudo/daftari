@@ -9,6 +9,8 @@ import { Welcome, Login, Signup, ShopInfo, ShopType, Currency, Ready } from './s
 import { Main } from './src/screens/Main';
 import { TermsScreen } from './src/screens/Terms';
 import { AdminPanel } from './src/screens/Admin';
+import { installTouchFx } from './src/fx';
+installTouchFx();
 
 if (Platform.OS === 'web') {
   if (typeof document !== 'undefined') { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; document.title = 'دفتري'; }
