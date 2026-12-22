@@ -524,7 +524,7 @@ export function Prices({ close }) {
           </View>
           <Pressable onPress={() => setRnd(!rnd)} accessibilityRole="checkbox" accessibilityState={{ checked: rnd }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: rnd ? C.blue : '#fff', borderWidth: rnd ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>{rnd ? <I d="M5 12l5 5 9-10" size={14} color="#fff" w={3} /> : null}</View>
-            <T style={{ fontSize: 14 }}>دوّر السعر لنص أو شيكل كامل</T>
+            <T style={{ fontSize: 14 }}>دوّر السعر (زي 7.5 أو 8 بدل 7.7)</T>
           </Pressable>
           <Notice text={err} /><Notice kind="ok" text={ok} />
           <Button title={`طبّق على ${count(affected.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')}`} onPress={apply} loading={busy} disabled={!affected.length} />
