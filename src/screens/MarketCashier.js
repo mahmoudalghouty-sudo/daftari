@@ -25,7 +25,8 @@ const tint = (name) => TINTS[[...String(name)].reduce((a, c) => a + c.charCodeAt
 
 // كاشير السوبرماركت: الباركود أول
 export function MarketCashier({ goInventory }) {
-  const { shop, member, products, offers, cur, refresh } = useShop();
+  const { shop, member, products, offers, cur, refresh, can } = useShop();
+  const canFree = can('discount');
   const [cart, setCart] = useState({}); // key -> { pid, vid, unit, n } أو { custom, name, price, n }
   const [order, setOrder] = useState([]); // ترتيب السطور (الجديد تحت)
   const [q, setQ] = useState('');
@@ -251,7 +252,7 @@ export function MarketCashier({ goInventory }) {
           </View>
         )}
 
-        <View style={{ gap: 8 }}>
+        {quick.length || canFree ? <View style={{ gap: 8 }}>
           <T style={{ fontSize: 13, color: C.muted }}>بدون باركود</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {quick.map((p) => {
@@ -266,14 +267,16 @@ export function MarketCashier({ goInventory }) {
                 </Pressable>
               );
             })}
+{canFree ? (
             <Pressable onPress={() => setSheet('free')} accessibilityRole="button" accessibilityLabel="صنف بسعر حر"
               style={{ width: '23%', flexGrow: 1, maxWidth: '25%', backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#B8C4DA', borderRadius: 16, padding: 6, paddingBottom: 8, alignItems: 'center', gap: 5 }}>
               <View style={{ alignSelf: 'stretch', height: 52, borderRadius: 11, backgroundColor: C.page, alignItems: 'center', justifyContent: 'center' }}><I d={ICON.plus} size={24} color={C.blue} w={2.2} /></View>
               <T weight="medium" style={{ fontSize: 12, color: C.blue, textAlign: 'center' }}>سعر حر</T>
             </Pressable>
+            ) : null}
           </View>
-          {!products.some((p) => p.quick) ? <T style={{ fontSize: 11, color: C.muted }}>بتقدر تحط أي صنف هون: افتحه من البضاعة وشغّل «زر سريع بشاشة البيع».</T> : null}
-        </View>
+          {!products.some((p) => p.quick) && can('stock') ? <T style={{ fontSize: 11, color: C.muted }}>بتقدر تحط أي صنف هون: افتحه من البضاعة وشغّل «زر سريع بشاشة البيع».</T> : null}
+        </View> : null}
       </ScrollView>
 
       <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 10, backgroundColor: C.page, borderTopWidth: 1, borderTopColor: C.lineSoft }}>

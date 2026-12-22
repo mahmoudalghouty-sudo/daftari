@@ -214,9 +214,9 @@ export function Loyalty({ close }) {
 }
 
 // ───────────────────────── سجل العمليات
-const KINDS = [['all', 'الكل'], ['void', 'إلغاء'], ['discount', 'خصم'], ['price', 'أسعار'], ['close', 'الدرج'], ['stock', 'بضاعة']];
+const KINDS = [['all', 'الكل'], ['void', 'إلغاء'], ['discount', 'خصم'], ['free_price', 'سعر حر'], ['price', 'أسعار'], ['close', 'الدرج'], ['stock', 'بضاعة']];
 const STOCK_KINDS = ['count', 'damage', 'supplier_return', 'product'];
-const KCOLOR = { void: C.red, discount: '#B45309', price: '#7C3AED', close: C.blue, damage: C.red, count: C.blue, supplier_return: '#475569', expense: '#B45309', loyalty: '#A16207', return: C.red };
+const KCOLOR = { void: C.red, discount: '#B45309', free_price: '#B45309', price: '#7C3AED', close: C.blue, damage: C.red, count: C.blue, supplier_return: '#475569', expense: '#B45309', loyalty: '#A16207', return: C.red };
 export function Activity({ close }) {
   const { shop, cur } = useShop();
   const [kind, setKind] = useState('all');
