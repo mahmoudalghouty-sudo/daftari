@@ -422,7 +422,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
       ) : (
         <View style={{ gap: 12 }}>
           <T weight="semibold" style={{ fontSize: 14 }}>الزبون دفع قديش؟</T>
-          <TextInput value={given} onChangeText={setGiven} keyboardType="decimal-pad" placeholder={String(total)} accessibilityLabel="المبلغ اللي دفعه الزبون"
+          <TextInput value={given} onChangeText={setGiven} keyboardType="decimal-pad" placeholder={String(total)} placeholderTextColor="#B4BFD0" accessibilityLabel="المبلغ اللي دفعه الزبون"
             style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.blue, paddingHorizontal: 16, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {cashChips(total).map(([l, v]) => (

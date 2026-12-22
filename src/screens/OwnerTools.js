@@ -238,7 +238,7 @@ export function Stocktake({ close }) {
 
 // ───────────────────────── التالف
 export function Damaged({ close }) {
-  const { shop, cur, refresh } = useShop();
+  const { shop, cur, refresh, products } = useShop();
   const [p, setP] = useState(null);
   const [q, setQ] = useState('1');
   const [why, setWhy] = useState('انتهت صلاحيته');
@@ -295,7 +295,7 @@ export function Damaged({ close }) {
         {!list ? <ActivityIndicator color={C.blue} /> : list.length === 0 ? <Muted style={{ paddingVertical: 8 }}>ما في إشي تالف لسا</Muted> : list.map((x) => (
           <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
             <View style={{ flex: 1 }}>
-              <T weight="medium" style={{ fontSize: 14 }}>{x.name} × {Math.abs(Number(x.qty_change))}</T>
+              <T weight="medium" style={{ fontSize: 14 }}>{x.name} × {Math.abs(Number(x.qty_change))}{(products.find((p) => p.id === x.product_id) || {}).sell_by === 'weight' ? ' كغ' : ''}</T>
               <Muted>{x.reason || ''} · {new Date(x.created_at).toLocaleDateString('ar-JO-u-nu-latn', { day: 'numeric', month: 'short' })}{x.shop_members ? ` · ${x.shop_members.name}` : ''}</Muted>
             </View>
             <T weight="bold" style={{ color: C.red }}>{money(-Number(x.value), cur)}</T>

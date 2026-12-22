@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, TextInput, ActivityIndicator, Linking } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num } from '../store';
+import { useShop, money, num, count } from '../store';
+import { anim, play } from '../fx';
 import { isOnline } from '../offline';
 
 const Line = ({ label, value, strong }) => (
@@ -45,7 +46,7 @@ export function CloseDay({ close }) {
     const { error } = await supabase.rpc('close_drawer', { p_shop: shop.id, p_counted: num(counted), p_left: num(left), p_note: note.trim() || null });
     setBusy(false);
     if (error) return setErr(niceError(error));
-    setDone({ ...st, counted: num(counted), diff, left: num(left), take });
+    play('cash'); setDone({ ...st, counted: num(counted), diff, left: num(left), take });
   }
 
   if (!isOnline()) {
@@ -59,7 +60,7 @@ export function CloseDay({ close }) {
 
   if (done) {
     const msg = `تسكير ${shop.name} · ${new Date().toLocaleDateString('ar-JO-u-nu-latn')}\n` +
-      `${member ? member.name + '\n' : ''}بيع اليوم ${money(Number(done.cash_sales) + Number(done.transfer_sales) + Number(done.debt_sales), cur)} (${done.invoices} فاتورة)\n` +
+      `${member ? member.name + '\n' : ''}بيع اليوم ${money(Number(done.cash_sales) + Number(done.transfer_sales) + Number(done.debt_sales), cur)} (${count(done.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')})\n` +
       `كاش ${money(done.cash_sales, cur)} · تحويل ${money(done.transfer_sales, cur)} · دين ${money(done.debt_sales, cur)}\n` +
       `المفروض بالدرج ${money(done.expected, cur)} · عدّيت ${money(done.counted, cur)}\n` +
       `${done.diff === 0 ? 'الدرج مزبوط' : done.diff < 0 ? `ناقص ${money(-done.diff, cur)}` : `زايد ${money(done.diff, cur)}`}\n` +
@@ -67,7 +68,7 @@ export function CloseDay({ close }) {
     return (
       <Screen bg={C.page}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-          <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={[{ width: 88, height: 88, borderRadius: 44, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }, anim.pop]}>
             <T style={{ fontSize: 38, color: C.green }}>✓</T>
           </View>
           <T weight="bold" style={{ fontSize: 24, textAlign: 'center' }}>سكّرت اليوم</T>
@@ -94,7 +95,7 @@ export function CloseDay({ close }) {
               <Chip label="كاش" value={money(st.cash_sales, cur)} fg={C.green} bg={C.greenSoft} />
               <Chip label="دين" value={money(st.debt_sales, cur)} fg="#B45309" bg="#FFF4E5" />
             </View>
-            <Line label={`المجموع · ${st.invoices} فاتورة`} value={money(Number(st.cash_sales) + Number(st.transfer_sales) + Number(st.debt_sales), cur)} />
+            <Line label={`المجموع · ${count(st.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')}`} value={money(Number(st.cash_sales) + Number(st.transfer_sales) + Number(st.debt_sales), cur)} />
           </Box>
           <Box>
             <T weight="semibold" style={{ fontSize: 16 }}>المفروض يكون بالدرج</T>
@@ -108,7 +109,7 @@ export function CloseDay({ close }) {
           </Box>
           <Box>
             <T weight="semibold" style={{ fontSize: 16 }}>كم عدّيت بالدرج؟</T>
-            <TextInput value={counted} onChangeText={setCounted} keyboardType="decimal-pad" placeholder="0" accessibilityLabel="كم عدّيت بالدرج"
+            <TextInput value={counted} onChangeText={setCounted} keyboardType="decimal-pad" placeholder="0" placeholderTextColor="#B4BFD0" accessibilityLabel="كم عدّيت بالدرج"
               style={{ height: 60, borderRadius: 16, borderWidth: 2, borderColor: C.blue, paddingHorizontal: 16, fontFamily: F.bold, fontSize: 26, color: C.ink, textAlign: 'right', outlineStyle: 'none', writingDirection: 'ltr' }} />
             {diff !== null ? (
               <View style={{ backgroundColor: diff === 0 ? C.greenSoft : diff < 0 ? C.redSoft : C.greenSoft, borderRadius: 14, padding: 12, gap: 2 }}>
