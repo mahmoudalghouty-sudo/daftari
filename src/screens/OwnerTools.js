@@ -480,7 +480,8 @@ export function Prices({ close }) {
   const [labels, setLabels] = useState([]); // products to print
   const calc = (p) => {
     const x = pct ? Number(p.sell_price) * (1 + (up ? 1 : -1) * num(v) / 100) : Number(p.sell_price) + (up ? 1 : -1) * num(v);
-    return Math.max(0.01, rnd ? Math.round(x * 2) / 2 : Math.round(x * 100) / 100);
+    const y = Math.round(x * 10000) / 10000;
+    return Math.max(0.5, !rnd ? Math.round(y * 100) / 100 : up ? Math.ceil(y * 2) / 2 : Math.floor(y * 2) / 2);
   };
   const affected = products.filter((p) => p.active !== false && (!cat || p.category_id === cat));
   async function apply() {
@@ -523,7 +524,7 @@ export function Prices({ close }) {
           </View>
           <Pressable onPress={() => setRnd(!rnd)} accessibilityRole="checkbox" accessibilityState={{ checked: rnd }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: rnd ? C.blue : '#fff', borderWidth: rnd ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>{rnd ? <I d="M5 12l5 5 9-10" size={14} color="#fff" w={3} /> : null}</View>
-            <T style={{ fontSize: 14 }}>دوّر الأسعار لأقرب نص</T>
+            <T style={{ fontSize: 14 }}>دوّر السعر لنص أو شيكل كامل</T>
           </Pressable>
           <Notice text={err} /><Notice kind="ok" text={ok} />
           <Button title={`طبّق على ${count(affected.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')}`} onPress={apply} loading={busy} disabled={!affected.length} />
