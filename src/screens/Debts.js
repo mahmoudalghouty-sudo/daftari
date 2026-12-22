@@ -156,6 +156,16 @@ export function CustomerPicker({ value, onChange }) {
     if (!name.trim()) return setErr('اكتب اسم الزبون');
     if (saving) return;
     setSaving(true);
+    // أونلاين: أي حدا بالمحل بقدر يضيف زبون (للرصيد والحجز والتبليغ)
+    if (isOnline()) {
+      const { data: id, error } = await supabase.rpc('add_customer', { p_shop: shop.id, p_name: name.trim(), p_phone: phone.trim() || null });
+      if (!error) {
+        onChange({ customer_id: id, name: name.trim(), phone: phone.trim() || null, balance: 0 });
+        setAdding(false); setName(''); setPhone(''); setSaving(false); reload();
+        return;
+      }
+      if (!isNetErr(error)) { setSaving(false); return setErr(niceError(error)); }
+    }
     const r = await saveRow('customers', { shop_id: shop.id, name: name.trim(), phone: phone.trim() || null });
     if (r.error) { setSaving(false); return setErr(niceError(r.error)); }
     const c = { customer_id: r.row.id, name: r.row.name, phone: r.row.phone, balance: 0 };

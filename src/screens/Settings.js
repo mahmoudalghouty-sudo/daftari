@@ -9,6 +9,7 @@ import { Chips, Card, Toggle } from './Inventory';
 import { waNumber } from './Debts';
 import { TermsScreen } from './Terms';
 import { soundOn, setSound } from '../fx';
+import { ClothesSettings } from './ClothesTools';
 
 const APP_LINK = 'https://mahmoudalghouty-sudo.github.io/daftari/';
 const TYPES = [['market', 'سوبرماركت'], ['clothes', 'ملابس'], ['home', 'أدوات منزلية'], ['pharma', 'صيدلية'], ['tech', 'إلكترونيات'], ['other', 'غير هيك']];
@@ -98,7 +99,7 @@ export function Settings({ close, onSignOut }) {
 
       {isOwner ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
-          <Row icon="M3 9l1.5-5h15L21 9M4 9v11h16V9M9 20v-6h6v6" title="معلومات المحل" sub="الاسم، نوع المحل، العملة" onPress={() => setView('shop')} />
+          <Row icon="M3 9l1.5-5h15L21 9M4 9v11h16V9M9 20v-6h6v6" title="معلومات المحل" sub={shop.shop_type === 'clothes' ? 'الاسم، البيّاعين، مدة التبديل' : 'الاسم، نوع المحل، العملة'} onPress={() => setView('shop')} />
           <Line />
           <Row icon="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8" title="الكاشيرية" sub={counts.staff ? `${counts.staff === 1 ? 'كاشير واحد' : counts.staff === 2 ? 'كاشيرين' : `${counts.staff} كاشيرية`} · وصلاحياتهم` : 'ضيف حدا يبيع معك'} onPress={() => setView('staff')} />
           <Line />
@@ -158,6 +159,7 @@ function ShopEdit({ back }) {
           <T style={{ fontSize: 12, color: C.muted }}>الرقم ما بيتغير لأنه هو اللي بتدخل فيه. لو بدك تغيره تواصل معنا.</T>
         </View>
       </Card>
+      {shop.shop_type === 'clothes' ? <ClothesSettings /> : null}
       <SoundCard />
       <Card title="نوع المحل">
         <T style={{ fontSize: 15 }}>{TYPE_NAMES[shop.shop_type] || 'محل'}</T>

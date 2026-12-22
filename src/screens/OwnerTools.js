@@ -106,7 +106,7 @@ function ProductFind({ onPick, placeholder = 'امسح أو اكتب اسم ال
 }
 
 // ───────────────────────── قائمة المزيد
-export function More({ open }) {
+export function More({ open, clothes }) {
   const { can, isOwner } = useShop();
   const SOON = [];
   let n = 0;
@@ -125,9 +125,13 @@ export function More({ open }) {
   const g2 = grid(tile('reports', 'التقارير', ICONS.chart, C.blue, C.blueSoft, rep), tile('catprofit', 'ربح الأقسام', ICONS.pie, C.green, C.greenSoft, rep), tile('slow', 'الأصناف الراكدة', ICONS.slow, '#B45309', '#FFF4E5', rep));
   const g3 = grid(tile('loyalty', 'نقاط الزباين', ICONS.star, '#A16207', '#FFF8DB', isOwner), tile('expenses', 'المصاريف', ICONS.money, '#B45309', '#FFF4E5', can('expense') || rep),
     tile('activity', 'سجل العمليات', ICONS.log, '#475569', '#EEF1F6', isOwner), tile('export', 'تصدير ونسخة', ICONS.down, C.green, C.greenSoft, isOwner), tile('settings', 'الإعدادات', ICONS.gear, '#475569', '#EEF1F6'));
+  const g0 = clothes ? grid(tile('exchange', 'تبديل ومرتجع', 'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7', C.blue, C.blueSoft), tile('reserve', 'الحجوزات', 'M6 3h12v18l-6-4-6 4z', '#B45309', '#FFF4E5'),
+    tile('markdown', 'تنزيلات الموسم', ICONS.pct, C.red, C.redSoft, stock), tile('tags', 'التيكيتات', ICONS.tag, '#7C3AED', '#F5F3FF', stock), tile('clnumbers', 'أرقام الملابس', ICONS.chart, C.blue, C.blueSoft, rep),
+    tile('arrivals', 'وصل جديد', ICONS.star, C.green, C.greenSoft, isOwner || stock)) : null;
   return (
     <Screen bg={C.page}>
       <T weight="bold" style={{ fontSize: 22 }} accessibilityRole="header">المزيد</T>
+      {g0 ? <>{sec('الملابس')}{g0}</> : null}
       {g1 ? <>{sec('البضاعة')}{g1}</> : null}
       {g2 ? <>{sec('الأرقام')}{g2}</> : null}
       {sec('الزباين والمحل')}{g3}

@@ -128,7 +128,7 @@ export function SalesList({ close, openSale, initial = 'all' }) {
 }
 
 // ───────────────────────── تفاصيل فاتورة
-export function SaleDetail({ id, close }) {
+export function SaleDetail({ id, close, onExchange }) {
   const { shop, member, isOwner, accounts, cur, refresh } = useShop();
   const [s, setS] = useState(null);
   const [err, setErr] = useState('');
@@ -142,7 +142,7 @@ export function SaleDetail({ id, close }) {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('sales')
-      .select('*, sale_items(id, name, qty, price, unit, unit_qty, unit_price), customers(name, phone), payment_accounts(label), seller:shop_members!sales_member_id_fkey(name), voider:shop_members!sales_voided_by_fkey(name), sale_returns(id, total, reason, created_at, sale_return_items(sale_item_id, name, qty, price))')
+      .select('*, sale_items(id, name, qty, price, unit, unit_qty, unit_price), customers(name, phone), payment_accounts(label), seller:shop_members!sales_member_id_fkey(name), voider:shop_members!sales_voided_by_fkey(name), sale_returns!sale_returns_sale_id_fkey(id, total, reason, to_credit, to_exchange, created_at, sale_return_items(sale_item_id, name, qty, price))')
       .eq('id', id).single();
     if (error) return setErr(niceError(error));
     setS(data); setAcc(data.account_id || (accounts[0] && accounts[0].id) || null);
@@ -230,6 +230,8 @@ export function SaleDetail({ id, close }) {
         {Number(s.discount) > 0 ? <Row k="المجموع" v={money(s.subtotal, cur)} /> : null}
         {Number(s.discount) > 0 ? <Row k="الخصم" v={`− ${money(s.discount, cur)}`} color={C.red} /> : null}
         <Row k="المطلوب" v={money(s.total, cur)} strong />
+        {Number(s.credit_used) > 0 ? <Row k={s.exchange_return ? 'من قطعة رجّعها (تبديل)' : s.reservation_id ? 'العربون اللي دفعه' : 'من رصيد الزبون'} v={`− ${money(s.credit_used, cur)}`} color={C.green} /> : null}
+        {Number(s.credit_used) > 0 ? <Row k="دفع" v={money(Number(s.total) - Number(s.credit_used), cur)} strong /> : null}
         {returnedTotal > 0 ? <Row k="رجع منها" v={`− ${money(returnedTotal, cur)}`} color={C.red} /> : null}
         {returnedTotal > 0 ? <Row k="الصافي" v={money(Number(s.total) - returnedTotal, cur)} strong /> : null}
       </Card>
@@ -257,7 +259,7 @@ export function SaleDetail({ id, close }) {
         {s.method === 'transfer' ? <Row k="الحالة" v={pending ? 'بستنى تأكيد' : 'وصل ✓'} color={pending ? '#B45309' : C.green} /> : null}
         {s.payment_accounts ? <Row k="الحساب" v={s.payment_accounts.label} /> : null}
         {s.method === 'cash' && s.cash_given != null ? <Row k="الزبون دفع" v={money(s.cash_given, cur)} /> : null}
-        {s.method === 'cash' && s.cash_given != null ? <Row k="الباقي" v={money(Number(s.cash_given) - Number(s.total), cur)} /> : null}
+        {s.method === 'cash' && s.cash_given != null ? <Row k="الباقي" v={money(Number(s.cash_given) - Number(s.total) + Number(s.credit_used || 0), cur)} /> : null}
         {s.customers ? <Row k="الزبون" v={s.customers.name} /> : null}
         {s.seller ? <Row k="باعها" v={s.seller.name} /> : null}
       </Card>
@@ -281,7 +283,8 @@ export function SaleDetail({ id, close }) {
 
       {err ? <Notice text={err} /> : null}
 
-      {canReturn && !voiding && !returning ? <Button title="الزبون رجّع أغراض" kind="secondary" onPress={() => { setReturning(true); setReason(''); setErr(''); }} /> : null}
+      {onExchange && !voided && (s.sale_items || []).some((it) => Number(it.qty) - returnedOf(it.id) > 0) ? <Button title="تبديل أو إرجاع" kind="secondary" onPress={() => onExchange(s.id)} />
+        : canReturn && !voiding && !returning ? <Button title="الزبون رجّع أغراض" kind="secondary" onPress={() => { setReturning(true); setReason(''); setErr(''); }} /> : null}
       {returning ? (
         <Card title="شو رجّع؟">
           {(s.sale_items || []).map((it) => {

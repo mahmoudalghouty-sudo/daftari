@@ -1,3 +1,4 @@
+import { ClothesHomeBits } from './ClothesTools';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
 import { C, T, Screen, Svg, Path, CountUp } from '../ui';
@@ -16,7 +17,7 @@ function firstName(n) {
   return /^(أبو|ابو|أم|ام)$/.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0];
 }
 
-export function Home({ go, tick, onSignOut, openAdmin }) {
+export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
   const { shop, member, products, can, cur } = useShop();
   const [sum, setSum] = useState(null);
   const [recent, setRecent] = useState([]);
@@ -24,6 +25,7 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
   const [debtSum, setDebtSum] = useState(null);
   const [heldN, setHeldN] = useState(0);
   const market = shop.shop_type === 'market';
+  const clothes = shop.shop_type === 'clothes';
 
   const { queue } = useSync();
   const load = useCallback(async () => {
@@ -106,17 +108,20 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {showMoney ? <Mini label="الربح" value={money(sum ? sum.profit : 0, cur)} /> : null}
-          {showMoney && !market ? <Mini label="المصاريف" value={money(sum ? sum.expenses : 0, cur)} /> : null}
+          {showMoney && !market && !clothes ? <Mini label="المصاريف" value={money(sum ? sum.expenses : 0, cur)} /> : null}
+          {clothes ? <Mini label="تبديلات" value={String(sum ? sum.exchanges || 0 : 0)} /> : null}
+          {clothes && sum && Number(sum.deposits) > 0 ? <Mini label="عرابين" value={money(sum.deposits, cur)} /> : null}
           <Mini label="الفواتير" value={String(sum ? sum.invoices : 0)} />
           {market && drawer ? <Mini label="بالدرج" value={money(drawer.expected, cur)} /> : null}
         </View>
-        {market ? (
+        {market || clothes ? (
           <Pressable onPress={() => go('cashier')} accessibilityRole="button" style={{ height: 54, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
             <T weight="bold" style={{ fontSize: 17, color: C.blue }}>ابدأ البيع</T>
           </Pressable>
         ) : null}
       </View>
 
+      {clothes && openTool ? <ClothesHomeBits go={go} openTool={openTool} sum={sum} /> : null}
       {market ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {can('stock') ? <Quick label="استلام بضاعة" d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8" onPress={() => go('inventory', 'receive')} /> : null}
@@ -149,7 +154,7 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
         </View>
       ) : null}
 
-      {!market ? <View style={{ flexDirection: 'row', gap: 10 }}>
+      {!market && !clothes ? <View style={{ flexDirection: 'row', gap: 10 }}>
         <Quick label="بيع جديد" d="M12 5v14M5 12h14" primary onPress={() => go('cashier')} />
         {can('stock') ? <Quick label="إضافة صنف" d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8" onPress={() => go('inventory', 'new')} /> : null}
         {can('expense') ? <Quick label="مصروف" d="M3 6h18v13H3zM3 10h18M7 15h4" onPress={() => go('home', 'expense')} /> : null}
@@ -182,7 +187,7 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
         </Pressable>
       ) : null}
 
-      {!market && lowItems.length ? (
+      {!market && !clothes && lowItems.length ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 10 }}>
           <T weight="semibold" style={{ fontSize: 16 }}>تنبيهات البضاعة</T>
           {lowItems.map((p) => (

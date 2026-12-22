@@ -14,7 +14,8 @@ function unitsOf(p) {
   if (p.pack_size) u.unshift(['pack', 'كرتونة']);
   return u;
 }
-const baseOf = (p, unit) => (unit === 'pack' ? Number(p.pack_size) : unit === 'series' ? (p.variants || []).reduce((a, v) => a + Number(v.series_qty || 0), 0) : 1);
+const baseOf = (p, unit, color) => (unit === 'pack' ? Number(p.pack_size) : unit === 'series' ? (p.variants || []).filter((v) => !color || v.color === color).reduce((a, v) => a + Number(v.series_qty || 0), 0) : 1);
+const colorsIn = (p) => [...new Set((p.variants || []).map((v) => v.color).filter(Boolean))];
 
 export function Receive({ close }) {
   const { shop, products, cur, refresh } = useShop();
@@ -41,8 +42,9 @@ export function Receive({ close }) {
 
   function addRow(p, unit, vid) {
     const u = unit || unitsOf(p)[0][0];
-    const cost = Math.round(Number(p.buy_price) * baseOf(p, u) * 100) / 100;
-    setRows((r) => [...r, { key: Date.now() + Math.random(), p, unit: u, vid: vid || (p.has_variants && u === 'piece' && p.variants[0] ? p.variants[0].id : null), qty: '1', cost: cost ? String(cost) : '' }]);
+    const color = u === 'series' && colorsIn(p).length > 1 ? colorsIn(p)[0] : '';
+    const cost = Math.round(Number(p.buy_price) * baseOf(p, u, color) * 100) / 100;
+    setRows((r) => [...r, { key: Date.now() + Math.random(), p, unit: u, color, vid: vid || (p.has_variants && u === 'piece' && p.variants[0] ? p.variants[0].id : null), qty: '1', cost: cost ? String(cost) : '' }]);
     setQ('');
   }
   function byCode(code) {
@@ -54,21 +56,21 @@ export function Receive({ close }) {
     }
     return false;
   }
-  const set = (key, k, v) => setRows((r) => r.map((x) => (x.key === key ? { ...x, [k]: v, ...(k === 'unit' ? { cost: String(Math.round(Number(x.p.buy_price) * baseOf(x.p, v) * 100) / 100 || ''), vid: x.p.has_variants && v === 'piece' ? x.vid || (x.p.variants[0] || {}).id : null } : {}) } : x)));
+  const set = (key, k, v) => setRows((r) => r.map((x) => (x.key === key ? { ...x, [k]: v, ...(k === 'color' ? { cost: String(Math.round(Number(x.p.buy_price) * baseOf(x.p, 'series', v) * 100) / 100 || '') } : {}), ...(k === 'unit' ? { cost: String(Math.round(Number(x.p.buy_price) * baseOf(x.p, v, x.color) * 100) / 100 || ''), vid: x.p.has_variants && v === 'piece' ? x.vid || (x.p.variants[0] || {}).id : null } : {}) } : x)));
   const total = rows.reduce((a, r) => a + num(r.qty) * num(r.cost), 0);
 
   async function save() {
     setErr('');
     const items = rows.filter((r) => num(r.qty) > 0);
     if (!items.length) return setErr('ضيف صنف واحد على الأقل وكميته');
-    const bad = items.find((r) => r.unit === 'series' && baseOf(r.p, 'series') <= 0);
+    const bad = items.find((r) => r.unit === 'series' && baseOf(r.p, 'series', r.color) <= 0);
     if (bad) return setErr(`«${bad.p.name}» ما إله سيري. حدد كم من كل مقاس بالسيري من صفحة الصنف.`);
     const paidNow = method === 'later' ? 0 : paid.trim() === '' ? total : Math.min(num(paid), total);
     if (total - paidNow > 0.001 && !supplier.trim()) return setErr('اكتب اسم المورد عشان نسجل الباقي دين عليك');
     setBusy(true);
     const { error } = await supabase.rpc('receive_goods', {
       p_shop: shop.id,
-      p_items: items.map((r) => ({ product_id: r.p.id, unit: r.unit, qty: num(r.qty), cost: num(r.cost), ...(r.vid ? { variant_id: r.vid } : {}) })),
+      p_items: items.map((r) => ({ product_id: r.p.id, unit: r.unit, qty: num(r.qty), cost: num(r.cost), ...(r.vid ? { variant_id: r.vid } : {}), ...(r.unit === 'series' && r.color ? { color: r.color } : {}) })),
       p_supplier: supplier.trim() || null, p_method: method, p_note: null, p_update_cost: true, p_as_expense: asExpense, p_paid: method === 'later' ? 0 : paid.trim() === '' ? null : num(paid),
     });
     setBusy(false);
@@ -119,7 +121,8 @@ export function Receive({ close }) {
 
       {rows.map((r) => {
         const units = unitsOf(r.p);
-        const b = baseOf(r.p, r.unit) * num(r.qty);
+        const b = baseOf(r.p, r.unit, r.color) * num(r.qty);
+        const cols = r.unit === 'series' ? colorsIn(r.p) : [];
         return (
           <Card key={r.key}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -131,9 +134,23 @@ export function Receive({ close }) {
                 {units.map(([u, l]) => (
                   <Pressable key={u} onPress={() => set(r.key, 'unit', u)} accessibilityRole="radio" accessibilityState={{ checked: r.unit === u }}
                     style={{ flex: 1, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: r.unit === u ? C.blue : C.page }}>
-                    <T weight="medium" style={{ fontSize: 13, color: r.unit === u ? '#fff' : C.muted }}>{l}{u === 'pack' ? ` (${Number(r.p.pack_size)})` : u === 'series' ? ` (${baseOf(r.p, 'series')} قطع)` : ''}</T>
+                    <T weight="medium" style={{ fontSize: 13, color: r.unit === u ? '#fff' : C.muted }}>{l}{u === 'pack' ? ` (${Number(r.p.pack_size)})` : u === 'series' ? ` (${baseOf(r.p, 'series', r.color)} قطع)` : ''}</T>
                   </Pressable>
                 ))}
+              </View>
+            ) : null}
+            {cols.length > 1 ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {[['', 'كل الألوان'], ...cols.map((c) => [c, c])].map(([c, l]) => (
+                  <Pressable key={c || 'all'} onPress={() => set(r.key, 'color', c)} accessibilityRole="radio" accessibilityState={{ checked: r.color === c }}
+                    style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: r.color === c ? C.blue : C.lineSoft }}>
+                    <T weight="semibold" style={{ fontSize: 13, color: r.color === c ? C.blue : C.ink }}>{l}</T>
+                  </Pressable>
+                ))}
+                <Pressable onPress={() => { const next = cols.find((c) => !rows.some((x) => x.p.id === r.p.id && x.color === c)); if (next) setRows((x) => [...x, { ...r, key: Date.now() + Math.random(), color: next, qty: '1' }]); }} accessibilityRole="button"
+                  style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', borderWidth: 1, borderStyle: 'dashed', borderColor: '#B8C4DA' }}>
+                  <T style={{ fontSize: 13, color: C.blue }}>+ لون تاني</T>
+                </Pressable>
               </View>
             ) : null}
             {r.p.has_variants && r.unit === 'piece' ? (
@@ -152,7 +169,7 @@ export function Receive({ close }) {
             </View>
             <T style={{ fontSize: 12, color: C.muted }}>
               {r.unit === 'series' && num(r.qty) > 0
-                ? `بينضاف: ${(r.p.variants || []).filter((v) => Number(v.series_qty) > 0).map((v) => `${v.name} +${Number(v.series_qty) * num(r.qty)}`).join('  ·  ')}`
+                ? `بينضاف: ${(r.p.variants || []).filter((v) => Number(v.series_qty) > 0 && (!r.color || v.color === r.color)).map((v) => `${v.name} +${Number(v.series_qty) * num(r.qty)}`).join('  ·  ')}`
                 : `بينضاف ${isWeight(r.p) ? kg(b) : count(b, 'حبة وحدة', 'حبتين', 'حبات', 'حبة')}`}
               {num(r.cost) > 0 && b > 0 ? ` · ${isWeight(r.p) ? 'الكيلو' : r.p.has_variants ? 'القطعة' : 'الحبة'} عليك ${money(Math.round((num(r.qty) * num(r.cost) / b) * 100) / 100, cur)}` : ''}
               {num(r.qty) * num(r.cost) > 0 ? ` · المجموع ${money(num(r.qty) * num(r.cost), cur)}` : ''}
