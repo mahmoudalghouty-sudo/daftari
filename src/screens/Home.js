@@ -204,11 +204,11 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
           <T weight="semibold" style={{ fontSize: 16 }}>آخر المبيعات</T>
           <Pressable onPress={() => go('home', 'sales')} accessibilityRole="button" accessibilityLabel="شوف كل المبيعات"><T style={{ fontSize: 13, color: C.blue }}>شوف الكل ‹</T></Pressable>
         </View>
-        {recent.length === 0 ? <T style={{ color: C.muted, paddingVertical: 8 }}>لسا ما في مبيعات اليوم</T> : recent.map((s, i) => (
+        {recent.length === 0 ? <T style={{ color: C.muted, paddingVertical: 8 }}>لسا ما في مبيعات</T> : recent.map((s, i) => (
           <Pressable key={s.id} onPress={() => go('home', { sale: s.id })} accessibilityRole="button" accessibilityLabel={`فاتورة ${s.invoice_no}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < recent.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6', opacity: s.voided_at ? 0.55 : 1 }}>
             <View style={{ flex: 1 }}>
               <T weight="medium" style={{ fontSize: 14 }}>فاتورة {s.invoice_no}{s.voided_at ? ' · ملغية' : ''}</T>
-              <T style={{ fontSize: 12, color: C.muted }}>{s.method === 'cash' ? 'كاش' : s.method === 'transfer' ? (s.transfer_status === 'pending' ? 'تحويل · بانتظار التأكيد' : 'تحويل') : 'دين'} · {new Date(s.created_at).toLocaleTimeString('ar-JO-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{s.method === 'cash' ? 'كاش' : s.method === 'transfer' ? (s.transfer_status === 'pending' ? 'تحويل · بانتظار التأكيد' : 'تحويل') : 'دين'} · {dayTag(s.created_at)}{new Date(s.created_at).toLocaleTimeString('ar-JO-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</T>
             </View>
             <T weight="semibold" style={{ fontSize: 15, textDecorationLine: s.voided_at ? 'line-through' : 'none' }}>{money(s.total, cur)}</T>
           </Pressable>
@@ -217,6 +217,15 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
     </Screen>
   );
 }
+
+// مبيعات اليوم بالساعة بس، والأقدم معها اليوم
+const dayTag = (d) => {
+  const day = (x) => { const t = new Date(x); t.setHours(0, 0, 0, 0); return t.getTime(); };
+  const diff = Math.round((day(Date.now()) - day(d)) / 86400000);
+  if (diff <= 0) return '';
+  if (diff === 1) return 'مبارح ';
+  return new Date(d).toLocaleDateString('ar-JO-u-nu-latn', { day: 'numeric', month: 'numeric' }) + ' ';
+};
 
 const Mini = ({ label, value }) => (
   <View style={{ flex: 1, backgroundColor: '#2D5BE3', borderRadius: 16, padding: 12, gap: 4 }}>
