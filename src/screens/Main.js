@@ -81,7 +81,7 @@ export function Main({ shop, member, onSignOut }) {
 }
 
 function Tabs({ onSignOut, openAdmin }) {
-  const { can, member, shop } = useShop();
+  const { can, member, shop, isOwner } = useShop();
   const [termsOk, setTermsOk] = useState(!member || !!member.terms_at);
   // النسخة المحفوظة على الجهاز ممكن تكون قديمة: أول ما توصل من السيرفر إنه وافق، بنسكّر الشروط
   useEffect(() => { if (member && member.terms_at) setTermsOk(true); }, [member && member.terms_at]);
@@ -172,7 +172,7 @@ function Tabs({ onSignOut, openAdmin }) {
       {!termsOk && isOnline() ? <TermsGate onDone={() => { setTermsOk(true); if (member) cacheGet('me:' + member.user_id).then((m) => m && cacheSet('me:' + member.user_id, { ...m, terms_at: new Date().toISOString() })); }} /> : null}
       <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8, paddingBottom: 18, flexDirection: 'row' }}>
         <View style={{ flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', marginHorizontal: 'auto' }}>
-          {(market ? [...TABS, MORE_TAB] : TABS).map(([id, label, d]) => {
+          {(market && (isOwner || can('stock') || can('reports') || can('expense')) ? [...TABS, MORE_TAB] : TABS).map(([id, label, d]) => {
             const on = id === tab;
             return (
               <Pressable key={id} onPress={() => go(id)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4 }}>

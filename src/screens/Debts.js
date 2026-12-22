@@ -184,9 +184,12 @@ export function CustomerPicker({ value, onChange }) {
       {shown.map((c) => {
         const on = value && value.customer_id === c.customer_id;
         return (
-          <Pressable key={c.customer_id} onPress={() => onChange(c)}
+          <Pressable key={c.customer_id} onPress={() => onChange(c)} accessibilityRole="radio" accessibilityState={{ checked: !!on }}
             style={{ borderRadius: 14, padding: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff' }}>
-            <T weight="medium" style={{ fontSize: 14 }}>{c.name}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {on ? <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}><T weight="bold" style={{ color: '#fff', fontSize: 13 }}>✓</T></View> : null}
+              <T weight={on ? 'semibold' : 'medium'} style={{ fontSize: 14 }}>{c.name}</T>
+            </View>
             {Number(c.balance) > 0 ? <T style={{ fontSize: 12, color: C.red }}>عليه {money(c.balance)}</T> : null}
           </Pressable>
         );

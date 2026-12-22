@@ -309,7 +309,7 @@ const Row = ({ label, value }) => (
 );
 
 export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subtotal, withDiscount, offerSaved = 0 }) {
-  const { shop, accounts, cur, can, takeStock } = useShop();
+  const { shop, accounts, cur, can, takeStock, isOwner } = useShop();
   const [discTxt, setDiscTxt] = useState('');
   const [showDisc, setShowDisc] = useState(false);
   const disc = withDiscount ? Math.min(num(discTxt), subtotal) : disc0;
@@ -412,7 +412,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
                 </Pressable>
               ))}
             </>
-          ) : <Notice kind="info" text="ما ضفت حسابات بنك أو محفظة لسا. بتقدر تضيفهم بعدين من الإعدادات." />}
+          ) : <Notice kind="info" text={isOwner ? "ما ضفت حسابات بنك أو محفظة لسا. بتقدر تضيفهم بعدين من الإعدادات." : "صاحب المحل ما ضاف حسابات بنك لسا. تأكد إنه المبلغ وصل."} />}
           <T weight="semibold" style={{ fontSize: 14 }}>المبلغ وصل؟</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Choice on={arrived} onPress={() => setArrived(true)} label="آه، وصل" color={C.green} soft={C.greenSoft} />
