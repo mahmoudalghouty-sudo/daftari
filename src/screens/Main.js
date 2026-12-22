@@ -75,6 +75,25 @@ const CL_TABS = [
   MORE_TAB,
 ];
 
+// لو شاشة وقعت: بدل الصفحة البيضا، رسالة وزر رجوع
+class Catch extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidUpdate(prev) { if (prev.k !== this.props.k && this.state.err) this.setState({ err: null }); }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }}>
+        <T weight="bold" style={{ fontSize: 19, textAlign: 'center' }}>صار خطأ بهاي الشاشة</T>
+        <T style={{ color: C.muted, textAlign: 'center' }}>شغلك محفوظ. ارجع وجرّب كمان مرة.</T>
+        <Pressable onPress={() => { this.setState({ err: null }); this.props.onBack(); }} accessibilityRole="button" style={{ height: 50, paddingHorizontal: 26, borderRadius: 16, backgroundColor: C.blue, justifyContent: 'center' }}>
+          <T weight="semibold" style={{ color: '#fff' }}>ارجع</T>
+        </Pressable>
+      </View>
+    );
+  }
+}
+
 export function Main({ shop, member, onSignOut }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -192,7 +211,7 @@ function Tabs({ onSignOut, openAdmin }) {
   return (
     <View style={{ flex: 1, backgroundColor: C.page }}>
       <SyncBar />
-      <View style={{ flex: 1 }}>{body}</View>
+      <View style={{ flex: 1 }}><Catch k={`${tab}|${tool}|${tick}`} onBack={() => go(tab)}>{body}</Catch></View>
       {!termsOk && isOnline() ? <TermsGate onDone={() => { setTermsOk(true); if (member) cacheGet('me:' + member.user_id).then((m) => m && cacheSet('me:' + member.user_id, { ...m, terms_at: new Date().toISOString() })); }} /> : null}
       <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8, paddingBottom: 18, flexDirection: 'row' }}>
         <View style={{ flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', marginHorizontal: 'auto' }}>

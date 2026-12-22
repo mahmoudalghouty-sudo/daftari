@@ -253,7 +253,7 @@ export function ModelSheet({ p, close, onAdd, addLabel = 'ضيف للفاتور�
 
       {out ? (
         <View style={{ backgroundColor: '#FFF8F0', borderWidth: 1, borderColor: '#FED7AA', borderRadius: 16, padding: 14, gap: 8 }}>
-          <T weight="semibold" style={{ color: '#9A3412' }}>المقاس {size} خلص{color ? ` بالـ${color}` : ''}</T>
+          <T weight="semibold" style={{ color: '#9A3412' }}>المقاس {size} خلص{color ? ` باللون ${color === 'أسود' || color === 'أبيض' || color === 'أحمر' || color === 'أخضر' || color === 'أزرق' || color === 'أصفر' ? 'ال' + color : color}` : ''}</T>
           {alts.length ? (
             <View style={{ gap: 6 }}>
               <T style={{ fontSize: 13, color: '#9A3412' }}>موجود {size} بـ:</T>
@@ -271,10 +271,8 @@ export function ModelSheet({ p, close, onAdd, addLabel = 'ضيف للفاتور�
             <View style={{ gap: 8 }}>
               <CustomerPicker value={cust} onChange={setCust} />
               <Notice text={err} />
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}><Button title="سجّله" onPress={saveNotify} /></View>
-                <View style={{ flex: 1 }}><Button title="إلغاء" kind="ghost" onPress={() => setNotify(false)} /></View>
-              </View>
+              {cust ? <Button title={`سجّل ${cust.name}`} onPress={saveNotify} /> : null}
+              <Pressable onPress={() => { setNotify(false); setCust(null); }} accessibilityRole="button" style={{ alignSelf: 'center', padding: 6 }}><T style={{ color: C.muted, fontSize: 13 }}>إلغاء</T></Pressable>
             </View>
           ) : (
             <Pressable onPress={() => setNotify(true)} accessibilityRole="button" style={{ height: 46, borderRadius: 14, borderWidth: 1, borderColor: '#FED7AA', backgroundColor: '#fff', flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
@@ -283,7 +281,7 @@ export function ModelSheet({ p, close, onAdd, addLabel = 'ضيف للفاتور�
           )}
         </View>
       ) : null}
-      {msg ? <Notice kind="success" text={msg} /> : null}
+      {msg ? <Notice kind="ok" text={msg} /> : null}
 
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         <Stepper value={n} onChange={setN} max={allowOut ? undefined : Math.max(1, stock)} />
@@ -409,7 +407,7 @@ export function ClothesSell({ goInventory, openTool }) {
           <I d={IC.bookmark} size={18} color="#B45309" /><T weight="semibold" style={{ fontSize: 14, color: '#B45309' }}>حجوزات</T>
         </Pressable>
       </View>
-      {hint ? <Notice kind="success" text={hint} /> : null}
+      {hint ? <Notice kind="ok" text={hint} /> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1, height: 54, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
           <I d={IC.search} color={C.muted} />

@@ -88,7 +88,7 @@ export function ClothesProducts({ openModel, openNew, openReceive, initialFilter
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><PriceTag p={p} cur={cur} size={13} /><Muted>· {Number(p.qty)} قطعة</Muted></View>
               </View>
               {Number(p.qty) <= 0 ? <Tag t="خلص" fg={C.red} bg={C.redSoft} />
-                : miss.length ? <Tag t={miss.length <= 2 ? `خلص ${miss.map((v) => sizeOf(v)).join('، ')}` : `${miss.length} مقاسات خلصت`} fg={C.red} bg={C.redSoft} />
+                : miss.length ? <Tag t={miss.length <= 2 ? `خلص ${miss.map((v) => v.name).join('، ')}` : `${miss.length} مقاسات خلصت`} fg={C.red} bg={C.redSoft} />
                   : Number(p.qty) <= Number(p.alert_qty || 0) ? <Tag t="قرّب يخلص" fg="#B45309" bg="#FFF4E5" /> : null}
             </Pressable>
           );
@@ -275,7 +275,7 @@ export function ModelEditor({ item, close }) {
       </View>
 
       <View style={box}>
-        <Check on={series} onPress={() => setSeries(!series)} label="بتشتريه بالسيري؟" sub={series ? `السيري فيه ${sizes.reduce((a, s) => a + (sPer[s] == null || sPer[s] === '' ? 1 : num(sPer[s])), 0)} قطع من كل لون. لما يوصلك بس بتحكي كم سيري ومن أي لون.` : null} />
+        <Check on={series} onPress={() => setSeries(!series)} label="بتشتريه بالسيري؟" sub={series ? `السيري فيه ${count(sizes.reduce((a, s) => a + (sPer[s] == null || sPer[s] === '' ? 1 : num(sPer[s])), 0), 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')} من كل لون. لما يوصلك بس بتحكي كم سيري ومن أي لون.` : null} />
         {series ? (
           <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
             <T style={{ width: 66, fontSize: 12 }}>بالسيري</T>
@@ -315,7 +315,7 @@ export function StockView({ p, close, openEdit, openTags, openMarkdown }) {
         vs.forEach((v) => { sz[sizeOf(v)] = (sz[sizeOf(v)] || 0) + (by[v.id] || 0); if (v.color) co[v.color] = (co[v.color] || 0) + (by[v.id] || 0); });
         const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).filter((x) => x[1] > 0)[0];
         setSt({ sold, size: top(sz), color: top(co) });
-      }, () => {});
+      }, () => setSt({ sold: 0 }));
     supabase.from('size_requests').select('variant_id, wanted').eq('product_id', p.id).eq('status', 'waiting').then(({ data }) => setWait(data || []), () => {});
   }, [p && p.id]);
   if (!p) return null;
@@ -476,7 +476,7 @@ export function Markdown({ close, preset }) {
         </View>
       ) : null}
       <Notice text={err} />
-      {msg ? <Notice kind="success" text={msg} /> : null}
+      {msg ? <Notice kind="ok" text={msg} /> : null}
       <Button title={`شغّل التنزيل${chosen.length ? ` على ${count(chosen.length, 'موديل واحد', 'موديلين', 'موديلات', 'موديل')}` : ''}`} onPress={go} loading={busy} disabled={!chosen.length} />
       {last ? (
         <View style={box}>
