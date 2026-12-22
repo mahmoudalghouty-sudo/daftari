@@ -205,7 +205,7 @@ export function ModelSheet({ p, close, onAdd, addLabel = 'ضيف للفاتور�
   return (
     <Sheet close={close} label={p.name}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <View style={{ width: 84 }}><Photo p={p} h={96} /></View>
+        <View style={{ width: 112 }}><Photo p={p} h={154} /></View>
         <View style={{ flex: 1, gap: 4 }}>
           <T weight="bold" style={{ fontSize: 18 }}>{p.name}</T>
           {p.model_no ? <T style={{ fontSize: 12, color: C.muted }}>موديل {p.model_no}</T> : null}
@@ -306,7 +306,7 @@ export function ModelGrid({ list, onPick, cart, cur }) {
           <Pressable key={p.id} onPress={() => onPick(p)} accessibilityRole="button" accessibilityLabel={`${p.name} ${money(effPrice(p), cur)}`}
             style={{ width: '48%', flexGrow: 1, maxWidth: '50%', backgroundColor: '#fff', borderRadius: 18, padding: 6, paddingBottom: 10, gap: 6, borderWidth: nIn ? 2 : 1, borderColor: nIn ? C.blue : C.lineSoft, opacity: out ? 0.55 : 1 }}>
             <View>
-              <Photo p={p} h={124} />
+              <Photo p={p} h={210} />
               {nIn ? <View style={{ position: 'absolute', top: 6, left: 6, minWidth: 26, height: 26, borderRadius: 13, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T weight="bold" style={{ color: '#fff', fontSize: 13 }}>{nIn}</T></View> : null}
               {saleOn(p) ? <View style={{ position: 'absolute', top: 6, right: 6, paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: C.red, justifyContent: 'center' }}><T weight="semibold" style={{ color: '#fff', fontSize: 11 }}>{p.sale_pct != null ? `−${Number(p.sale_pct)}%` : 'تنزيل'}</T></View> : null}
               {out ? <View style={{ position: 'absolute', bottom: 6, right: 6, paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: '#fff', justifyContent: 'center' }}><T weight="semibold" style={{ color: C.red, fontSize: 11 }}>خلص</T></View> : null}
@@ -438,7 +438,7 @@ export function ClothesSell({ goInventory, openTool }) {
         <View style={{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, paddingHorizontal: 14, paddingVertical: 4 }}>
           {lines.map((l, i) => (
             <View key={l.key} style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: i === lines.length - 1 ? 0 : 1, borderBottomColor: '#EEF1F6' }, anim.enter]}>
-              <View style={{ width: 46 }}><Photo p={l.p} h={50} radius={10} /></View>
+              <View style={{ width: 46 }}><Photo p={l.p} h={62} radius={10} /></View>
               <View style={{ flex: 1, gap: 2 }}>
                 <T weight="medium" style={{ fontSize: 14 }} numberOfLines={1}>{l.p.name}</T>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

@@ -704,7 +704,7 @@ export function NewArrivals({ close }) {
             const on = sel.includes(p.id);
             return (
               <Pressable key={p.id} onPress={() => setSel(on ? sel.filter((x) => x !== p.id) : [...sel, p.id])} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={p.name} style={{ width: '31%', flexGrow: 1, maxWidth: '33%' }}>
-                <Photo p={p} h={90} style={{ borderWidth: on ? 2 : 0, borderColor: C.blue }} />
+                <Photo p={p} h={140} style={{ borderWidth: on ? 2 : 0, borderColor: C.blue }} />
                 <View style={{ position: 'absolute', top: 6, left: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: on ? C.blue : 'rgba(15,23,42,.25)', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>{on ? <I d={IC.check} size={13} color="#fff" w={3} /> : null}</View>
                 <T style={{ fontSize: 12, marginTop: 4 }} numberOfLines={1}>{p.name}</T>
               </Pressable>

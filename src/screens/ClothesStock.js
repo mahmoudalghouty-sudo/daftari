@@ -81,7 +81,7 @@ export function ClothesProducts({ openModel, openNew, openReceive, initialFilter
           const cs = colorsOf(p).filter((c) => c.name);
           return (
             <Pressable key={p.id} onPress={() => openModel(p)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: i === list.length - 1 ? 0 : 1, borderBottomColor: '#EEF1F6' }}>
-              <View style={{ width: 56 }}><Photo p={p} h={60} radius={12} /></View>
+              <View style={{ width: 56 }}><Photo p={p} h={76} radius={12} /></View>
               <View style={{ flex: 1, gap: 3 }}>
                 <T weight="semibold" style={{ fontSize: 14 }}>{p.name}</T>
                 {cs.length ? <View style={{ flexDirection: 'row', gap: 4 }}>{cs.slice(0, 6).map((c) => <Dot key={c.name} hex={c.hex} size={13} />)}</View> : null}
@@ -197,8 +197,8 @@ export function ModelEditor({ item, close }) {
     <Screen bg={C.page}>
       <Head title={item ? 'عدّل الموديل' : 'موديل جديد'} close={() => close()} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>{img ? <Image source={{ uri: img }} style={{ width: '100%', height: 110, borderRadius: 14 }} resizeMode="cover" accessibilityLabel="صورة الموديل" /> : <Photo p={{ id: name }} h={110} />}</View>
-        <Pressable onPress={photo} accessibilityRole="button" style={{ flex: 1, height: 110, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B8C4DA', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#fff' }}>
+        <View style={{ flex: 1 }}>{img ? <Image source={{ uri: img }} style={{ width: '100%', height: 220, borderRadius: 14 }} resizeMode="cover" accessibilityLabel="صورة الموديل" /> : <Photo p={{ id: name }} h={img ? 220 : 110} />}</View>
+        <Pressable onPress={photo} accessibilityRole="button" style={{ flex: 1, height: img ? 220 : 110, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B8C4DA', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#fff' }}>
           <I d={IC.cam} color={C.blue} /><T weight="medium" style={{ fontSize: 13, color: C.blue }}>{up ? 'بنرفعها…' : img ? 'غيّر الصورة' : 'صوّر أو اختار صورة'}</T>
         </Pressable>
       </View>
@@ -326,7 +326,7 @@ export function StockView({ p, close, openEdit, openTags, openMarkdown }) {
     <Screen bg={C.page}>
       <Head title={p.name} sub={`${p.model_no ? `موديل ${p.model_no} · ` : ''}${money(effPrice(p), cur)}`} close={close} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ width: 120 }}><Photo p={p} h={150} /></View>
+        <View style={{ width: 120 }}><Photo p={p} h={166} /></View>
         <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[['موجود', Number(p.qty)], ['انباع بالشهر', st ? st.sold : '…'], ['أكثر مقاس', st && st.size ? st.size[0] : '—'], ['أكثر لون', st && st.color ? st.color[0] : '—']].map(([l, v]) => (
             <View key={l} style={[box, { width: '47%', flexGrow: 1, padding: 10, gap: 2 }]}><Muted>{l}</Muted><T weight="bold" style={{ fontSize: 17 }}>{String(v)}</T></View>
