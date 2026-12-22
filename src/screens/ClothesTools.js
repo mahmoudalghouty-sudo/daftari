@@ -479,7 +479,6 @@ export function ClothesCustomers({ openCustomer, newDebt, toSuppliers }) {
   const [tick, setTick] = useState(0);
   const [refund, setRefund] = useState(null);
   useEffect(() => {
-    if (!isOnline()) return;
     supabase.from('size_requests').select('*, customers(name, phone)').eq('shop_id', shop.id).in('status', ['waiting', 'notified']).order('created_at', { ascending: false }).then(({ data }) => setReqs(data || []), () => setReqs([]));
     (async () => {
       const { data } = await supabase.from('customer_credits').select('*').eq('shop_id', shop.id).gt('balance', 0).order('balance', { ascending: false });
@@ -734,7 +733,6 @@ export function ClothesHomeBits({ go, openTool, sum }) {
   const [wait, setWait] = useState(0);
   const [soon, setSoon] = useState([]);
   useEffect(() => {
-    if (!isOnline()) return;
     supabase.from('size_requests').select('id', { count: 'exact', head: true }).eq('shop_id', shop.id).eq('status', 'waiting').then(({ count: n }) => setWait(n || 0), () => {});
     const t = new Date(Date.now() + DAY).toISOString().slice(0, 10);
     supabase.from('reservations').select('id, expires_on, customers(name)').eq('shop_id', shop.id).eq('status', 'open').lte('expires_on', t).then(({ data }) => setSoon(data || []), () => {});

@@ -481,7 +481,6 @@ export function useSellers() {
   const { shop } = useShop();
   const [list, setList] = useState([]);
   useEffect(() => {
-    if (!isOnline()) return;
     supabase.from('sellers').select('*').eq('shop_id', shop.id).eq('active', true).order('created_at').then(({ data }) => setList(data || []), () => {});
   }, [shop.id]);
   return list;
