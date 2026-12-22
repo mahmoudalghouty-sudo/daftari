@@ -4,6 +4,7 @@ import { C, T, Screen, Svg, Path, CountUp } from '../ui';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { useShop, money, stockState, fmtQty, expiringSoon, count } from '../store';
 import { cacheGet, cacheSet, useSync, isNetErr, markOffline, isOnline } from '../offline';
+import { canSuppliers } from './Suppliers';
 
 const I = ({ d, size = 22, color = C.blue }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -138,11 +139,13 @@ export function Home({ go, tick, onSignOut, openAdmin }) {
             <T weight="bold" style={{ fontSize: 20, color: C.green }}>{money(debtSum.cust, cur)}</T>
             <T style={{ fontSize: 12, color: C.muted }}>{count(debtSum.custN, 'زبون واحد', 'زبونين', 'زباين', 'زبون')}</T>
           </Pressable>
+{canSuppliers(can) ? (
           <Pressable onPress={() => go('debts', 'suppliers')} accessibilityRole="button" style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 2 }}>
             <T style={{ fontSize: 13, color: C.muted }}>عليك للموردين</T>
             <T weight="bold" style={{ fontSize: 20, color: C.red }}>{money(debtSum.sup, cur)}</T>
             <T style={{ fontSize: 12, color: C.muted }}>{count(debtSum.supN, 'مورد واحد', 'موردين', 'موردين', 'مورد')}</T>
           </Pressable>
+          ) : null}
         </View>
       ) : null}
 
