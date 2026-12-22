@@ -6,6 +6,7 @@ import { money } from './store';
 import { waNumber } from './screens/Debts';
 
 const METHOD = { cash: 'كاش', transfer: 'تحويل', debt: 'دين' };
+const methodOf = (s) => (Number(s.credit_used) > 0 && Number(s.credit_used) >= Number(s.total) ? 'من الرصيد' : METHOD[s.method] || '');
 const when = (s) => new Date(s || Date.now()).toLocaleString('ar-JO-u-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
 const xDays = (shop) => (shop.shop_type === 'clothes' && Number(shop.exchange_days) > 0 ? `التبديل خلال ${shop.exchange_days} أيام مع الفاتورة` : '');
@@ -26,7 +27,7 @@ export function receiptText(shop, sale, items) {
   if (Number(sale.discount) > 0) lines.push(`خصم: ${money(sale.discount, cur)}`);
   lines.push(`المجموع: ${money(sale.total, cur)}`);
   if (Number(sale.credit_used) > 0) lines.push(`من الرصيد: ${money(sale.credit_used, cur)} · دفع ${money(Number(sale.total) - Number(sale.credit_used), cur)}`);
-  lines.push(`الدفع: ${METHOD[sale.method] || ''}`);
+  lines.push(`الدفع: ${methodOf(sale)}`);
   if (xDays(shop)) lines.push(xDays(shop));
   if (sale.method === 'cash' && sale.cash_given != null) lines.push(`دفعت ${money(sale.cash_given, cur)} · الباقي ${money(Number(sale.cash_given) - Number(sale.total), cur)}`);
   lines.push('', 'شكراً لزيارتكم 🌷');
@@ -54,7 +55,7 @@ td{padding:4px 0;border-bottom:1px dashed #999;vertical-align:top}.n{text-align:
 <body><h1>${esc(shop.name)}</h1><div class="c">${sale.invoice_no ? 'فاتورة رقم ' + esc(sale.invoice_no) : ''}<br>${esc(when(sale.created_at))}</div><hr>
 <table>${rows}</table>
 ${gift ? '<p class="c t">فاتورة هدية</p>' : `${Number(sale.discount) > 0 ? `<p>خصم: ${esc(money(sale.discount, cur))}</p>` : ''}
-<p class="t">المجموع: ${esc(money(sale.total, cur))}</p>${Number(sale.credit_used) > 0 ? `<p>من الرصيد: ${esc(money(sale.credit_used, cur))}</p>` : ''}<p>الدفع: ${esc(METHOD[sale.method] || '')}</p>`}
+<p class="t">المجموع: ${esc(money(sale.total, cur))}</p>${Number(sale.credit_used) > 0 ? `<p>من الرصيد: ${esc(money(sale.credit_used, cur))}</p>` : ''}<p>الدفع: ${esc(methodOf(sale))}</p>`}
 ${xDays(shop) ? `<p class="c s">${esc(xDays(shop))}</p>` : ''}
 <hr><p class="c">${gift ? 'هدية حلوة' : 'شكراً لزيارتكم'}</p><script>window.onload=function(){window.print();setTimeout(function(){window.close()},500)}</script></body></html>`;
   const w = window.open('', '_blank', 'width=380,height=600');

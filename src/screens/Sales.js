@@ -8,6 +8,7 @@ import { isOnline } from '../offline';
 import { shareReceipt, printReceipt } from '../receipt';
 
 const METHOD = { cash: 'كاش', transfer: 'تحويل', debt: 'دين' };
+const methodOf = (s) => (Number(s.credit_used) > 0 && Number(s.credit_used) >= Number(s.total) ? 'من الرصيد' : METHOD[s.method]);
 const REASONS = ['الكاشير غلط', 'الزبون رجّع البضاعة', 'البيعة تسجلت مرتين', 'غير هيك'];
 const time = (s) => new Date(s).toLocaleTimeString('ar-JO-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
 const day = (s) => new Date(s).toLocaleDateString('ar-JO-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -48,7 +49,7 @@ export function SalesList({ close, openSale, initial = 'all' }) {
     if (!isOnline()) { setRows([]); return setErr('صفحة المبيعات بدها نت. البيع نفسه بيشتغل بدون نت.'); }
     setErr(''); setRows(null);
     const from = startOf(range).toISOString(); const to = endOf(range).toISOString();
-    let query = supabase.from('sales').select('id, invoice_no, total, method, transfer_status, created_at, voided_at, customers(name), shop_members!sales_member_id_fkey(name)')
+    let query = supabase.from('sales').select('id, invoice_no, total, credit_used, method, transfer_status, created_at, voided_at, customers(name), shop_members!sales_member_id_fkey(name)')
       .eq('shop_id', shop.id).gte('created_at', from).lt('created_at', to).order('created_at', { ascending: false }).limit(300);
     if (kind === 'pending') query = query.eq('method', 'transfer').eq('transfer_status', 'pending').is('voided_at', null);
     if (kind === 'debt') query = query.eq('method', 'debt').is('voided_at', null);
@@ -113,7 +114,7 @@ export function SalesList({ close, openSale, initial = 'all' }) {
                       {voided ? <Tag label="ملغية" fg={C.red} bg={C.redSoft} /> : pending ? <Tag label="بستنى تأكيد" fg="#B45309" bg="#FFF7ED" /> : null}
                     </View>
                     <T style={{ fontSize: 12, color: C.muted }}>
-                      {METHOD[s.method]}{s.customers ? ` · ${s.customers.name}` : ''} · {time(s.created_at)}{s.shop_members ? ` · ${s.shop_members.name}` : ''}
+                      {methodOf(s)}{s.customers ? ` · ${s.customers.name}` : ''} · {time(s.created_at)}{s.shop_members ? ` · ${s.shop_members.name}` : ''}
                     </T>
                   </View>
                   <T weight="semibold" style={{ fontSize: 15, color: voided ? C.muted : C.ink, textDecorationLine: voided ? 'line-through' : 'none' }}>{money(s.total, cur)}</T>
@@ -255,7 +256,7 @@ export function SaleDetail({ id, close, onExchange }) {
       ) : null}
 
       <Card title="الدفع">
-        <Row k="طريقة الدفع" v={METHOD[s.method]} />
+        <Row k="طريقة الدفع" v={methodOf(s)} />
         {s.method === 'transfer' ? <Row k="الحالة" v={pending ? 'بستنى تأكيد' : 'وصل ✓'} color={pending ? '#B45309' : C.green} /> : null}
         {s.payment_accounts ? <Row k="الحساب" v={s.payment_accounts.label} /> : null}
         {s.method === 'cash' && s.cash_given != null ? <Row k="الزبون دفع" v={money(s.cash_given, cur)} /> : null}

@@ -36,7 +36,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
     try {
       const [s, r] = await Promise.all([
         supabase.rpc('today_summary', { p_shop: shop.id }),
-        supabase.from('sales').select('id, invoice_no, total, method, transfer_status, created_at, voided_at').eq('shop_id', shop.id).order('created_at', { ascending: false }).order('invoice_no', { ascending: false }).limit(3),
+        supabase.from('sales').select('id, invoice_no, total, credit_used, method, transfer_status, created_at, voided_at').eq('shop_id', shop.id).order('created_at', { ascending: false }).order('invoice_no', { ascending: false }).limit(3),
       ]);
       if ((s.error && isNetErr(s.error)) || (r.error && isNetErr(r.error))) return markOffline();
       if (!s.error) setSum(s.data);
@@ -208,7 +208,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
           <Pressable key={s.id} onPress={() => go('home', { sale: s.id })} accessibilityRole="button" accessibilityLabel={`فاتورة ${s.invoice_no}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < recent.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6', opacity: s.voided_at ? 0.55 : 1 }}>
             <View style={{ flex: 1 }}>
               <T weight="medium" style={{ fontSize: 14 }}>فاتورة {s.invoice_no}{s.voided_at ? ' · ملغية' : ''}</T>
-              <T style={{ fontSize: 12, color: C.muted }}>{s.method === 'cash' ? 'كاش' : s.method === 'transfer' ? (s.transfer_status === 'pending' ? 'تحويل · بانتظار التأكيد' : 'تحويل') : 'دين'} · {dayTag(s.created_at)}{new Date(s.created_at).toLocaleTimeString('ar-JO-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{Number(s.credit_used) > 0 && Number(s.credit_used) >= Number(s.total) ? 'من الرصيد' : s.method === 'cash' ? 'كاش' : s.method === 'transfer' ? (s.transfer_status === 'pending' ? 'تحويل · بانتظار التأكيد' : 'تحويل') : 'دين'} · {dayTag(s.created_at)}{new Date(s.created_at).toLocaleTimeString('ar-JO-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</T>
             </View>
             <T weight="semibold" style={{ fontSize: 15, textDecorationLine: s.voided_at ? 'line-through' : 'none' }}>{money(s.total, cur)}</T>
           </Pressable>

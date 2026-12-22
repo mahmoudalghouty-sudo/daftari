@@ -7,7 +7,7 @@ import { Chips, Card } from './Inventory';
 import { isOnline } from '../offline';
 
 const KINDS = { goods: 'بضاعة', rent: 'إيجار', power: 'كهربا', water: 'مي', pay: 'رواتب', truck: 'مواصلات', fix: 'صيانة', other: 'غيره' };
-const METHOD = { cash: 'كاش', transfer: 'تحويل', debt: 'دين' };
+const METHOD = { cash: 'كاش', transfer: 'تحويل', debt: 'دين', credit: 'رصيد وعربون' };
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function range(id) {
   const t = new Date(); t.setHours(12, 0, 0, 0);
@@ -54,7 +54,7 @@ export function Reports({ close }) {
   const days = r ? r.days || [] : [];
   const maxDay = Math.max(1, ...days.map((d) => Number(d.sales)));
   const methods = r ? Object.entries(r.methods || {}) : [];
-  const mTotal = methods.reduce((a, [, v]) => a + Number(v), 0) || 1;
+  const mTotal = methods.reduce((a, [, v]) => a + Math.max(0, Number(v)), 0) || 1;
   const kinds = r ? Object.entries(r.expense_kinds || {}).sort((a, b) => b[1] - a[1]) : [];
 
   return (
@@ -102,9 +102,9 @@ export function Reports({ close }) {
           {methods.length ? (
             <Card title="كيف دفعوا الزباين">
               <View style={{ flexDirection: 'row', height: 12, borderRadius: 99, overflow: 'hidden', gap: 2 }}>
-                {methods.map(([k, v]) => <View key={k} style={{ flex: Number(v), backgroundColor: { cash: C.green, transfer: C.blue, debt: '#D97706' }[k] }} />)}
+                {methods.map(([k, v]) => <View key={k} style={{ flex: Math.max(0, Number(v)), backgroundColor: { cash: C.green, transfer: C.blue, debt: '#D97706', credit: '#7C3AED' }[k] }} />)}
               </View>
-              {methods.map(([k, v]) => <Line key={k} k={`${METHOD[k]} (${Math.round((Number(v) / mTotal) * 100)}%)`} v={money(v, cur)} />)}
+              {methods.map(([k, v]) => <Line key={k} k={Number(v) < 0 ? (k === 'credit' ? 'صار رصيد للزباين' : `رجع ${METHOD[k]}`) : `${METHOD[k] || 'غيره'} (${Math.round((Number(v) / mTotal) * 100)}%)`} v={money(v, cur)} />)}
             </Card>
           ) : null}
 
