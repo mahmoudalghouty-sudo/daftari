@@ -15,6 +15,8 @@ const box = { backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderC
 const Muted = ({ children, style }) => <T style={[{ fontSize: 12, color: C.muted }, style]}>{children}</T>;
 const Lbl = ({ children }) => <T weight="medium" style={{ fontSize: 13, color: C.muted }}>{children}</T>;
 const DAY = 86400000;
+// اليوم بتوقيت غزة مهما كانت ساعة الجهاز
+const gazaDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Gaza' });
 const dayTxt = (d) => new Date(d).toLocaleDateString('ar-JO-u-nu-latn', { day: 'numeric', month: 'long' });
 
 function MethodPick({ method, setMethod, account, setAccount, debt }) {
@@ -375,7 +377,7 @@ export function Reservations({ close }) {
       {msg ? <Notice kind="ok" text={msg} /> : null}
       {(list || []).map((r) => {
         const pd = paid[r.id] || 0; const left = Math.max(0, Number(r.total) - pd);
-        const dl = r.expires_on ? Math.round((new Date(r.expires_on + 'T00:00:00') - today) / DAY) : null;
+        const dl = r.expires_on ? Math.round((Date.parse(r.expires_on) - Date.parse(gazaDay(Date.now()))) / DAY) : null;
         const tag = dl == null ? null : dl < 0 ? ['خلص وقته', C.red, C.redSoft] : dl === 0 ? ['بيخلص اليوم', C.red, C.redSoft] : dl === 1 ? ['بيخلص بكرا', C.red, C.redSoft] : [`باقي ${dl} أيام`, '#475569', '#EEF1F6'];
         const first = (r.items || [])[0] || {};
         return (
@@ -736,7 +738,7 @@ export function ClothesHomeBits({ go, openTool, sum }) {
     const load = async () => {
       await supabase.auth.getSession(); // أول فتحة: نستنى الدخول يرجع من الجهاز
       supabase.from('size_requests').select('id').eq('shop_id', shop.id).eq('status', 'waiting').then(({ data }) => setWait((data || []).length), () => {});
-      const t = new Date(Date.now() + DAY).toISOString().slice(0, 10);
+      const t = gazaDay(Date.now() + DAY);
       supabase.from('reservations').select('id, expires_on, customers(name)').eq('shop_id', shop.id).eq('status', 'open').lte('expires_on', t).then(({ data }) => setSoon(data || []), () => {});
     };
     load();

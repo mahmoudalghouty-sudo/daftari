@@ -220,7 +220,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
 
 // مبيعات اليوم بالساعة بس، والأقدم معها اليوم
 const dayTag = (d) => {
-  const day = (x) => { const t = new Date(x); t.setHours(0, 0, 0, 0); return t.getTime(); };
+  const day = (x) => Date.parse(new Date(x).toLocaleDateString('en-CA', { timeZone: 'Asia/Gaza' }));
   const diff = Math.round((day(Date.now()) - day(d)) / 86400000);
   if (diff <= 0) return '';
   if (diff === 1) return 'مبارح ';
