@@ -493,6 +493,7 @@ export function Done({ sale, onNew }) {
         <T weight="bold" style={[{ fontSize: 24, textAlign: 'center' }, anim.enter, anim.delay(250)]}>انباعت!</T>
         <T style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>{sale.offline ? money(sale.total, cur) : `فاتورة رقم ${sale.invoice_no || ''} · ${money(sale.total, cur)}`}</T>
         {sale.offline ? <T style={{ fontSize: 13, color: '#B45309', backgroundColor: '#FFF7ED', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' }}>انحفظت على الجهاز (ما في نت). رح تنبعت لحالها لما يرجع النت وتاخد رقم فاتورة.</T> : null}
+ {Number(sale.credit_used) > 0 ? <T style={{ fontSize: 14, color: C.green, textAlign: 'center' }}>من رصيد الزبون {money(sale.credit_used, cur)} · دفع {money(Number(sale.total) - Number(sale.credit_used), cur)}</T> : null}
         {sale.change != null ? <T weight="semibold" style={{ fontSize: 18, color: C.green, textAlign: 'center' }}>الباقي للزبون: {money(sale.change, cur)}</T> : null}
         {sale.customerName ? <T style={{ fontSize: 14, color: C.red, textAlign: 'center' }}>انسجل دين على {sale.customerName}</T> : null}
         {sale.method === 'transfer' && sale.transfer_status === 'pending' ? <T style={{ fontSize: 13, color: '#B45309', textAlign: 'center' }}>التحويل بانتظار التأكيد</T> : null}

@@ -85,7 +85,7 @@ export function ClothesProducts({ openModel, openNew, openReceive, initialFilter
               <View style={{ flex: 1, gap: 3 }}>
                 <T weight="semibold" style={{ fontSize: 14 }}>{p.name}</T>
                 {cs.length ? <View style={{ flexDirection: 'row', gap: 4 }}>{cs.slice(0, 6).map((c) => <Dot key={c.name} hex={c.hex} size={13} />)}</View> : null}
-                <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><PriceTag p={p} cur={cur} size={13} /><Muted>· {Number(p.qty)} قطعة</Muted></View>
+                <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><PriceTag p={p} cur={cur} size={13} /><Muted>· {count(Math.max(0, Number(p.qty)), 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')}</Muted></View>
               </View>
               {Number(p.qty) <= 0 ? <Tag t="خلص" fg={C.red} bg={C.redSoft} />
                 : miss.length ? <Tag t={miss.length <= 2 ? `خلص ${miss.map((v) => v.name).join('، ')}` : `${miss.length} مقاسات خلصت`} fg={C.red} bg={C.redSoft} />

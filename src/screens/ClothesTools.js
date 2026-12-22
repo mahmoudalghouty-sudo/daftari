@@ -202,7 +202,7 @@ export function Exchange({ close, saleId }) {
             <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: x.left > 0 ? 1 : 0.5 }}>
               <View style={{ flex: 1 }}>
                 <T weight="medium" style={{ fontSize: 14 }}>{x.name}</T>
-                <Muted>{money(Math.round(Number(x.price) * ratio * 100) / 100, cur)}{x.left < Number(x.qty) ? ` · رجع منها ${Number(x.qty) - x.left}` : ''}{x.left <= 0 ? ' · رجعت كلها' : ''}</Muted>
+                <Muted>{money(Math.round(Number(x.price) * ratio * 100) / 100, cur)}{x.left <= 0 ? ' · رجعت كلها' : x.left < Number(x.qty) ? ` · رجع منها ${Number(x.qty) - x.left}` : ''}</Muted>
               </View>
               {x.left > 0 ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.page, borderRadius: 10 }}>
@@ -352,6 +352,7 @@ export function Reservations({ close }) {
   const [act, setAct] = useState(null); // { r, kind }
   const [creating, setCreating] = useState(false);
   const [tick, setTick] = useState(0);
+  const [msg, setMsg] = useState('');
   useEffect(() => {
     (async () => {
       const { data } = await supabase.from('reservations').select('*, customers(name, phone)').eq('shop_id', shop.id).eq('status', tab).order(tab === 'open' ? 'expires_on' : 'closed_at', { ascending: tab === 'open' }).limit(60);
@@ -371,6 +372,7 @@ export function Reservations({ close }) {
     <Screen bg={C.page}>
       <Head title="الحجوزات" sub="قطع محجوزة بعربون لحد ما الزبون يكمّل" close={close} />
       <Seg items={[['open', 'شغّالة'], ['done', 'خلصت'], ['cancelled', 'انلغت']]} value={tab} onChange={(t) => { setList(null); setTab(t); }} />
+      {msg ? <Notice kind="ok" text={msg} /> : null}
       {(list || []).map((r) => {
         const pd = paid[r.id] || 0; const left = Math.max(0, Number(r.total) - pd);
         const dl = r.expires_on ? Math.round((new Date(r.expires_on + 'T00:00:00') - today) / DAY) : null;
@@ -407,7 +409,7 @@ export function Reservations({ close }) {
       <Pressable onPress={() => setCreating(true)} accessibilityRole="button" style={{ height: 54, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B8C4DA', alignItems: 'center', justifyContent: 'center' }}>
         <T weight="semibold" style={{ color: C.blue }}>+ حجز جديد</T>
       </Pressable>
-      {act ? <ResAction act={act} close={() => setAct(null)} done={() => { setAct(null); refresh(); setTick((x) => x + 1); }} /> : null}
+      {act ? <ResAction act={act} close={() => setAct(null)} done={(m) => { setAct(null); setMsg(m || ''); refresh(); setTick((x) => x + 1); }} /> : null}
     </Screen>
   );
 }
@@ -435,7 +437,7 @@ function ResAction({ act, close, done }) {
     else res = await supabase.rpc('cancel_reservation', { p_res: r.id, p_refund: refund, p_method: method });
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
-    play('success'); done();
+    play('success'); done(kind === 'done' && res.data ? `تمام، انعملت فاتورة ${res.data.invoice_no}${Number(res.data.pay) > 0 ? ` ودفعت ${money(res.data.pay, cur)}` : ''}.` : kind === 'cancel' ? 'انلغى الحجز والقطع رجعت للبيع.' : '');
   }
   const name = r.customers ? r.customers.name : '';
   return (
@@ -453,7 +455,7 @@ function ResAction({ act, close, done }) {
         <>
           <T style={{ fontSize: 15 }}>{act.left > 0 ? `بيضل عليها ${money(act.left, cur)}، كيف دفعتهم؟` : 'دفعت كل الحساب. بتنعمل فاتورة وبتسلّمها القطع.'}</T>
           {act.left > 0 ? <MethodPick method={method} setMethod={setMethod} account={account} setAccount={setAccount} /> : null}
-          {sellers.length ? <Pills small items={sellers.map((x) => [x.id, x.name])} value={seller} onChange={(id) => setSeller(id === seller ? null : id)} /> : null}
+          {sellers.length ? <><T weight="medium" style={{ fontSize: 13, color: C.muted }}>مين باع؟</T><Pills small items={sellers.map((x) => [x.id, x.name])} value={seller} onChange={(id) => setSeller(id === seller ? null : id)} /></> : null}
         </>
       ) : (
         <>
@@ -637,7 +639,7 @@ export function ClothesNumbers({ close, openStock }) {
                 <Pressable key={x.id} onPress={() => openStock && openStock(x.id)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ width: 40 }}><Photo p={x} h={44} radius={9} /></View>
                   <T style={{ flex: 1, fontSize: 14 }}>{x.name}</T>
-                  <T style={{ fontSize: 12, color: C.red }}>{x.gone} خلصوا</T><Muted>انباع {Number(x.sold)}</Muted>
+                  <T style={{ fontSize: 12, color: C.red }}>{count(x.gone, 'مقاس خلص', 'مقاسين خلصوا', 'مقاسات خلصت', 'مقاس خلص')}</T><Muted>انباع {Number(x.sold)}</Muted>
                 </Pressable>
               ))}
             </View>

@@ -120,14 +120,14 @@ export function More({ open, clothes }) {
   const sec = (t) => <T weight="semibold" style={{ fontSize: 14, marginTop: 4 }}>{t}</T>;
   const grid = (...k) => { const x = k.filter(Boolean); return x.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{x}</View> : null; };
   const stock = can('stock'); const rep = can('reports');
-  const g1 = grid(tile('stocktake', 'الجرد', ICONS.count, C.blue, C.blueSoft, stock), tile('damage', 'التالف', ICONS.trash, C.red, C.redSoft, stock), tile('reorder', 'طلبية للمورد', ICONS.truck, '#B45309', '#FFF4E5', stock),
-    tile('sreturn', 'ترجيع للمورد', ICONS.back, '#475569', '#EEF1F6', stock), tile('prices', 'الأسعار والملصقات', ICONS.tag, '#7C3AED', '#F5F3FF', isOwner), tile('offers', 'العروض', ICONS.pct, C.green, C.greenSoft, stock || isOwner));
-  const g2 = grid(tile('reports', 'التقارير', ICONS.chart, C.blue, C.blueSoft, rep), tile('catprofit', 'ربح الأقسام', ICONS.pie, C.green, C.greenSoft, rep), tile('slow', 'الأصناف الراكدة', ICONS.slow, '#B45309', '#FFF4E5', rep));
-  const g3 = grid(tile('loyalty', 'نقاط الزباين', ICONS.star, '#A16207', '#FFF8DB', isOwner), tile('expenses', 'المصاريف', ICONS.money, '#B45309', '#FFF4E5', can('expense') || rep),
-    tile('activity', 'سجل العمليات', ICONS.log, '#475569', '#EEF1F6', isOwner), tile('export', 'تصدير ونسخة', ICONS.down, C.green, C.greenSoft, isOwner), tile('settings', 'الإعدادات', ICONS.gear, '#475569', '#EEF1F6'));
   const g0 = clothes ? grid(tile('exchange', 'تبديل ومرتجع', 'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7', C.blue, C.blueSoft), tile('reserve', 'الحجوزات', 'M6 3h12v18l-6-4-6 4z', '#B45309', '#FFF4E5'),
     tile('markdown', 'تنزيلات الموسم', ICONS.pct, C.red, C.redSoft, stock), tile('tags', 'التيكيتات', ICONS.tag, '#7C3AED', '#F5F3FF', stock), tile('clnumbers', 'أرقام الملابس', ICONS.chart, C.blue, C.blueSoft, rep),
     tile('arrivals', 'وصل جديد', ICONS.star, C.green, C.greenSoft, isOwner || stock)) : null;
+  const g1 = grid(tile('stocktake', 'الجرد', ICONS.count, C.blue, C.blueSoft, stock), tile('damage', 'التالف', ICONS.trash, C.red, C.redSoft, stock), tile('reorder', 'طلبية للمورد', ICONS.truck, '#B45309', '#FFF4E5', stock),
+    tile('sreturn', 'ترجيع للمورد', ICONS.back, '#475569', '#EEF1F6', stock), tile('prices', 'الأسعار والملصقات', ICONS.tag, '#7C3AED', '#F5F3FF', isOwner && !clothes), tile('offers', 'العروض', ICONS.pct, C.green, C.greenSoft, stock || isOwner));
+  const g2 = grid(tile('reports', 'التقارير', ICONS.chart, C.blue, C.blueSoft, rep), tile('catprofit', 'ربح الأقسام', ICONS.pie, C.green, C.greenSoft, rep), tile('slow', 'الأصناف الراكدة', ICONS.slow, '#B45309', '#FFF4E5', rep));
+  const g3 = grid(tile('loyalty', 'نقاط الزباين', ICONS.star, '#A16207', '#FFF8DB', isOwner), tile('expenses', 'المصاريف', ICONS.money, '#B45309', '#FFF4E5', can('expense') || rep),
+    tile('activity', 'سجل العمليات', ICONS.log, '#475569', '#EEF1F6', isOwner), tile('export', 'تصدير ونسخة', ICONS.down, C.green, C.greenSoft, isOwner), tile('settings', 'الإعدادات', ICONS.gear, '#475569', '#EEF1F6'));
   return (
     <Screen bg={C.page}>
       <T weight="bold" style={{ fontSize: 22 }} accessibilityRole="header">المزيد</T>
