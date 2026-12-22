@@ -1,5 +1,5 @@
 // نسخة الملابس: البضاعة، موديل جديد بالألوان والمقاسات، المخزون، التنزيلات، التيكيتات
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable, TextInput, Image, Linking, Platform } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
@@ -21,29 +21,19 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
 const qColor = (q) => (q <= 0 ? [C.red, C.redSoft] : q === 1 ? ['#B45309', '#FFF8F0'] : [C.green, C.greenSoft]);
 
 // صورة من الجوال: بنصغّرها وبنرفعها
-export function pickPhoto(shopId) {
-  return new Promise((resolve, reject) => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return reject(new Error('الصور بتشتغل من المتصفح'));
-    const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*';
-    inp.onchange = async () => {
-      const f = inp.files && inp.files[0];
-      if (!f) return resolve(null);
-      try {
-        const url = URL.createObjectURL(f);
-        const img = await new Promise((ok, no) => { const im = new window.Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
-        const max = 700; const k = Math.min(1, max / Math.max(img.width, img.height));
-        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-        const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.82));
-        const path = `${shopId}/${uuid()}.jpg`;
-        const { error } = await supabase.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
-        if (error) return reject(error);
-        resolve(supabase.storage.from('photos').getPublicUrl(path).data.publicUrl);
-      } catch (e) { reject(e); }
-    };
-    inp.click();
-  });
+export async function uploadPhoto(shopId, f) {
+  const url = URL.createObjectURL(f);
+  try {
+    const img = await new Promise((ok, no) => { const im = new window.Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('ما قدرنا نفتح الصورة، جرّب صورة تانية')); im.src = url; });
+    const max = 700; const k = Math.min(1, max / Math.max(img.width, img.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.82));
+    const path = `${shopId}/${uuid()}.jpg`;
+    const { error } = await supabase.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+    if (error) throw error;
+    return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl;
+  } finally { URL.revokeObjectURL(url); }
 }
 
 // ───────────────────────── البضاعة (موديلات)
@@ -138,9 +128,14 @@ export function ModelEditor({ item, close }) {
   const total = cl.reduce((a, [c]) => a + sizes.reduce((b, s) => b + Math.max(0, num(qty[key(c, s)])), 0), 0);
   const profit = num(sell) - num(buy);
 
-  async function photo() {
+  const fileRef = useRef(null);
+  function photo() { setErr(''); if (fileRef.current) fileRef.current.click(); }
+  async function onFile(e) {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
     setErr(''); setUp(true);
-    try { const u = await pickPhoto(shop.id); if (u) setImg(u); } catch (e) { setErr(niceError(e)); }
+    try { setImg(await uploadPhoto(shop.id, f)); } catch (x) { setErr(niceError(x)); }
     setUp(false);
   }
   function toggleColor(n, h) { setColors(colors.some((c) => c[0] === n) ? colors.filter((c) => c[0] !== n) : [...colors, [n, h]]); }
@@ -196,6 +191,7 @@ export function ModelEditor({ item, close }) {
   return (
     <Screen bg={C.page}>
       <Head title={item ? 'عدّل الموديل' : 'موديل جديد'} close={() => close()} />
+      {Platform.OS === 'web' ? React.createElement('input', { ref: fileRef, type: 'file', accept: 'image/*', onChange: onFile, 'aria-label': 'ملف صورة الموديل', tabIndex: -1, style: { position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' } }) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>{img ? <Image source={{ uri: img }} style={{ width: '100%', height: 220, borderRadius: 14 }} resizeMode="cover" accessibilityLabel="صورة الموديل" /> : <Photo p={{ id: name }} h={img ? 220 : 110} />}</View>
         <Pressable onPress={photo} accessibilityRole="button" style={{ flex: 1, height: img ? 220 : 110, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B8C4DA', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#fff' }}>
