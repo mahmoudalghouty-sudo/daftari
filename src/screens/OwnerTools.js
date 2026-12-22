@@ -77,13 +77,20 @@ function Pills({ items, value, onChange }) {
 }
 
 // بحث عن صنف بالاسم أو الباركود (مع كاميرا)
+// كل مقاس ولون سطر لحاله، والأصناف العادية زي ما هي
+export function flatStock(products) {
+  return products.flatMap((p) => (p.has_variants
+    ? (p.variants || []).map((v) => ({ id: v.id, name: `${p.name} - ${v.name}`, barcode: v.barcode, qty: v.qty, buy_price: p.buy_price, sell_price: v.price != null ? v.price : p.sell_price, category_id: p.category_id, sell_by: 'piece', model_no: p.model_no }))
+    : [p]));
+}
 function ProductFind({ onPick, placeholder = 'امسح أو اكتب اسم الصنف', filter }) {
   const { products, cur } = useShop();
   const [q, setQ] = useState('');
   const [scan, setScan] = useState(false);
-  const all = filter ? products.filter(filter) : products.filter((p) => !p.has_variants);
+  const flat = useMemo(() => flatStock(products), [products]);
+  const all = filter ? flat.filter(filter) : flat;
   const s = q.trim();
-  const hits = s ? all.filter((p) => p.name.includes(s) || (p.barcode || '') === s || (p.pack_barcode || '') === s).slice(0, 6) : [];
+  const hits = s ? all.filter((p) => s.split(/\s+/).every((w) => p.name.includes(w)) || (p.barcode || '') === s || (p.pack_barcode || '') === s || (p.model_no || '') === s).slice(0, 24) : [];
   const pick = (p) => { setQ(''); onPick(p); };
   return (
     <View style={{ gap: 6 }}>
@@ -141,8 +148,9 @@ export function More({ open, clothes }) {
 
 // ───────────────────────── الجرد
 export function Stocktake({ close }) {
-  const { shop, products, categories, cur, refresh } = useShop();
-  const [scope, setScope] = useState('cat');
+  const { shop, products: rawProducts, categories, cur, refresh } = useShop();
+  const products = useMemo(() => flatStock(rawProducts), [rawProducts]);
+  const [scope, setScope] = useState(categories.length ? 'cat' : 'all');
   const [cat, setCat] = useState(categories[0] ? categories[0].id : null);
   const [counts, setCounts] = useState({}); // id -> string
   const [cur1, setCur1] = useState(null);
@@ -150,7 +158,7 @@ export function Stocktake({ close }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(null);
-  const pool = products.filter((p) => !p.has_variants && (scope === 'all' || !cat || p.category_id === cat));
+  const pool = products.filter((p) => (scope === 'all' || !cat || p.category_id === cat));
   const byId = Object.fromEntries(products.map((p) => [p.id, p]));
   const rows = Object.keys(counts).filter((id) => byId[id]).map((id) => {
     const p = byId[id]; const real = num(counts[id]); const d = Math.round((real - Number(p.qty)) * 1000) / 1000;
@@ -213,7 +221,7 @@ export function Stocktake({ close }) {
               <View style={{ width: 100 }}><Button title="إلغي" kind="secondary" onPress={() => { setCur1(null); setVal(''); }} /></View>
             </View>
           </View>
-        ) : <ProductFind onPick={(p) => { setCur1(p); setVal(counts[p.id] || ''); }} filter={(p) => !p.has_variants && (scope === 'all' || !cat || p.category_id === cat)} />}
+        ) : <ProductFind onPick={(p) => { setCur1(p); setVal(counts[p.id] || ''); }} filter={(p) => (scope === 'all' || !cat || p.category_id === cat)} />}
       </Box>
       {rows.length ? (
         <Box style={{ gap: 0 }}>
@@ -243,9 +251,10 @@ export function Stocktake({ close }) {
 // ───────────────────────── التالف
 export function Damaged({ close }) {
   const { shop, cur, refresh, products } = useShop();
+  const clothes = shop.shop_type === 'clothes';
   const [p, setP] = useState(null);
   const [q, setQ] = useState('1');
-  const [why, setWhy] = useState('انتهت صلاحيته');
+  const [why, setWhy] = useState(clothes ? 'فيها عيب' : 'انتهت صلاحيته');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [list, setList] = useState(null);
@@ -278,14 +287,14 @@ export function Damaged({ close }) {
           </View>
         ) : <ProductFind onPick={setP} />}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Field label={p && isWeight(p) ? 'كم كيلو؟' : 'كم حبة؟'} value={q} onChangeText={setQ} ltr keyboardType="decimal-pad" /></View>
+          <View style={{ flex: 1 }}><Field label={p && isWeight(p) ? 'كم كيلو؟' : clothes ? 'كم قطعة؟' : 'كم حبة؟'} value={q} onChangeText={setQ} ltr keyboardType="decimal-pad" /></View>
           <View style={{ flex: 1, gap: 6 }}>
             <T weight="medium" style={{ fontSize: 13 }}>خسارتك</T>
             <View style={{ height: 52, borderRadius: 14, backgroundColor: C.page, justifyContent: 'center', paddingHorizontal: 14 }}><T weight="semibold">{money(p ? num(q) * Number(p.buy_price) : 0, cur)}</T></View>
           </View>
         </View>
         <T weight="medium" style={{ fontSize: 13 }}>ليش؟</T>
-        <Pills items={[['انتهت صلاحيته', 'انتهت صلاحيته'], ['انكسر أو انفتح', 'انكسر أو انفتح'], ['خرب', 'خرب'], ['ضايع', 'ضايع']]} value={why} onChange={setWhy} />
+        <Pills items={clothes ? ['فيها عيب', 'انشقت أو انجرحت', 'توسخت', 'ضايعة'].map((x) => [x, x]) : [['انتهت صلاحيته', 'انتهت صلاحيته'], ['انكسر أو انفتح', 'انكسر أو انفتح'], ['خرب', 'خرب'], ['ضايع', 'ضايع']]} value={why} onChange={setWhy} />
         <Notice text={err} />
         <Pressable onPress={save} disabled={busy} accessibilityRole="button" style={{ height: 56, borderRadius: 18, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}>
           {busy ? <ActivityIndicator color="#fff" /> : <T weight="bold" style={{ color: '#fff', fontSize: 16 }}>شيله من البضاعة</T>}
@@ -344,7 +353,9 @@ export function Reorder({ close }) {
   const chosen = g ? g.items.filter((r) => pick[r.product_id] && pick[r.product_id].on && num(pick[r.product_id].n) > 0) : [];
   const cost = (r) => num(pick[r.product_id].n) * (r.pack ? r.pack : 1) * Number(r.buy_price);
   const total = chosen.reduce((a, r) => a + cost(r), 0);
-  const unit = (r, n) => (r.pack ? count(n, 'كرتونة', 'كرتونتين', 'كراتين', 'كرتونة') : isWeight(r) ? 'كيلو' : count(n, 'حبة', 'حبتين', 'حبات', 'حبة'));
+  // بدون الرقم: الرقم مكتوب قبلها
+  const word = (n, one, few) => (n >= 3 && n <= 10 ? few : one);
+  const unit = (r, n) => (r.pack ? word(n, 'كرتونة', 'كراتين') : isWeight(r) ? 'كيلو' : shop.shop_type === 'clothes' ? word(n, 'قطعة', 'قطع') : word(n, 'حبة', 'حبات'));
   const send = () => {
     const txt = `مرحبا${g && g.id ? ' ' + g.name : ''}، بدنا طلبية لـ ${shop.name}:\n` + chosen.map((r) => `- ${r.name}: ${num(pick[r.product_id].n)} ${unit(r, num(pick[r.product_id].n))}`).join('\n') + '\nيعطيك العافية';
     const ph = g && g.phone ? waNumber(g.phone) : '';
@@ -401,7 +412,8 @@ export function SupplierReturn({ close }) {
   const [sups, setSups] = useState(null);
   const [sup, setSup] = useState(null);
   const [items, setItems] = useState([]); // { p, q, cost }
-  const [why, setWhy] = useState('قرّب ينتهي');
+  const clothes = shop.shop_type === 'clothes';
+  const [why, setWhy] = useState(clothes ? 'فيها عيب' : 'قرّب ينتهي');
   const [refund, setRefund] = useState('debt');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -450,13 +462,13 @@ export function SupplierReturn({ close }) {
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}><Field label="كم؟" value={it.q} onChangeText={(t) => setItems((l) => l.map((x, j) => (j === i ? { ...x, q: t } : x)))} ltr keyboardType="decimal-pad" /></View>
-              <View style={{ flex: 1 }}><Field label="الحبة كانت عليك" value={it.cost} onChangeText={(t) => setItems((l) => l.map((x, j) => (j === i ? { ...x, cost: t } : x)))} ltr keyboardType="decimal-pad" /></View>
+              <View style={{ flex: 1 }}><Field label={clothes ? 'القطعة كانت عليك' : 'الحبة كانت عليك'} value={it.cost} onChangeText={(t) => setItems((l) => l.map((x, j) => (j === i ? { ...x, cost: t } : x)))} ltr keyboardType="decimal-pad" /></View>
             </View>
           </View>
         ))}
         <ProductFind onPick={(p) => setItems((l) => (l.some((x) => x.p.id === p.id) ? l : [...l, { p, q: '1', cost: String(Number(p.buy_price)) }]))} placeholder="ضيف صنف: امسح أو اكتب اسمه" />
         <T weight="medium" style={{ fontSize: 13 }}>السبب</T>
-        <Pills items={[['قرّب ينتهي', 'قرّب ينتهي'], ['تالف من عنده', 'تالف من عنده'], ['غلط بالطلبية', 'غلط بالطلبية']]} value={why} onChange={setWhy} />
+        <Pills items={clothes ? ['فيها عيب', 'ما انباعت', 'غلط بالطلبية'].map((x) => [x, x]) : [['قرّب ينتهي', 'قرّب ينتهي'], ['تالف من عنده', 'تالف من عنده'], ['غلط بالطلبية', 'غلط بالطلبية']]} value={why} onChange={setWhy} />
       </Box>
       <Box>
         <H>كيف بيرجعلك حقها؟</H>
