@@ -478,6 +478,9 @@ export function Prices({ close }) {
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
   const [labels, setLabels] = useState([]); // products to print
+  const [done, setDone] = useState(null); // أسعار الأصناف بعد التطبيق
+  const key = `${cat}|${up}|${v}|${pct}|${rnd}`;
+  const applied = done && done.key === key;
   const calc = (p) => {
     const x = pct ? Number(p.sell_price) * (1 + (up ? 1 : -1) * num(v) / 100) : Number(p.sell_price) + (up ? 1 : -1) * num(v);
     const y = Math.round(x * 10000) / 10000;
@@ -492,6 +495,7 @@ export function Prices({ close }) {
     setBusy(false);
     if (error) return setErr(niceError(error));
     setOk(`تغيّر سعر ${count(data, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} ✓`);
+    setDone({ key, rows: affected.map((p) => ({ id: p.id, name: p.name, old: Number(p.sell_price), now: calc(p) })) });
     setLabels(affected); await refresh();
   }
   function print(list) {
@@ -513,11 +517,11 @@ export function Prices({ close }) {
             <View style={{ flex: 1 }}><Pills items={[['pct', 'نسبة %'], ['abs', 'مبلغ']]} value={pct ? 'pct' : 'abs'} onChange={(x) => setPct(x === 'pct')} /></View>
           </View>
           <View style={{ backgroundColor: C.page, borderRadius: 14, paddingHorizontal: 12 }}>
-            {affected.slice(0, 4).map((p) => (
+            {(applied ? done.rows : affected.map((p) => ({ id: p.id, name: p.name, old: Number(p.sell_price), now: calc(p) }))).slice(0, 4).map((p) => (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
                 <T style={{ flex: 1, fontSize: 14 }}>{p.name}</T>
-                <T style={{ fontSize: 12, color: C.muted, textDecorationLine: 'line-through' }}>{money(p.sell_price, cur)}</T>
-                <T weight="bold">{money(calc(p), cur)}</T>
+                <T style={{ fontSize: 12, color: C.muted, textDecorationLine: 'line-through' }}>{money(p.old, cur)}</T>
+                <T weight="bold" style={applied ? { color: C.green } : null}>{money(p.now, cur)}</T>
               </View>
             ))}
             {affected.length > 4 ? <Muted style={{ paddingVertical: 8 }}>و{affected.length - 4} كمان</Muted> : null}
@@ -527,7 +531,7 @@ export function Prices({ close }) {
             <T style={{ fontSize: 14 }}>دوّر السعر (زي 7.5 أو 8 بدل 7.7)</T>
           </Pressable>
           <Notice text={err} /><Notice kind="ok" text={ok} />
-          <Button title={`طبّق على ${count(affected.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')}`} onPress={apply} loading={busy} disabled={!affected.length} />
+          <Button title={applied ? 'تطبّق ✓' : `طبّق على ${count(affected.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')}`} onPress={apply} loading={busy} disabled={!affected.length || applied} />
           {labels.length ? <Button title={`اطبع ملصقاتهم الجديدة (${labels.length})`} kind="secondary" onPress={() => print(labels)} /> : null}
         </Box>
       ) : (
