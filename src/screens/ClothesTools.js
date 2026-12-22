@@ -733,10 +733,10 @@ export function ClothesHomeBits({ go, openTool, sum }) {
   const [wait, setWait] = useState(0);
   const [soon, setSoon] = useState([]);
   useEffect(() => {
-    supabase.from('size_requests').select('id', { count: 'exact', head: true }).eq('shop_id', shop.id).eq('status', 'waiting').then(({ count: n }) => setWait(n || 0), () => {});
+    supabase.from('size_requests').select('id').eq('shop_id', shop.id).eq('status', 'waiting').then(({ data }) => setWait((data || []).length), () => {});
     const t = new Date(Date.now() + DAY).toISOString().slice(0, 10);
     supabase.from('reservations').select('id, expires_on, customers(name)').eq('shop_id', shop.id).eq('status', 'open').lte('expires_on', t).then(({ data }) => setSoon(data || []), () => {});
-  }, []);
+  }, [products.length, sum && sum.invoices]); // بعد ما يرجع الدخول من الجهاز
   const gaps = products.filter((p) => p.has_variants && Number(p.qty) > 0 && missingOf(p).length);
   const top = gaps[0];
   const tile = (label, d, fg, bg, on) => (
