@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable, TextInput, ScrollView } from 'react-native';
-import { C, F, T, Button, Field, Notice, Svg, Path } from '../ui';
+import { Overlay, C, F, T, Button, Field, Notice, Svg, Path } from '../ui';
 import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, parseScale, sameScaleCode, expiringSoon, offerSavings, offerLabel } from '../store';
 import { cacheGet, cacheSet, uuid } from '../offline';
 import { BarcodeScanner } from '../Scanner';
@@ -316,9 +316,9 @@ export function MarketCashier({ goInventory }) {
 // ورقة من تحت
 function Sheet({ title, sub, close, children }) {
   return (
-    <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 900, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' }} accessibilityViewIsModal>
+    <Overlay>
       <Pressable onPress={close} style={{ flex: 1 }} accessibilityLabel="سكّر" />
-      <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 104, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center', maxHeight: '85%' }, anim.slideUp]}>
+      <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 26, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center', maxHeight: '85%' }, anim.slideUp]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <T weight="bold" style={{ fontSize: 18 }}>{title}</T>
@@ -330,7 +330,7 @@ function Sheet({ title, sub, close, children }) {
         </View>
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
       </View>
-    </View>
+    </Overlay>
   );
 }
 

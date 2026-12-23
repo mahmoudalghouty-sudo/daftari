@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Pressable, ScrollView } from 'react-native';
-import { C, T, Screen, BackButton, Button, Notice } from '../ui';
+import { Overlay, C, T, Screen, BackButton, Button, Notice } from '../ui';
 import { supabase, niceError } from '../supabase';
 
 export const TERMS = [
@@ -67,7 +67,7 @@ export function TermsGate({ onDone }) {
     onDone();
   }
   return (
-    <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 950, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'flex-end' }} accessibilityViewIsModal>
+    <Overlay z={950} bg="rgba(15,23,42,0.5)">
       <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 14, maxHeight: '88%', maxWidth: 560, width: '100%', alignSelf: 'center' }}>
         <T weight="semibold" style={{ fontSize: 19 }}>شروط استخدام دفتري</T>
         <ScrollView style={{ flexGrow: 0 }}><TermsText /></ScrollView>
@@ -75,6 +75,6 @@ export function TermsGate({ onDone }) {
         <Notice text={err} />
         <Button title="موافق، كمّل" onPress={accept} loading={busy} />
       </View>
-    </View>
+    </Overlay>
   );
 }

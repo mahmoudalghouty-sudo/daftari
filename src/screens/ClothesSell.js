@@ -1,7 +1,7 @@
 // نسخة الملابس: البيع بالصور، اللون والمقاس، الدفع
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Pressable, TextInput, Image, Linking, Platform } from 'react-native';
-import { C, F, T, Screen, Button, Notice, Svg, Path } from '../ui';
+import { Overlay, C, F, T, Screen, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count } from '../store';
 import { Chips } from './Inventory';
@@ -123,12 +123,12 @@ export function Photo({ p, h = 110, radius = 14, style }) {
 
 export function Sheet({ children, close, label }) {
   return (
-    <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 900, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' }} accessibilityViewIsModal accessibilityLabel={label}>
+    <Overlay label={label}>
       <Pressable onPress={close} style={{ flex: 1 }} accessibilityLabel="سكّر" />
-      <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, paddingBottom: 100, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center', maxHeight: '92%', overflow: 'scroll' }, anim.slideUp]}>
+      <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, paddingBottom: 26, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center', maxHeight: '92%', overflow: 'scroll' }, anim.slideUp]}>
         {children}
       </View>
-    </View>
+    </Overlay>
   );
 }
 export const CloseX = ({ onPress }) => (

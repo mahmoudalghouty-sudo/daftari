@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { anim, play } from '../fx';
 import { View, Pressable, TextInput, Platform } from 'react-native';
-import { C, F, T, Screen, Button, Notice, Field, Svg, Path } from '../ui';
+import { Overlay, C, F, T, Screen, Button, Notice, Field, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { feat } from '../features';
 import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, parseScale, sameScaleCode } from '../store';
@@ -245,9 +245,9 @@ export function PickSheet({ pick, cur, close, onAdd }) {
   const kgFromAmt = num(amt) > 0 && price > 0 ? Math.round((num(amt) / price) * 1000) / 1000 : 0;
   const weight = num(w) > 0 ? num(w) : kgFromAmt;
   return (
-    <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 900, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' }} accessibilityViewIsModal>
+    <Overlay>
       <Pressable onPress={close} style={{ flex: 1 }} accessibilityLabel="سكّر" />
-      <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 104, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }, anim.slideUp]}>
+      <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 26, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }, anim.slideUp]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>
             <T weight="semibold" style={{ fontSize: 18 }}>{p.name}</T>
@@ -297,7 +297,7 @@ export function PickSheet({ pick, cur, close, onAdd }) {
           </>
         )}
       </View>
-    </View>
+    </Overlay>
   );
 }
 

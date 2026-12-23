@@ -26,6 +26,17 @@ export function Screen({ children, scroll = true, bg = C.bg }) {
   );
 }
 
+// نافذة فوق كل الشاشة: بتطلع برّا الصفحة عشان ما تتأثر بطولها ولا بحركتها
+export function Overlay({ children, z = 900, bg = 'rgba(15,23,42,0.45)', label }) {
+  const ui = (
+    <View style={{ position: Platform.OS === 'web' ? 'fixed' : 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: z, backgroundColor: bg, justifyContent: 'flex-end', direction: 'rtl' }} accessibilityViewIsModal accessibilityLabel={label}>
+      {children}
+    </View>
+  );
+  if (Platform.OS === 'web' && typeof document !== 'undefined') return require('react-dom').createPortal(ui, document.body);
+  return ui;
+}
+
 export function BackButton({ onPress }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="ارجع" style={s.back}>
