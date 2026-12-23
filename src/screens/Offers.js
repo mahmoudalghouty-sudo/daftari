@@ -1,3 +1,4 @@
+import { effPrice } from './ClothesSell';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Field } from '../ui';
@@ -12,6 +13,7 @@ export function Offers({ close }) {
   const [list, setList] = useState(null);
   const [stats, setStats] = useState({});
   const [err, setErr] = useState('');
+  const W = (t) => (shop.shop_type === 'clothes' ? t.replace('الحبتين', 'القطعتين').replace('حبات', 'قطع').replace(/حبة/g, 'قطعة') : t);
   const [kind, setKind] = useState('bundle');
   const [target, setTarget] = useState(null); // { type: 'product'|'category', id, name }
   const [q, setQ] = useState('');
@@ -35,20 +37,21 @@ export function Offers({ close }) {
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const catName = (id) => (categories.find((c) => c.id === id) || {}).name || 'قسم';
   const prod = target && target.type === 'product' ? byId[target.id] : null;
-  const matches = q.trim() ? products.filter((p) => !p.has_variants && p.name.includes(q.trim())).slice(0, 6) : [];
+  const matches = q.trim() ? products.filter((p) => p.name.includes(q.trim())).slice(0, 6) : [];
 
   // حساب سريع: قديش بيوفّر الزبون وقديش بتربح
+  const sp = prod ? (prod.has_variants ? effPrice(prod, null) : Number(prod.sell_price)) : 0;
   let hint = null;
   if (prod && kind === 'bundle' && num(qty) >= 2 && num(price) > 0) {
-    const save = num(qty) * Number(prod.sell_price) - num(price);
+    const save = num(qty) * sp - num(price);
     const profit = num(price) - num(qty) * Number(prod.buy_price);
     hint = save <= 0 ? ['bad', 'هيك العرض أغلى من السعر العادي'] : [profit < 0 ? 'bad' : 'ok', `الزبون بيوفّر ${money(save, cur)} · ${profit < 0 ? `وإنت بتخسر ${money(-profit, cur)}` : `وإنت لسا بتربح ${money(profit, cur)}`} بالـ${num(qty)} حبات`];
   } else if (prod && kind === 'second' && num(pct) > 0) {
-    const two = 2 * Number(prod.sell_price) - Number(prod.sell_price) * num(pct) / 100;
+    const two = 2 * sp - sp * num(pct) / 100;
     const profit = two - 2 * Number(prod.buy_price);
     hint = [profit < 0 ? 'bad' : 'ok', `الحبتين بـ${money(two, cur)} · ${profit < 0 ? `بتخسر ${money(-profit, cur)}` : `بتربح ${money(profit, cur)}`}`];
   } else if (prod && kind === 'percent' && num(pct) > 0) {
-    const after = Number(prod.sell_price) * (1 - num(pct) / 100);
+    const after = sp * (1 - num(pct) / 100);
     const profit = after - Number(prod.buy_price);
     hint = [profit < 0 ? 'bad' : 'ok', `بيصير بـ${money(after, cur)} · ${profit < 0 ? `بتخسر ${money(-profit, cur)} بالحبة` : `بتربح ${money(profit, cur)} بالحبة`}`];
   }
@@ -58,7 +61,7 @@ export function Offers({ close }) {
     if (!target) return setErr(kind === 'percent' ? 'اختار الصنف أو القسم' : 'اختار الصنف');
     if (kind !== 'percent' && target.type !== 'product') return setErr('هاد النوع على صنف واحد بس');
     if ((kind === 'bundle' || kind === 'second') && prod && isWeight(prod)) return setErr('هاد العرض للأصناف اللي بتنباع بالحبة');
-    if (kind === 'bundle' && (num(qty) < 2 || !(num(price) > 0))) return setErr('اكتب كم حبة وبكم مع بعض');
+    if (kind === 'bundle' && (num(qty) < 2 || !(num(price) > 0))) return setErr(W('اكتب كم حبة وبكم مع بعض'));
     if (kind !== 'bundle' && !(num(pct) > 0 && num(pct) <= 100)) return setErr('اكتب نسبة الخصم');
     if (ends && !/^\d{4}-\d{2}-\d{2}$/.test(ends)) return setErr('اكتب التاريخ هيك: 2026-12-31');
     setBusy(true);
@@ -133,7 +136,7 @@ export function Offers({ close }) {
           <T weight="medium" style={{ fontSize: 13 }}>{kind === 'percent' ? 'على أي صنف أو قسم؟' : 'على أي صنف؟'}</T>
           {target ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.blueSoft, borderRadius: 14, padding: 12 }}>
-              <T weight="semibold" style={{ flex: 1, fontSize: 15, color: C.blue }}>{target.type === 'category' ? `قسم ${target.name}` : target.name}{prod ? ` · ${money(prod.sell_price, cur)}` : ''}</T>
+              <T weight="semibold" style={{ flex: 1, fontSize: 15, color: C.blue }}>{target.type === 'category' ? `قسم ${target.name}` : target.name}{prod ? ` · ${money(sp, cur)}` : ''}</T>
               <Pressable onPress={() => setTarget(null)} accessibilityRole="button"><T style={{ fontSize: 13, color: C.blue }}>غيّر</T></Pressable>
             </View>
           ) : (
@@ -159,13 +162,13 @@ export function Offers({ close }) {
 
           {kind === 'bundle' ? (
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}><Field label="كم حبة؟" value={qty} onChangeText={setQty} ltr keyboardType="number-pad" /></View>
+              <View style={{ flex: 1 }}><Field label={W('كم حبة؟')} value={qty} onChangeText={setQty} ltr keyboardType="number-pad" /></View>
               <View style={{ flex: 1 }}><Field label="بكم مع بعض؟" value={price} onChangeText={setPrice} ltr keyboardType="decimal-pad" /></View>
             </View>
           ) : (
-            <Field label={kind === 'second' ? 'خصم كم % على الحبة التانية؟' : 'كم % الخصم؟'} value={pct} onChangeText={setPct} ltr keyboardType="decimal-pad" />
+            <Field label={kind === 'second' ? W('خصم كم % على الحبة التانية؟') : 'كم % الخصم؟'} value={pct} onChangeText={setPct} ltr keyboardType="decimal-pad" />
           )}
-          {hint ? <Notice kind={hint[0] === 'ok' ? 'ok' : 'error'} text={hint[1]} /> : null}
+          {hint ? <Notice kind={hint[0] === 'ok' ? 'ok' : 'error'} text={W(hint[1])} /> : null}
           <Field label="لحد إمتى؟ (اختياري)" value={ends} onChangeText={setEnds} placeholder="2026-12-31" ltr keyboardType="numbers-and-punctuation" />
           <Notice text={err} />
           <Notice kind="ok" text={ok} />
