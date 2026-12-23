@@ -50,7 +50,9 @@ export function SalesList({ close, openSale, initial = 'all' }) {
     setErr(''); setRows(null);
     const from = startOf(range).toISOString(); const to = endOf(range).toISOString();
     let query = supabase.from('sales').select('id, invoice_no, total, credit_used, method, transfer_status, created_at, voided_at, customers(name), shop_members!sales_member_id_fkey(name)')
-      .eq('shop_id', shop.id).gte('created_at', from).lt('created_at', to).order('created_at', { ascending: false }).limit(300);
+      .eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(300);
+    // التحويلات اللي ما تأكدت بتطلع كلها، مهما كان يومها
+    if (kind !== 'pending') query = query.gte('created_at', from).lt('created_at', to);
     if (kind === 'pending') query = query.eq('method', 'transfer').eq('transfer_status', 'pending').is('voided_at', null);
     if (kind === 'debt') query = query.eq('method', 'debt').is('voided_at', null);
     if (kind === 'voided') query = query.not('voided_at', 'is', null);
