@@ -469,18 +469,18 @@ export function ClothesSell({ goInventory, openTool }) {
         </View>
       ) : null}
       {lines.length ? (
-        <>
+        <View style={[{ gap: 8, backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, padding: 12, boxShadow: '0 -6px 24px rgba(15,23,42,0.10)' }, Platform.OS === 'web' ? { position: 'sticky', bottom: 10, zIndex: 5 } : null]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4 }}>
             <T style={{ fontSize: 14, color: C.muted }}>{count(pieces, 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')}</T>
-            <T weight="bold" style={{ fontSize: 28 }}>{money(total, cur)}</T>
+            <T weight="bold" style={{ fontSize: 24 }}>{money(total, cur)}</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={() => setCart([])} accessibilityRole="button" style={{ height: 58, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', justifyContent: 'center' }}><T style={{ fontSize: 14 }}>من جديد</T></Pressable>
-            <Pressable onPress={() => setMode('pay')} accessibilityRole="button" style={{ flex: 1, height: 58, borderRadius: 18, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => setCart([])} accessibilityRole="button" style={{ height: 54, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', justifyContent: 'center' }}><T style={{ fontSize: 14 }}>من جديد</T></Pressable>
+            <Pressable onPress={() => setMode('pay')} accessibilityRole="button" style={{ flex: 1, height: 54, borderRadius: 18, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
               <T weight="bold" style={{ fontSize: 18, color: '#fff' }}>ادفع</T>
             </Pressable>
           </View>
-        </>
+        </View>
       ) : null}
       {pick ? <ModelSheet p={pick} close={() => setPick(null)} onAdd={(v, n) => { add(pick, v, n); setPick(null); }} /> : null}
     </Screen>

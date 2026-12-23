@@ -760,7 +760,7 @@ export function ClothesHomeBits({ go, openTool, sum }) {
     </Pressable>
   );
   const alerts = [
-    top ? ['gap', 'مقاسات خلصت', C.red, C.redSoft, gaps.length === 1 ? `${top.name}: خلص ${missingOf(top).map((v) => v.name).slice(0, 3).join('، ')}` : `${gaps.length} موديلات ناقصها مقاسات`, () => (gaps.length === 1 && can('stock') ? openTool('stock:' + top.id) : go('inventory', 'gaps'))] : null,
+    top ? ['gap', 'مقاسات خلصت', C.red, C.redSoft, gaps.length === 1 ? `${top.name}: خلص ${missingOf(top).map((v) => v.name).slice(0, 3).join('، ')}` : `${count(gaps.length, 'موديل واحد', 'موديلين', 'موديلات', 'موديل')} ناقصها مقاسات`, () => (gaps.length === 1 && can('stock') ? openTool('stock:' + top.id) : go('inventory', 'gaps'))] : null,
     wait ? ['wait', 'بستنوا مقاس', C.blue, C.blueSoft, `${count(wait, 'زبون واحد بستنى', 'زبونين بستنوا', 'زباين بستنوا', 'زبون بستنوا')} مقاسات توصل`, () => go('debts')] : null,
     soon.length ? ['res', 'حجز بيخلص', '#B45309', '#FFF4E5', soon.length === 1 ? `حجز ${soon[0].customers ? soon[0].customers.name : ''} بيخلص قريب` : `${soon.length} حجوزات بيخلصوا قريب`, () => openTool('reserve')] : null,
   ].filter(Boolean);
