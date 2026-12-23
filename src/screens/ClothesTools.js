@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, TextInput, Linking } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num, count } from '../store';
+import { useShop, money, num, count, offerSavings } from '../store';
 import { CustomerPicker, waNumber, Debts } from './Debts';
 import { Head, Seg } from './OwnerTools';
 import { isOnline } from '../offline';
@@ -57,7 +57,7 @@ function AddPiece({ close, onAdd }) {
 // ───────────────────────── التبديل والمرتجع
 const REASONS = ['المقاس مش مناسب', 'اللون', 'فيها عيب', 'غيّر رأيه'];
 export function Exchange({ close, saleId }) {
-  const { shop, products, cur, isOwner, can, refresh } = useShop();
+  const { shop, products, offers, cur, isOwner, can, refresh } = useShop();
   const sellers = useSellers();
   const [sale, setSale] = useState(null);
   const [items, setItems] = useState([]);
@@ -106,7 +106,8 @@ export function Exchange({ close, saleId }) {
 
   const ratio = sale && Number(sale.subtotal) > 0 ? Number(sale.total) / Number(sale.subtotal) : 1;
   const R = Math.round(items.reduce((a, x) => a + (back[x.id] || 0) * Math.round(Number(x.price) * ratio * 100) / 100, 0) * 100) / 100;
-  const N = Math.round(fresh.reduce((a, l) => a + effPrice(l.p, l.v) * l.n, 0) * 100) / 100;
+  const gross = fresh.reduce((a, l) => a + effPrice(l.p, l.v) * l.n, 0);
+  const N = Math.round((gross - Math.min(gross, offerSavings(fresh.map((l) => ({ ...l, price: effPrice(l.p, l.v) })), offers).total)) * 100) / 100;
   const debtSale = sale && sale.method === 'debt';
   const diff = Math.round((N - R) * 100) / 100;
   const age = sale ? Math.floor((Date.now() - new Date(sale.created_at)) / DAY) : 0;

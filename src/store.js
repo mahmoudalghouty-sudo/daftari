@@ -168,19 +168,20 @@ export function offerSavings(lines, offers) {
   for (const l of lines) {
     if (l.custom || !l.p || l.unit === 'pack') continue;
     const k = l.p.id;
-    if (!by[k]) by[k] = { p: l.p, q: 0, price: Number(l.price), w: isWeight(l.p) };
-    by[k].q += Number(l.n);
+    if (!by[k]) by[k] = { p: l.p, q: 0, amt: 0, price: Number(l.price), w: isWeight(l.p) };
+    by[k].q += Number(l.n); by[k].amt += Number(l.n) * Number(l.price);
+    by[k].price = Math.min(by[k].price, Number(l.price)); // مقاسات بأسعار مختلفة: الأرخص هو اللي عليه الخصم
   }
   let total = 0; const per = {};
   for (const k of Object.keys(by)) {
-    const { p, q, price, w } = by[k];
+    const { p, q, amt, price, w } = by[k];
     let best = 0; let bo = null;
     for (const o of live) {
       if (!(o.product_id === p.id || (!o.product_id && o.category_id && o.category_id === p.category_id))) continue;
       let sv = 0;
-      if (o.kind === 'bundle' && !w) sv = Math.floor(q / o.qty) * (o.qty * price - Number(o.bundle_price));
+      if (o.kind === 'bundle' && !w) sv = Math.floor(q / o.qty) * ((o.qty * amt) / q - Number(o.bundle_price));
       else if (o.kind === 'second' && !w) sv = Math.floor(q / 2) * price * Number(o.percent) / 100;
-      else if (o.kind === 'percent') sv = q * price * Number(o.percent) / 100;
+      else if (o.kind === 'percent') sv = amt * Number(o.percent) / 100;
       sv = Math.round(Math.max(sv, 0) * 100) / 100;
       if (sv > best) { best = sv; bo = o; }
     }

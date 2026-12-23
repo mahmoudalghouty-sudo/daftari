@@ -66,7 +66,7 @@ export function CatProfit({ close }) {
               );
             })}
           </Box>
-          <Muted style={{ textAlign: 'center' }}>الربح = سعر البيع ناقص سعر الشراء، قبل الخصومات والمصاريف</Muted>
+          <Muted style={{ textAlign: 'center' }}>الربح بعد الخصم والمرتجعات، وقبل المصاريف</Muted>
         </>
       )}
     </Screen>
@@ -279,7 +279,7 @@ export function Export({ close }) {
   async function fetchAll() {
     const from = ago(months * 30).toISOString();
     const [sales, custs, sups, exps] = await Promise.all([
-      supabase.from('sales').select('invoice_no, created_at, subtotal, discount, total, method, voided_at, sale_items(name, qty, price, cost)').eq('shop_id', shop.id).gte('created_at', from).order('created_at').limit(5000),
+      supabase.from('sales').select('invoice_no, created_at, subtotal, discount, total, credit_used, method, voided_at, sale_items(name, qty, price, cost)').eq('shop_id', shop.id).gte('created_at', from).order('created_at').limit(5000),
       supabase.from('customer_balances').select('*').eq('shop_id', shop.id),
       supabase.from('supplier_balances').select('*').eq('shop_id', shop.id),
       supabase.from('expenses').select('*').eq('shop_id', shop.id).gte('created_at', from).order('created_at'),
@@ -294,10 +294,12 @@ export function Export({ close }) {
     try {
       const d = await fetchAll();
       const cat = Object.fromEntries(categories.map((c) => [c.id, c.name]));
+      // اللي إله ألوان ومقاسات بيطلع كل واحد بسطر
+      const rows = products.flatMap((p) => (p.has_variants && (p.variants || []).length ? p.variants.map((v) => ({ ...p, name: `${p.name} - ${v.name}`, barcode: v.barcode, qty: v.qty, sell_price: v.price != null ? v.price : p.sell_price })) : [p]));
       const M = { cash: 'كاش', transfer: 'تحويل', debt: 'دين' };
       const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#EAF0FF" ss:Pattern="Solid"/></Style></Styles>`
-        + sheet('البضاعة', ['الصنف', 'القسم', 'الباركود', 'الكمية', 'سعر الشراء', 'سعر البيع', 'قيمة البضاعة'], products.map((p) => [p.name, cat[p.category_id] || '', p.barcode || '', Number(p.qty), Number(p.buy_price), Number(p.sell_price), Math.round(Number(p.qty) * Number(p.buy_price) * 100) / 100]))
-        + sheet('الفواتير', ['رقم', 'التاريخ', 'قبل الخصم', 'الخصم', 'المجموع', 'الدفع', 'ملغية؟'], d.sales.map((s) => [Number(s.invoice_no), day(s.created_at), Number(s.subtotal), Number(s.discount), Number(s.total), M[s.method] || s.method, s.voided_at ? 'آه' : '']))
+        + sheet('البضاعة', ['الصنف', 'القسم', 'الباركود', 'الكمية', 'سعر الشراء', 'سعر البيع', 'قيمة البضاعة'], rows.map((p) => [p.name, cat[p.category_id] || '', p.barcode || '', Number(p.qty), Number(p.buy_price), Number(p.sell_price), Math.round(Number(p.qty) * Number(p.buy_price) * 100) / 100]))
+        + sheet('الفواتير', ['رقم', 'التاريخ', 'قبل الخصم', 'الخصم', 'المجموع', 'الدفع', 'ملغية؟'], d.sales.map((s) => [Number(s.invoice_no), day(s.created_at), Number(s.subtotal), Number(s.discount), Number(s.total), Number(s.credit_used) > 0 && Number(s.credit_used) >= Number(s.total) ? 'من الرصيد' : M[s.method] || s.method, s.voided_at ? 'آه' : '']))
         + sheet('تفاصيل البيع', ['رقم الفاتورة', 'الصنف', 'الكمية', 'السعر', 'التكلفة', 'الربح'], d.sales.filter((s) => !s.voided_at).flatMap((s) => (s.sale_items || []).map((i) => [Number(s.invoice_no), i.name, Number(i.qty), Number(i.price), Number(i.cost || 0), Math.round(Number(i.qty) * (Number(i.price) - Number(i.cost || 0)) * 100) / 100])))
         + sheet('ديون الزباين', ['الزبون', 'الجوال', 'عليه'], d.custs.map((c) => [c.name, c.phone || '', Number(c.balance)]))
         + sheet('الموردين', ['المورد', 'الجوال', 'إله عليك'], d.sups.map((c) => [c.name, c.phone || '', Number(c.balance)]))

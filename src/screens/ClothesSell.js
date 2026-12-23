@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Pressable, TextInput, Image, Linking, Platform } from 'react-native';
 import { Overlay, C, F, T, Screen, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num, count } from '../store';
+import { useShop, money, num, count, offerSavings } from '../store';
 import { Chips } from './Inventory';
 import { CustomerPicker, waNumber } from './Debts';
 import { sendSale, isOnline } from '../offline';
@@ -350,7 +350,7 @@ export function findTag(products, code) {
 
 // ───────────────────────── شاشة البيع
 export function ClothesSell({ goInventory, openTool }) {
-  const { shop, products, categories, cur, refresh, can } = useShop();
+  const { shop, products, offers, categories, cur, refresh, can } = useShop();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
   const [cart, setCart] = useState([]); // { key, pid, vid, n }
@@ -370,7 +370,10 @@ export function ClothesSell({ goInventory, openTool }) {
     const price = effPrice(p, v);
     return { ...l, p, v, price, name: p.name + (v ? ` - ${v.name}` : ''), total: Math.round(price * l.n * 100) / 100, stock: v ? Number(v.qty) : Number(p.qty) };
   }).filter(Boolean);
-  const total = Math.round(lines.reduce((a, l) => a + l.total, 0) * 100) / 100;
+  const gross = Math.round(lines.reduce((a, l) => a + l.total, 0) * 100) / 100;
+  const off = offerSavings(lines, offers);
+  const saved = Math.min(off.total, gross);
+  const total = Math.round((gross - saved) * 100) / 100;
   const pieces = lines.reduce((a, l) => a + l.n, 0);
 
   const add = (p, v, n = 1) => {
@@ -406,7 +409,7 @@ export function ClothesSell({ goInventory, openTool }) {
   function reset() { setCart([]); setMode('sell'); setDone(null); }
 
   if (mode === 'done' && done) return <Done sale={done} onNew={reset} />;
-  if (mode === 'pay') return <ClothesPay lines={lines} total={total} close={() => setMode('sell')} onPaid={(sale) => { if (!sale.offline) refresh(); setDone(sale); setMode('done'); }} onReserve={() => setMode('reserve')} />;
+  if (mode === 'pay') return <ClothesPay lines={lines} total={total} offerSaved={saved} close={() => setMode('sell')} onPaid={(sale) => { if (!sale.offline) refresh(); setDone(sale); setMode('done'); }} onReserve={() => setMode('reserve')} />;
   if (mode === 'reserve') {
     const { ReserveNew } = require('./ClothesTools');
     return <ReserveNew lines={lines} close={() => setMode('pay')} onDone={() => { refresh(); setCart([]); setMode('sell'); setHint('تمام، انحجزت القطع. بتلاقيها بـ«الحجوزات».'); }} />;
@@ -483,6 +486,7 @@ export function ClothesSell({ goInventory, openTool }) {
             <T style={{ fontSize: 14, color: C.muted }}>{count(pieces, 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')}</T>
             <T weight="bold" style={{ fontSize: 24 }}>{money(total, cur)}</T>
           </View>
+          {saved > 0 ? <T style={{ fontSize: 13, color: C.green }}>وفّر {money(saved, cur)} من العروض</T> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => setCart([])} accessibilityRole="button" style={{ height: 54, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', justifyContent: 'center' }}><T style={{ fontSize: 14 }}>من جديد</T></Pressable>
             <Pressable onPress={() => setMode('pay')} accessibilityRole="button" style={{ flex: 1, height: 54, borderRadius: 18, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
@@ -510,7 +514,7 @@ export async function creditOf(shopId, customerId) {
   return data ? Number(data.balance) : 0;
 }
 
-export function ClothesPay({ lines, total: sub, close, onPaid, onReserve }) {
+export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, onReserve }) {
   const { shop, accounts, cur, can, takeStock, isOwner } = useShop();
   const sellers = useSellers();
   const [seller, setSeller] = useState(null);
@@ -556,7 +560,7 @@ export function ClothesPay({ lines, total: sub, close, onPaid, onReserve }) {
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
     const extra = { change: m === 'cash' && given ? change : null, customerName: m === 'debt' ? cust.name : null, customerPhone: cust ? cust.phone : null, gift,
-      items: lines.map((l) => ({ name: l.name, qty: l.n, price: l.price })), discount: d, credit_used: cr };
+      items: lines.map((l) => ({ name: l.name, qty: l.n, price: l.price })), discount: Math.round((d + offerSaved) * 100) / 100, credit_used: cr };
     if (res.offline) { takeStock(items); return onPaid({ offline: true, total, method: m, transfer_status: arrived ? 'confirmed' : 'pending', ...extra }); }
     let sale = null;
     try { ({ data: sale } = await supabase.from('sales').select('*').eq('id', res.id).single()); } catch (e) {}
@@ -586,6 +590,7 @@ export function ClothesPay({ lines, total: sub, close, onPaid, onReserve }) {
           <T weight="bold" style={{ fontSize: 28 }}>{money(pay, cur)}</T>
         </View>
         {cr > 0 ? <T style={{ fontSize: 13, color: C.green }}>الحساب {money(total, cur)} · من رصيدها {money(cr, cur)}</T> : null}
+        {offerSaved > 0 ? <T style={{ fontSize: 13, color: C.green }}>وفّر {money(offerSaved, cur)} من العروض</T> : null}
         {d > 0 ? <T style={{ fontSize: 13, color: C.green }}>خصم {money(d, cur)}</T> : null}
       </View>
 
