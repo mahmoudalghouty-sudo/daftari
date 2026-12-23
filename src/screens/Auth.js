@@ -237,7 +237,7 @@ export function ShopType({ go, draft, setDraft }) {
       <Steps n={2} onBack={() => go('shopInfo')} />
       <Title title="شو نوع محلك؟" sub="عشان نزبطلك التطبيق على قد محلك" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {TYPES.map(([id, label, d]) => {
+        {TYPES.filter((t) => ['market', 'clothes'].includes(t[0])).map(([id, label, d]) => {
           const on = id === pick;
           return (
             <Pressable key={id} onPress={() => setDraft({ ...draft, shopType: id })} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }}

@@ -176,6 +176,8 @@ const CODE_TYPES = [
   ['food', 'مطعم أو كافيه', 'M7 3v8a2 2 0 002 2v8M5 3v5M9 3v5M17 21V3c-2 0-3 3-3 7h3', '#B45309', '#FFF4E5'],
   ['pharma', 'صيدلية', 'M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z', '#15803D', '#ECFDF3'],
 ];
+// النسخ الجاهزة بس. لما تجهز نسخة جديدة بنضيف نوعها هون
+const READY_TYPES = CODE_TYPES.filter((t) => ['market', 'clothes'].includes(t[0]));
 const CODE_TYPE_NAME = Object.fromEntries(CODE_TYPES.map((t) => [t[0], t[1]]));
 
 function Codes({ back }) {
@@ -223,7 +225,7 @@ function Codes({ back }) {
           <>
             <T weight="medium" style={{ fontSize: 14 }}>شو نوع محله؟</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {CODE_TYPES.map(([id, label, d, fg, bg]) => {
+              {READY_TYPES.map(([id, label, d, fg, bg]) => {
                 const on = type === id;
                 return (
                   <Pressable key={id} onPress={() => setType(id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label}
