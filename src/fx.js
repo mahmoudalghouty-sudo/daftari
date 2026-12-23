@@ -77,7 +77,6 @@ export function installTouchFx() {
   [role="button"][aria-disabled="true"]:active{transform:none}
   @media (hover:hover){[role="button"]:hover{filter:brightness(1.03)}}
   input,textarea{transition:border-color .2s,box-shadow .2s}
-  input:focus,textarea:focus{box-shadow:0 0 0 4px rgba(29,78,216,.12)}
   *{scrollbar-width:thin}
   @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);

@@ -13,7 +13,9 @@ export const F = {
 };
 
 export function T({ style, weight = 'regular', ...p }) {
-  return <Text {...p} style={[{ fontFamily: F[weight], color: C.ink, textAlign: 'right', writingDirection: 'rtl' }, style]} />;
+  // العناوين: سطرها أعلى شوي عشان حروف زي «ع» و«ج» ما تلزق باللي تحتها
+  const fs = p.accessibilityRole === 'header' ? Number((StyleSheet.flatten(style) || {}).fontSize) || 0 : 0;
+  return <Text {...p} style={[{ fontFamily: F[weight], color: C.ink, textAlign: 'right', writingDirection: 'rtl' }, fs ? { lineHeight: Math.round(fs * 1.5) } : null, style]} />;
 }
 
 export function Screen({ children, scroll = true, bg = C.bg }) {
