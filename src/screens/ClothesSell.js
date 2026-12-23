@@ -359,6 +359,7 @@ export function ClothesSell({ goInventory, openTool }) {
   const [mode, setMode] = useState('sell'); // sell | pay | done | reserve
   const [done, setDone] = useState(null);
   const [hint, setHint] = useState('');
+  const [miss, setMiss] = useState('');
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const s = q.trim();
   const shown = products.filter((p) => (cat === 'all' || p.category_id === cat) && (!s || p.name.includes(s) || (p.model_no || '') === s));
@@ -390,10 +391,17 @@ export function ClothesSell({ goInventory, openTool }) {
     return hit;
   }
   function onSearch(t) {
-    setHint('');
+    setHint(''); setMiss('');
     const c = t.trim();
     if (c.length >= 5 && /^[0-9A-Za-z-]+$/.test(c) && byCode(c)) { setQ(''); return; }
     setQ(t);
+  }
+  // قارئ الباركود بيبعت Enter: لو التيكيت مش معروف منفضّي الخانة عشان اللي بعده ما يلزق فيه
+  function onEnter() {
+    const c = q.trim();
+    if (c.length < 5 || !/\d/.test(c) || !/^[0-9A-Za-z-]+$/.test(c)) return;
+    if (!byCode(c)) { play('error'); setMiss(`ما في قطعة بهاد التيكيت (${c})`); }
+    setQ('');
   }
   function reset() { setCart([]); setMode('sell'); setDone(null); }
 
@@ -419,10 +427,11 @@ export function ClothesSell({ goInventory, openTool }) {
         </Pressable>
       </View>
       {hint ? <Notice kind="ok" text={hint} /> : null}
+      {miss ? <Notice text={miss} /> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1, height: 54, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
           <I d={IC.search} color={C.muted} />
-          <TextInput value={q} onChangeText={onSearch} placeholder="اسم الموديل أو امسح التيكيت" placeholderTextColor="#94A3B8" accessibilityLabel="اسم الموديل أو امسح التيكيت"
+          <TextInput value={q} onChangeText={onSearch} onSubmitEditing={onEnter} blurOnSubmit={false} placeholder="اسم الموديل أو امسح التيكيت" placeholderTextColor="#94A3B8" accessibilityLabel="اسم الموديل أو امسح التيكيت"
             style={{ flex: 1, minWidth: 0, height: 50, fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', outlineStyle: 'none' }} />
         </View>
         <Pressable onPress={() => setScan(true)} accessibilityRole="button" accessibilityLabel="امسح التيكيت بالكاميرا" style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
@@ -517,6 +526,7 @@ export function ClothesPay({ lines, total: sub, close, onPaid, onReserve }) {
   const [given, setGiven] = useState('');
   const [gift, setGift] = useState(false);
   const [err, setErr] = useState('');
+  useEffect(() => { setErr(''); }, [cust, method, disc]);
   const [busy, setBusy] = useState(false);
   const d = Math.min(num(disc), sub);
   const total = Math.round((sub - d) * 100) / 100;

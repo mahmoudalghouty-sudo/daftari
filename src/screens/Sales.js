@@ -143,7 +143,7 @@ export function SaleDetail({ id, close, onExchange }) {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('sales')
-      .select('*, sale_items(id, name, qty, price, unit, unit_qty, unit_price), customers(name, phone), payment_accounts(label), seller:shop_members!sales_member_id_fkey(name), voider:shop_members!sales_voided_by_fkey(name), sale_returns!sale_returns_sale_id_fkey(id, total, reason, to_credit, to_exchange, created_at, sale_return_items(sale_item_id, name, qty, price))')
+      .select('*, sale_items(id, name, qty, price, unit, unit_qty, unit_price), customers(name, phone), payment_accounts(label), seller:shop_members!sales_member_id_fkey(name), by:sellers(name), voider:shop_members!sales_voided_by_fkey(name), sale_returns!sale_returns_sale_id_fkey(id, total, reason, to_credit, to_exchange, created_at, sale_return_items(sale_item_id, name, qty, price))')
       .eq('id', id).single();
     if (error) return setErr(niceError(error));
     setS(data); setAcc(data.account_id || (accounts[0] && accounts[0].id) || null);
@@ -262,7 +262,8 @@ export function SaleDetail({ id, close, onExchange }) {
         {s.method === 'cash' && s.cash_given != null ? <Row k="الزبون دفع" v={money(s.cash_given, cur)} /> : null}
         {s.method === 'cash' && s.cash_given != null ? <Row k="الباقي" v={money(Number(s.cash_given) - Number(s.total) + Number(s.credit_used || 0), cur)} /> : null}
         {s.customers ? <Row k="الزبون" v={s.customers.name} /> : null}
-        {s.seller ? <Row k="باعها" v={s.seller.name} /> : null}
+        {s.by ? <Row k="البيّاع" v={s.by.name} /> : null}
+        {s.seller ? <Row k={s.by ? 'سجّلها' : 'باعها'} v={s.seller.name} /> : null}
       </Card>
 
       {pending ? (
