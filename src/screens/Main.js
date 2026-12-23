@@ -156,6 +156,7 @@ function Tabs({ onSignOut, openAdmin }) {
     if (k === 'offers') return setOffersView(true);
     if (k === 'reports') return setReports(true);
     if (k === 'expenses') return setExpView('list');
+    if (k === 'closeday') return go('home', 'closeday');
     if (k === 'settings') return setSettings(true);
     setTool(k);
   };

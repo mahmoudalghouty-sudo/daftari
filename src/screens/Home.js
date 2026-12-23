@@ -160,6 +160,14 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
         {can('expense') ? <Quick label="مصروف" d="M3 6h18v13H3zM3 10h18M7 15h4" onPress={() => go('home', 'expense')} /> : null}
         {can('debt') ? <Quick label="دين" d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8M8 17h5" onPress={() => go('debts', 'new')} /> : null}
       </View> : null}
+      {clothes ? (
+        <Pressable onPress={() => go('home', 'closeday')} accessibilityRole="button" accessibilityLabel="تسكير اليوم" style={{ backgroundColor: '#fff', borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <I d="M3 7h18v12H3zM3 11h18M8 15h3" />
+          <T weight="medium" style={{ fontSize: 14, flex: 1 }}>تسكير اليوم</T>
+          <T style={{ fontSize: 12, color: C.muted }}>عدّ الدرج آخر الدوام</T>
+          <T style={{ color: C.muted }}>‹</T>
+        </Pressable>
+      ) : null}
       {can('expense') || can('reports') ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {can('reports') ? (

@@ -132,7 +132,7 @@ export function More({ open, clothes }) {
     tile('arrivals', 'وصل جديد', ICONS.star, C.green, C.greenSoft, isOwner || stock)) : null;
   const g1 = grid(tile('stocktake', 'الجرد', ICONS.count, C.blue, C.blueSoft, stock), tile('damage', 'التالف', ICONS.trash, C.red, C.redSoft, stock), tile('reorder', 'طلبية للمورد', ICONS.truck, '#B45309', '#FFF4E5', stock),
     tile('sreturn', 'ترجيع للمورد', ICONS.back, '#475569', '#EEF1F6', stock), tile('prices', 'الأسعار والملصقات', ICONS.tag, '#7C3AED', '#F5F3FF', isOwner && !clothes), tile('offers', 'العروض', ICONS.pct, C.green, C.greenSoft, stock || isOwner));
-  const g2 = grid(tile('reports', 'التقارير', ICONS.chart, C.blue, C.blueSoft, rep), tile('catprofit', 'ربح الأقسام', ICONS.pie, C.green, C.greenSoft, rep), tile('slow', 'الأصناف الراكدة', ICONS.slow, '#B45309', '#FFF4E5', rep));
+  const g2 = grid(tile('closeday', 'تسكير اليوم', 'M3 7h18v12H3zM3 11h18M8 15h3', C.blue, C.blueSoft), tile('reports', 'التقارير', ICONS.chart, C.blue, C.blueSoft, rep), tile('catprofit', 'ربح الأقسام', ICONS.pie, C.green, C.greenSoft, rep), tile('slow', 'الأصناف الراكدة', ICONS.slow, '#B45309', '#FFF4E5', rep));
   const g3 = grid(tile('loyalty', 'نقاط الزباين', ICONS.star, '#A16207', '#FFF8DB', isOwner), tile('expenses', 'المصاريف', ICONS.money, '#B45309', '#FFF4E5', can('expense') || rep),
     tile('activity', 'سجل العمليات', ICONS.log, '#475569', '#EEF1F6', isOwner), tile('export', 'تصدير ونسخة', ICONS.down, C.green, C.greenSoft, isOwner), tile('settings', 'الإعدادات', ICONS.gear, '#475569', '#EEF1F6'));
   return (

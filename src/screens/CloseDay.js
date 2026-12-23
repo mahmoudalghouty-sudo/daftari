@@ -102,9 +102,11 @@ export function CloseDay({ close }) {
             <Line label="فتحت الدرج على" value={money(st.opening, cur)} />
             <Line label="+ بيع كاش" value={money(st.cash_sales, cur)} />
             <Line label="+ دفعات ديون كاش" value={money(st.debt_cash, cur)} />
+            {Number(st.deposits_cash) > 0 ? <Line label="+ عربون كاش" value={money(st.deposits_cash, cur)} /> : null}
             <Line label="− مصاريف من الدرج" value={money(st.expenses_cash, cur)} />
             {Number(st.supplier_cash) > 0 ? <Line label="− دفعات للموردين" value={money(st.supplier_cash, cur)} /> : null}
             <Line label="− مرتجعات كاش" value={money(st.returns_cash, cur)} />
+            {Number(st.credit_refunds_cash) > 0 ? <Line label="− عربون ورصيد رجّعته كاش" value={money(st.credit_refunds_cash, cur)} /> : null}
             <Line label="المفروض" value={money(expected, cur)} strong />
           </Box>
           <Box>
