@@ -251,7 +251,7 @@ export function ModelEditor({ item, close }) {
       </View>
 
       <View style={box}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Lbl>كم عندك من كل لون ومقاس؟</Lbl><Muted>{total} قطعة</Muted></View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Lbl>كم عندك من كل لون ومقاس؟</Lbl><Muted>{total ? count(total, 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة') : '0 قطعة'}</Muted></View>
         <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
           <View style={{ width: 66 }} />
           {sizes.map((s) => <T key={s} weight="semibold" style={{ flex: 1, minWidth: 40, fontSize: 12, textAlign: 'center' }}>{s}</T>)}

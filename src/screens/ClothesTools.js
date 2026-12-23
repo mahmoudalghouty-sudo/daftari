@@ -622,7 +622,7 @@ export function ClothesNumbers({ close, openStock }) {
               {d.sellers.map((x) => (
                 <View key={x.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}><T weight="bold" style={{ color: C.blue }}>{x.name.slice(0, 1)}</T></View>
-                  <T style={{ flex: 1 }}>{x.name}</T><Muted>{Number(x.qty)} قطعة</Muted><T weight="bold">{money(x.amt, cur)}</T>
+                  <T style={{ flex: 1 }}>{x.name}</T><Muted>{count(Number(x.qty), 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')}</Muted><T weight="bold">{money(x.amt, cur)}</T>
                 </View>
               ))}
             </View>
