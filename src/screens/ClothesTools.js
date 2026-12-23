@@ -732,12 +732,12 @@ export function NewArrivals({ close }) {
 // ───────────────────────── للرئيسية: أزرار سريعة وتنبيهات الملابس
 export function ClothesHomeBits({ go, openTool, sum }) {
   const { shop, products, cur, can } = useShop();
-  const [wait, setWait] = useState(0);
+  const [waits, setWaits] = useState([]);
   const [soon, setSoon] = useState([]);
   useEffect(() => {
     const load = async () => {
       await supabase.auth.getSession(); // أول فتحة: نستنى الدخول يرجع من الجهاز
-      supabase.from('size_requests').select('id').eq('shop_id', shop.id).eq('status', 'waiting').then(({ data }) => setWait((data || []).length), () => {});
+      supabase.from('size_requests').select('id, product_id, variant_id').eq('shop_id', shop.id).eq('status', 'waiting').then(({ data }) => setWaits(data || []), () => {});
       const t = gazaDay(Date.now() + DAY);
       supabase.from('reservations').select('id, expires_on, customers(name)').eq('shop_id', shop.id).eq('status', 'open').lte('expires_on', t).then(({ data }) => setSoon(data || []), () => {});
     };
@@ -759,9 +759,12 @@ export function ClothesHomeBits({ go, openTool, sum }) {
       <T style={{ flex: 1, fontSize: 14 }}>{text}</T><T style={{ color: C.muted }}>‹</T>
     </Pressable>
   );
+  const arrived = (r) => { const p = products.find((x) => x.id === r.product_id); if (!p) return false; const v = r.variant_id ? (p.variants || []).find((x) => x.id === r.variant_id) : null; return Number((v || p).qty) > 0; };
+  const here = waits.filter(arrived); const wait = waits.length - here.length;
   const alerts = [
     top ? ['gap', 'مقاسات خلصت', C.red, C.redSoft, gaps.length === 1 ? `${top.name}: خلص ${missingOf(top).map((v) => v.name).slice(0, 3).join('، ')}` : `${count(gaps.length, 'موديل واحد', 'موديلين', 'موديلات', 'موديل')} ناقصها مقاسات`, () => (gaps.length === 1 && can('stock') ? openTool('stock:' + top.id) : go('inventory', 'gaps'))] : null,
-    wait ? ['wait', 'بستنوا مقاس', C.blue, C.blueSoft, `${count(wait, 'زبون واحد بستنى', 'زبونين بستنوا', 'زباين بستنوا', 'زبون بستنوا')} مقاسات توصل`, () => go('debts')] : null,
+    here.length ? ['here', 'وصل المقاس', C.green, C.greenSoft, `${count(here.length, 'زبون واحد', 'زبونين', 'زباين', 'زبون')} مقاسهم وصل، بلّغهم`.replace('زبون واحد مقاسهم وصل، بلّغهم', 'زبون واحد مقاسه وصل، بلّغه'), () => go('debts')] : null,
+    wait ? ['wait', 'بستنوا مقاس', C.blue, C.blueSoft, `${count(wait, 'زبون واحد بستنى مقاس يوصل', 'زبونين بستنوا مقاسات', 'زباين بستنوا مقاسات', 'زبون بستنوا مقاسات')}`, () => go('debts')] : null,
     soon.length ? ['res', 'حجز بيخلص', '#B45309', '#FFF4E5', soon.length === 1 ? `حجز ${soon[0].customers ? soon[0].customers.name : ''} بيخلص قريب` : `${soon.length} حجوزات بيخلصوا قريب`, () => openTool('reserve')] : null,
   ].filter(Boolean);
   return (
