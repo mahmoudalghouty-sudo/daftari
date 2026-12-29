@@ -80,7 +80,7 @@ export function Reports({ close }) {
         <BackButton onPress={close} />
         <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">التقارير</T>
       </View>
-      <Chips items={[['day', 'اليوم'], ['yesterday', 'مبارح'], ['week', 'هالأسبوع'], ['month', 'هالشهر'], ['last', 'الشهر الماضي']]} value={id} onChange={setId} />
+      <Chips items={[['day', 'اليوم'], ['yesterday', 'مبارح'], ['week', 'هالأسبوع'], ['month', 'هالشهر'], ['last', 'الشهر الماضي']]} value={id} onChange={setId} wrap />
       <Notice text={err} kind="info" />
       {!r && !err ? <ActivityIndicator color={C.accent} /> : null}
       {r ? (

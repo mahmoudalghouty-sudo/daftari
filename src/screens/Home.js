@@ -20,7 +20,7 @@ function firstName(n) {
 }
 
 // مرة وحدة للتجار القدام: إنه الاسم تغيّر وكل شي زي ما هو
-const NAME_DAY = Date.parse('2026-12-31T00:00:00Z');
+const NAME_DAY = Date.parse('2026-12-29T21:54:00Z');
 function NewName({ shop }) {
   const [show, setShow] = useState(false);
   useEffect(() => { if (shop.created_at && Date.parse(shop.created_at) < NAME_DAY) cacheGet('newname').then((x) => setShow(!x)); }, [shop.created_at]);
@@ -166,8 +166,8 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
       {market && (expiring.length || lowAll.length || heldN) ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 16, gap: 2 }}>
           <T weight="semibold" style={{ fontSize: 16, marginBottom: 6 }}>انتبه لهدول</T>
-          {expiring.length ? <Alert onPress={() => go('inventory', 'expiring')} fg={C.red} bg={C.redSoft} d="M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z" text={`${count(expiring.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} صلاحيته بتنتهي قريب`} act="شوف" /> : null}
-          {lowAll.length ? <Alert onPress={() => go('inventory', 'low')} fg="#B45309" bg="#FFF4E5" d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8" text={`${count(lowAll.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} قرب يخلص من المحل`} act="شوف" /> : null}
+          {expiring.length ? <Alert onPress={() => go('inventory', 'expiring')} fg={C.red} bg={C.redSoft} d="M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z" text={`${count(expiring.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} ${expiring.length === 1 ? 'صلاحيته' : 'صلاحيتهم'} بتنتهي قريب`} act="شوف" /> : null}
+          {lowAll.length ? <Alert onPress={() => go('inventory', 'low')} fg="#B45309" bg="#FFF4E5" d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8" text={`${count(lowAll.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} ${lowAll.length === 1 ? 'قرب يخلص' : 'قربوا يخلصوا'} من المحل`} act="شوف" /> : null}
           {heldN ? <Alert onPress={() => go('cashier')} fg={C.accent} bg={C.accentSoft} d="M9 6v12M15 6v12" text={`${heldN === 1 ? 'فاتورة معلّقة' : heldN === 2 ? 'فاتورتين معلّقات' : `${heldN} فواتير معلّقة`}`} act="كمّلها" /> : null}
         </View>
       ) : null}

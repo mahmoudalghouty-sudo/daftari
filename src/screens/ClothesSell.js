@@ -12,7 +12,7 @@ import { Done, cashChips } from './Cashier';
 import { anim, play, fly } from '../fx';
 import { Stage } from '../stage';
 import { TextInput } from '../Input';
-import { has, latin } from '../text';
+import { has, latin, best } from '../text';
 import { useBack } from '../back';
 import { useKept } from '../kept';
 
@@ -59,10 +59,10 @@ export const hexOf = (name) => {
   return f(n) || f(n.split(/\s+/)[0]) || '#94A3B8';
 };
 export const SIZE_SETS = [
-  ['abaya', '50 → 60', ['50', '52', '54', '56', '58', '60']],
-  ['letters', 'S M L XL', ['S', 'M', 'L', 'XL', 'XXL']],
-  ['num', '36 → 46', ['36', '38', '40', '42', '44', '46']],
-  ['shoes', 'أحذية 36 → 45', ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45']],
+  ['abaya', '50 لـ60', ['50', '52', '54', '56', '58', '60']],
+  ['letters', 'S لـXXL', ['S', 'M', 'L', 'XL', 'XXL']],
+  ['num', '36 لـ46', ['36', '38', '40', '42', '44', '46']],
+  ['shoes', 'أحذية 36 لـ45', ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45']],
   ['kids', 'أولاد بالعمر', ['2', '4', '6', '8', '10', '12', '14']],
   ['one', 'مقاس واحد', ['واحد']],
 ];
@@ -161,7 +161,7 @@ export function Pills({ items, value, onChange, small }) {
         const on = id === value;
         return (
           <Pressable key={String(id)} onPress={() => onChange(id)} accessibilityRole="radio" accessibilityState={{ checked: on }}
-            style={{ height: small ? 36 : 42, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: on ? C.ink : C.lineSoft, backgroundColor: on ? C.ink : '#fff', justifyContent: 'center' }}>
+            style={{ height: small ? 36 : 42, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: on ? C.brand : C.lineSoft, backgroundColor: on ? C.brand : '#fff', justifyContent: 'center' }}>
             <T weight="medium" style={{ fontSize: 14, color: on ? '#fff' : C.ink }}>{label}</T>
           </Pressable>
         );
@@ -368,7 +368,7 @@ export function ClothesSell({ goInventory, openTool }) {
   const [miss, setMiss] = useState('');
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const s = q.trim();
-  const shown = products.filter((p) => (cat === 'all' || p.category_id === cat) && (!s || has(p.name, s) || (p.model_no || '') === s));
+  const shown = best(products.filter((p) => (cat === 'all' || p.category_id === cat) && (!s || has(p.name, s) || (p.model_no || '') === s)), s);
 
   const lines = cart.map((l) => {
     const p = byId[l.pid]; if (!p) return null;
@@ -470,19 +470,21 @@ export function ClothesSell({ goInventory, openTool }) {
             <View key={l.key} style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: i === lines.length - 1 ? 0 : 1, borderBottomColor: '#EEF1F6' }, anim.enter]}>
               <View style={{ width: 46 }}><Photo p={l.p} h={62} radius={10} /></View>
               <View style={{ flex: 1, gap: 2 }}>
-                <T weight="medium" style={{ fontSize: 14 }} numberOfLines={1}>{l.p.name}</T>
+                <T weight="medium" style={{ fontSize: 14 }} numberOfLines={2}>{l.p.name}</T>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   {l.v && l.v.color ? <Dot hex={l.v.color_hex || hexOf(l.v.color)} size={10} /> : null}
                   <T style={{ fontSize: 12, color: C.muted }}>{l.v ? [l.v.color, sizeOf(l.v) !== 'واحد' ? `مقاس ${sizeOf(l.v)}` : 'مقاس واحد'].filter(Boolean).join(' · ') : ''}</T>
                 </View>
                 {l.n > l.stock ? <T style={{ fontSize: 11, color: '#B45309' }}>الموجود {Math.max(0, l.stock)} بس</T> : null}
-              </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.page, borderRadius: 10 }}>
-                <Pressable onPress={() => setN(l.key, l.n + 1)} accessibilityLabel={`زيد ${l.name}`} style={{ width: 30, height: 32, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ color: C.accent, fontSize: 17 }}>+</T></Pressable>
+                <Pressable onPress={() => setN(l.key, l.n + 1)} accessibilityLabel={`زيد ${l.name}`} style={{ width: 42, height: 40, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ color: C.accent, fontSize: 17 }}>+</T></Pressable>
                 <T weight="semibold" style={{ minWidth: 18, textAlign: 'center' }}>{l.n}</T>
-                <Pressable onPress={() => { play('remove'); setN(l.key, l.n - 1); }} accessibilityLabel={`نقّص ${l.name}`} style={{ width: 30, height: 32, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ color: C.muted, fontSize: 17 }}>−</T></Pressable>
+                <Pressable onPress={() => { play('remove'); setN(l.key, l.n - 1); }} accessibilityLabel={`نقّص ${l.name}`} style={{ width: 42, height: 40, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ color: C.muted, fontSize: 17 }}>−</T></Pressable>
               </View>
-              <T weight="semibold" style={{ width: 66, textAlign: 'left' }}>{money(l.total, cur)}</T>
+                  <T weight="semibold" style={{ fontSize: 15 }}>{money(l.total, cur)}</T>
+                </View>
+              </View>
             </View>
           ))}
         </View>
@@ -537,7 +539,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
   const [given, setGiven] = useState('');
   const [gift, setGift] = useState(false);
   const [err, setErr] = useState('');
-  useEffect(() => { setErr(''); }, [cust, method, disc]);
+  useEffect(() => { setErr(''); }, [cust, method, disc, given]);
   const [busy, setBusy] = useState(false);
   const d = Math.min(num(disc), sub);
   const total = Math.round((sub - d) * 100) / 100;
@@ -555,6 +557,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
 
   async function confirm() {
     setErr('');
+    if (num(disc) > sub) return setErr(`الخصم أكبر من الفاتورة (${money(sub, cur)})`);
     if (method === 'debt' && !cust) { setCustOpen(true); return setErr('اختار الزبون اللي رح ينسجل عليه الدين'); }
     if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
     if (!lines.length) return setErr('الفاتورة فاضية');
@@ -589,7 +592,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
   const box = { backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: C.lineSoft, padding: 14, gap: 10 };
 
   return (
-    <Screen bg={C.page}>
+    <Screen bg={C.page} footer={<><Notice text={err} /><Button title={`تأكيد البيع${pay > 0 ? ` · ${money(pay, cur)}` : ''}`} kind="gold" onPress={confirm} loading={busy} /></>}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <T weight="bold" style={{ fontSize: 21 }} accessibilityRole="header">الدفع</T>
         <CloseX onPress={leave} />
@@ -625,7 +628,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
         showDisc ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <T style={{ flex: 1, fontSize: 14, color: C.muted }}>خصم على الفاتورة</T>
-            <TextInput value={disc} onChangeText={setDisc} keyboardType="decimal-pad" placeholder="0" autoFocus accessibilityLabel="الخصم"
+            <TextInput value={disc} onChangeText={setDisc} amount={cur} keyboardType="decimal-pad" placeholder="0" autoFocus accessibilityLabel="الخصم"
               style={{ width: 110, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: C.accent, textAlign: 'center', fontFamily: F.semibold, fontSize: 16, color: C.ink, backgroundColor: '#fff', outlineStyle: 'none' }} />
           </View>
         ) : <Pressable onPress={() => setShowDisc(true)} accessibilityRole="button"><T weight="medium" style={{ fontSize: 14, color: C.accent }}>+ خصم على الفاتورة</T></Pressable>
@@ -656,7 +659,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
           ) : method === 'cash' ? (
             <View style={box}>
               <T weight="medium" style={{ fontSize: 13, color: C.muted }}>الزبون دفع قديش؟</T>
-              <TextInput value={given} onChangeText={setGiven} keyboardType="decimal-pad" placeholder={String(pay)} placeholderTextColor="#B4BFD0" accessibilityLabel="المبلغ اللي دفعه الزبون"
+              <TextInput value={given} onChangeText={setGiven} amount={cur} keyboardType="decimal-pad" placeholder={String(pay)} placeholderTextColor="#B4BFD0" accessibilityLabel="المبلغ اللي دفعه الزبون"
                 style={{ height: 54, borderRadius: 14, borderWidth: 2, borderColor: C.accent, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {cashChips(pay).map(([l, v]) => (
@@ -675,13 +678,11 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
         <Check on={gift} onPress={() => setGift(!gift)} label="فاتورة هدية (بدون أسعار)" />
         {Number(shop.exchange_days) > 0 ? <T style={{ fontSize: 12, color: C.muted }}>التبديل خلال {shop.exchange_days} أيام · بينطبع على الفاتورة</T> : null}
       </View>
-      <Notice text={err} />
       {online ? (
         <Pressable onPress={onReserve} accessibilityRole="button" style={{ height: 50, borderRadius: 16, borderWidth: 1, borderColor: '#FED7AA', backgroundColor: '#FFF8F0', flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
           <I d={IC.bookmark} size={18} color="#B45309" /><T weight="semibold" style={{ fontSize: 14, color: '#B45309' }}>الزبون بدفع عربون بس؟ احجزها</T>
         </Pressable>
       ) : null}
-      <Button title={`تأكيد البيع${pay > 0 ? ` · ${money(pay, cur)}` : ''}`} kind="gold" onPress={confirm} loading={busy} />
     </Screen>
   );
 }

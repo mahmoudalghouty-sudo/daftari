@@ -96,7 +96,7 @@ export function CloseDay({ close }) {
               <Chip label="كاش" value={money(st.cash_sales, cur)} fg={C.green} bg={C.greenSoft} />
               <Chip label="دين" value={money(st.debt_sales, cur)} fg="#B45309" bg="#FFF4E5" />
             </View>
-            <Line label={`المجموع · ${count(st.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')}`} value={money(Number(st.cash_sales) + Number(st.transfer_sales) + Number(st.debt_sales), cur)} />
+            <Line label={`المجموع${Number(st.returns_cash) > 0 ? ' قبل المرتجعات' : ''} · ${count(st.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')}`} value={money(Number(st.cash_sales) + Number(st.transfer_sales) + Number(st.debt_sales), cur)} />
           </Box>
           <Box>
             <T weight="semibold" style={{ fontSize: 16 }}>المفروض يكون بالدرج</T>
@@ -112,7 +112,7 @@ export function CloseDay({ close }) {
           </Box>
           <Box>
             <T weight="semibold" style={{ fontSize: 16 }}>كم عدّيت بالدرج؟</T>
-            <TextInput value={counted} onChangeText={setCounted} keyboardType="decimal-pad" placeholder="0" placeholderTextColor="#B4BFD0" accessibilityLabel="كم عدّيت بالدرج"
+            <TextInput value={counted} onChangeText={setCounted} amount={cur} keyboardType="decimal-pad" placeholder="0" placeholderTextColor="#B4BFD0" accessibilityLabel="كم عدّيت بالدرج"
               style={{ height: 60, borderRadius: 16, borderWidth: 2, borderColor: C.accent, paddingHorizontal: 16, fontFamily: F.bold, fontSize: 26, color: C.ink, textAlign: 'right', outlineStyle: 'none', writingDirection: 'ltr' }} />
             {diff !== null ? (
               <View style={{ backgroundColor: diff === 0 ? C.greenSoft : diff < 0 ? C.redSoft : C.greenSoft, borderRadius: 14, padding: 12, gap: 2 }}>
@@ -123,7 +123,7 @@ export function CloseDay({ close }) {
             <Field label="ملاحظة (اختياري)" value={note} onChangeText={setNote} placeholder="مثلاً: أعطيت زبون باقي غلط" />
           </Box>
           <Box>
-            <Field label="كم بتترك بالدرج لبكرا؟" value={left} onChangeText={setLeft} placeholder="0" keyboardType="decimal-pad" ltr />
+            <Field label="كم بتترك بالدرج لبكرا؟" value={left} onChangeText={setLeft} amount={cur} placeholder="0" keyboardType="decimal-pad" ltr />
             {take !== null ? <Line label="بتشيل معك" value={money(take, cur)} /> : null}
           </Box>
           <Notice text={err} />

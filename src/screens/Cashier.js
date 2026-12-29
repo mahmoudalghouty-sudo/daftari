@@ -3,7 +3,7 @@ import { anim, play, fly } from '../fx';
 import { Stage } from '../stage';
 import { PrintedReceipt } from '../Paper';
 import { View, Pressable, Platform } from 'react-native';
-import { Overlay, C, F, T, Screen, Button, Notice, Field, Svg, Path } from '../ui';
+import { Overlay, C, F, T, Screen, Button, Notice, Field, Svg, Path, useClear } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { feat } from '../features';
 import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, parseScale, sameScaleCode } from '../store';
@@ -13,7 +13,7 @@ import { sendSale, isOnline } from '../offline';
 import { shareReceipt, printReceipt } from '../receipt';
 import { BarcodeScanner, ScanButton } from '../Scanner';
 import { TextInput } from '../Input';
-import { has, latin } from '../text';
+import { has, latin, best } from '../text';
 import { useBack } from '../back';
 import { useKept } from '../kept';
 
@@ -34,7 +34,7 @@ export function Cashier({ goInventory }) {
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const shown = useMemo(() => {
     const s = q.trim();
-    return products.filter((p) => (cat === 'all' || p.category_id === cat) && (!s || has(p.name, s) || (p.barcode || '') === s || (p.pack_barcode || '') === s));
+    return best(products.filter((p) => (cat === 'all' || p.category_id === cat) && (!s || has(p.name, s) || (p.barcode || '') === s || (p.pack_barcode || '') === s)), s);
   }, [products, q, cat]);
 
   const lines = Object.entries(cart).map(([key, l]) => {
@@ -55,7 +55,7 @@ export function Cashier({ goInventory }) {
   // سطر بالفاتورة لكل (صنف + مقاس + وحدة)
   const addLine = (pid, vid, unit, d) => { play(d > 0 ? 'add' : 'remove', lines.length + 1); if (d > 0) fly('+1'); setCart((c) => {
     const key = `${pid}|${vid || ''}|${unit}`;
-    const v = Math.max(0, Math.round(((c[key] ? c[key].n : 0) + d) * 1000) / 1000);
+    const v = Math.max(0, Math.round(((c[key] ? c[key].n : 0) + d) * 1e6) / 1e6);
     const n = { ...c };
     if (v === 0) delete n[key]; else n[key] = { pid, vid: vid || null, unit, n: v };
     return n;
@@ -82,7 +82,7 @@ export function Cashier({ goInventory }) {
     if (sc) {
       const p = products.find((x) => isWeight(x) && sameScaleCode(x.scale_code, sc.plu));
       if (p) {
-        const w = sc.kg != null ? sc.kg : Number(p.sell_price) > 0 ? Math.round((sc.price / Number(p.sell_price)) * 1000) / 1000 : 0;
+        const w = sc.kg != null ? sc.kg : Number(p.sell_price) > 0 ? Math.round((sc.price / Number(p.sell_price)) * 1e6) / 1e6 : 0;
         if (w > 0) return { p, unit: 'weight', w };
       }
     }
@@ -250,7 +250,7 @@ export function PickSheet({ pick, cur, close, onAdd }) {
   const [w, setW] = useState('');
   const [amt, setAmt] = useState('');
   const price = Number(p.sell_price);
-  const kgFromAmt = num(amt) > 0 && price > 0 ? Math.round((num(amt) / price) * 1000) / 1000 : 0;
+  const kgFromAmt = num(amt) > 0 && price > 0 ? Math.round((num(amt) / price) * 1e6) / 1e6 : 0;
   const weight = num(w) > 0 ? num(w) : kgFromAmt;
   return (
     <Overlay onBack={close}>
@@ -292,7 +292,7 @@ export function PickSheet({ pick, cur, close, onAdd }) {
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}><Field label="الوزن (كيلو)" value={w} onChangeText={(t) => { setW(t); setAmt(''); }} placeholder="مثلاً 0.3" ltr keyboardType="decimal-pad" /></View>
-              <View style={{ flex: 1 }}><Field label={`أو بالمبلغ (${cur === 'ILS' ? '₪' : cur})`} value={amt} onChangeText={(t) => { setAmt(t); setW(''); }} placeholder="مثلاً 10" ltr keyboardType="decimal-pad" /></View>
+              <View style={{ flex: 1 }}><Field label={`أو بالمبلغ (${cur === 'ILS' ? '₪' : cur})`} value={amt} onChangeText={(t) => { setAmt(t); setW(''); }} placeholder="مثلاً 10" amount={cur} ltr keyboardType="decimal-pad" /></View>
             </View>
             {weight > 0 ? (
               <View style={{ backgroundColor: C.page, borderRadius: 14, padding: 12, flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -300,7 +300,7 @@ export function PickSheet({ pick, cur, close, onAdd }) {
                 <T weight="semibold" style={{ fontSize: 15, color: C.accent }}>{money(Math.round(weight * price * 100) / 100, cur)}</T>
               </View>
             ) : null}
-            {kgFromAmt > 0 ? <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>وزّن للزبون {kg(kgFromAmt)} بالضبط</T> : null}
+            {kgFromAmt > 0 ? <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>وزّن للزبون {kg(kgFromAmt)}</T> : null}
             <Button title="ضيف للفاتورة" onPress={() => weight > 0 && onAdd(null, 'weight', weight)} disabled={!(weight > 0)} />
           </>
         )}
@@ -333,9 +333,11 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
   const change = num(given) - total;
   const leave = busy ? () => {} : close;
   useBack(leave);
+  useClear(setErr, [method, cust, given, discTxt, pointsOn]);
 
   async function confirm() {
     setErr('');
+    if (withDiscount && num(discTxt) > subtotal) return setErr(`الخصم أكبر من الفاتورة (${money(subtotal, cur)})`);
     if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
     if (method === 'debt' && !cust) return setErr('اختار الزبون اللي رح ينسجل عليه الدين');
     if (method !== 'debt' && shop.loyalty_on && pointsOn && !cust) return setErr('اختار الزبون اللي بدك تسجّله النقاط');
@@ -378,7 +380,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
   };
 
   return (
-    <Screen>
+    <Screen footer={<><Notice text={err} /><Button title="تأكيد البيع" kind="gold" onPress={confirm} loading={busy} /></>}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <T weight="semibold" style={{ fontSize: 20 }} accessibilityRole="header">الدفع</T>
         <Pressable onPress={leave} accessibilityLabel="سكّر" style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: C.page, alignItems: 'center', justifyContent: 'center' }}>
@@ -393,11 +395,11 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
         showDisc ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -8 }}>
             <T style={{ flex: 1, fontSize: 14, color: C.muted }}>خصم على الفاتورة</T>
-            <TextInput value={discTxt} onChangeText={setDiscTxt} keyboardType="decimal-pad" placeholder="0" autoFocus accessibilityLabel="الخصم"
+            <TextInput value={discTxt} onChangeText={setDiscTxt} amount={cur} keyboardType="decimal-pad" placeholder="0" autoFocus accessibilityLabel="الخصم"
               style={{ width: 110, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: C.accent, textAlign: 'center', fontFamily: F.semibold, fontSize: 16, color: C.ink, outlineStyle: 'none' }} />
           </View>
         ) : (
-          <Pressable onPress={() => setShowDisc(true)} accessibilityRole="button" style={{ marginTop: -8 }}><T weight="medium" style={{ fontSize: 14, color: C.accent }}>+ خصم على الفاتورة</T></Pressable>
+          <Pressable onPress={() => setShowDisc(true)} accessibilityRole="button" style={{ marginTop: -14, minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingEnd: 20 }}><T weight="medium" style={{ fontSize: 14, color: C.accent }}>+ خصم على الفاتورة</T></Pressable>
         )
       ) : null}
       {withDiscount && (disc > 0 || offerSaved > 0) ? <T style={{ fontSize: 13, color: C.green, marginTop: -8 }}>{offerSaved > 0 ? `وفّر ${money(offerSaved, cur)} من العروض` : ''}{offerSaved > 0 && disc > 0 ? ' · ' : ''}{disc > 0 ? `خصم ${money(disc, cur)}` : ''}</T> : null}
@@ -433,7 +435,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
       ) : (
         <View style={{ gap: 12 }}>
           <T weight="semibold" style={{ fontSize: 14 }}>الزبون دفع قديش؟</T>
-          <TextInput value={given} onChangeText={setGiven} keyboardType="decimal-pad" placeholder={String(total)} placeholderTextColor="#B4BFD0" accessibilityLabel="المبلغ اللي دفعه الزبون"
+          <TextInput value={given} onChangeText={setGiven} amount={cur} keyboardType="decimal-pad" placeholder={String(total)} placeholderTextColor="#B4BFD0" accessibilityLabel="المبلغ اللي دفعه الزبون"
             style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.accent, paddingHorizontal: 16, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {cashChips(total).map(([l, v]) => (
@@ -456,13 +458,11 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
             <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: pointsOn ? C.brand : '#fff', borderWidth: pointsOn ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
               {pointsOn ? <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round"><Path d="M5 12l5 5 9-10" /></Svg> : null}
             </View>
-            <T style={{ fontSize: 14 }}>سجّل النقاط لزبون ({Math.floor(total / Number(shop.loyalty_every || 10))} نقطة)</T>
+            <T style={{ fontSize: 14 }}>سجّل النقاط لزبون ({count(Math.floor(total / Number(shop.loyalty_every || 10)), 'نقطة وحدة', 'نقطتين', 'نقاط', 'نقطة')})</T>
           </Pressable>
           {pointsOn ? <CustomerPicker value={cust} onChange={setCust} /> : null}
         </View>
       ) : null}
-      <Notice text={err} />
-      <View style={{ marginTop: 'auto' }}><Button title="تأكيد البيع" kind="gold" onPress={confirm} loading={busy} /></View>
     </Screen>
   );
 }
@@ -505,7 +505,7 @@ export function Done({ sale, onNew }) {
       </View>
       {items.length ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><Button title="ابعت الفاتورة واتساب" kind="secondary" onPress={() => shareReceipt(shop, rs, items, sale.customerPhone)} /></View>
+          <View style={{ flex: 1 }}><Button title="ابعتها واتساب" kind="secondary" onPress={() => shareReceipt(shop, rs, items, sale.customerPhone)} /></View>
           {Platform.OS === 'web' ? <View style={{ flex: 1 }}><Button title="اطبع" kind="secondary" onPress={() => printReceipt(shop, rs, items)} /></View> : null}
         </View>
       ) : null}

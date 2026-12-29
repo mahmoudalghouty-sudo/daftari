@@ -24,7 +24,7 @@ export function useSuppliers(tick) {
 export function DebtSwitch({ value, onChange }) {
   return (
     <View style={{ flexDirection: 'row', backgroundColor: '#E6EBF4', borderRadius: 14, padding: 4 }}>
-      {[['customers', 'الزبائن (إلك)'], ['suppliers', 'الموردين (عليك)']].map(([id, l]) => (
+      {[['customers', 'الزباين (إلك)'], ['suppliers', 'الموردين (عليك)']].map(([id, l]) => (
         <Pressable key={id} onPress={() => onChange(id)} accessibilityRole="tab" accessibilityState={{ selected: value === id }} accessibilityLabel={l}
           style={{ flex: 1, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: value === id ? '#fff' : 'transparent' }}>
           <T weight={value === id ? 'semibold' : 'regular'} style={{ fontSize: 14, color: value === id ? C.accent : C.muted }}>{l}</T>
@@ -191,7 +191,7 @@ export function SupplierPage({ id, close }) {
 
       {mode ? (
         <Card title={mode === 'pay' ? 'دفعتله' : 'حساب قديم عليك إله'}>
-          <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={mode === 'pay' && bal > 0 ? String(bal) : '0'} autoFocus accessibilityLabel="المبلغ"
+          <TextInput value={amount} onChangeText={setAmount} amount={cur} keyboardType="decimal-pad" placeholder={mode === 'pay' && bal > 0 ? String(bal) : '0'} autoFocus accessibilityLabel="المبلغ"
             style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.accent, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
           {mode === 'pay' ? (
             <>
@@ -202,7 +202,7 @@ export function SupplierPage({ id, close }) {
               </View>
               <Pressable onPress={() => setAsExp(!asExp)} accessibilityRole="checkbox" accessibilityState={{ checked: asExp }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: C.accent, backgroundColor: asExp ? C.brand : '#fff', alignItems: 'center', justifyContent: 'center' }}>{asExp ? <T style={{ color: '#fff', fontSize: 13 }}>✓</T> : null}</View>
-                <T style={{ fontSize: 13, flex: 1 }}>سجّلها بالمصاريف (بتنخصم من الكاش اللي معك)</T>
+                <T style={{ fontSize: 13, flex: 1 }}>سجّلها بالمصاريف{method === 'cash' ? ' (بتنخصم من الكاش اللي معك)' : ''}</T>
               </Pressable>
             </>
           ) : null}
@@ -216,7 +216,7 @@ export function SupplierPage({ id, close }) {
       ) : can('expense') ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {bal > 0 ? <View style={{ flex: 1 }}><Button title="سجّل دفعة" onPress={() => { setMode('pay'); setMethod('transfer'); }} /></View> : null}
-          <View style={{ flex: 1 }}><Button title="+ حساب قديم" kind="secondary" onPress={() => setMode('old')} /></View>
+          <View style={{ flex: 1 }}><Button title="حساب قديم" kind="secondary" onPress={() => setMode('old')} /></View>
         </View>
       ) : null}
       {!mode ? <Notice text={err} /> : null}

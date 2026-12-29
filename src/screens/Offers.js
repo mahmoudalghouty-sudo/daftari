@@ -5,7 +5,7 @@ import { C, F, T, Screen, BackButton, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, isWeight, offerLabel } from '../store';
 import { TextInput } from '../Input';
-import { has, parseDate, longDate, DATE_HINT } from '../text';
+import { has, best, parseDate, longDate, DATE_HINT } from '../text';
 
 const Box = ({ children, style }) => <View style={[{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, padding: 16, gap: 12 }, style]}>{children}</View>;
 const TYPES = [['bundle', 'كمية بسعر', '3 بـ10'], ['second', 'التانية أرخص', 'بنص السعر'], ['percent', 'خصم %', 'صنف أو قسم']];
@@ -39,7 +39,7 @@ export function Offers({ close }) {
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const catName = (id) => (categories.find((c) => c.id === id) || {}).name || 'قسم';
   const prod = target && target.type === 'product' ? byId[target.id] : null;
-  const matches = q.trim() ? products.filter((p) => has(p.name, q.trim())).slice(0, 6) : [];
+  const matches = q.trim() ? best(products.filter((p) => has(p.name, q.trim())), q).slice(0, 6) : [];
 
   // حساب سريع: قديش بيوفّر الزبون وقديش بتربح
   const sp = prod ? (prod.has_variants ? effPrice(prod, null) : Number(prod.sell_price)) : 0;
@@ -48,11 +48,11 @@ export function Offers({ close }) {
     const save = num(qty) * sp - num(price);
     const profit = num(price) - num(qty) * Number(prod.buy_price);
     hint = save <= 0 ? ['bad', 'هيك العرض أغلى من السعر العادي'] : [profit < 0 ? 'bad' : 'ok', `الزبون بيوفّر ${money(save, cur)} · ${profit < 0 ? `وإنت بتخسر ${money(-profit, cur)}` : `وإنت لسا بتربح ${money(profit, cur)}`} بالـ${num(qty)} حبات`];
-  } else if (prod && kind === 'second' && num(pct) > 0) {
+  } else if (prod && kind === 'second' && num(pct) > 0 && num(pct) <= 100) {
     const two = 2 * sp - sp * num(pct) / 100;
     const profit = two - 2 * Number(prod.buy_price);
     hint = [profit < 0 ? 'bad' : 'ok', `الحبتين بـ${money(two, cur)} · ${profit < 0 ? `بتخسر ${money(-profit, cur)}` : `بتربح ${money(profit, cur)}`}`];
-  } else if (prod && kind === 'percent' && num(pct) > 0) {
+  } else if (prod && kind === 'percent' && num(pct) > 0 && num(pct) <= 100) {
     const after = sp * (1 - num(pct) / 100);
     const profit = after - Number(prod.buy_price);
     hint = [profit < 0 ? 'bad' : 'ok', `بيصير بـ${money(after, cur)} · ${profit < 0 ? `بتخسر ${money(-profit, cur)} بالحبة` : `بتربح ${money(profit, cur)} بالحبة`}`];
@@ -64,7 +64,7 @@ export function Offers({ close }) {
     if (kind !== 'percent' && target.type !== 'product') return setErr('هاد النوع على صنف واحد بس');
     if ((kind === 'bundle' || kind === 'second') && prod && isWeight(prod)) return setErr('هاد العرض للأصناف اللي بتنباع بالحبة');
     if (kind === 'bundle' && (num(qty) < 2 || !(num(price) > 0))) return setErr(W('اكتب كم حبة وبكم مع بعض'));
-    if (kind !== 'bundle' && !(num(pct) > 0 && num(pct) <= 100)) return setErr('اكتب نسبة الخصم');
+    if (kind !== 'bundle' && !(num(pct) > 0 && num(pct) <= 100)) return setErr(num(pct) > 100 ? 'نسبة الخصم ما بتزيد عن 100' : 'اكتب نسبة الخصم');
     if (ends.trim() && !parseDate(ends)) return setErr(DATE_HINT);
     if (ends.trim() && new Date(parseDate(ends) + 'T23:59:59') < new Date()) return setErr('هاد التاريخ راح، اختار يوم جاي');
     setBusy(true);
@@ -80,7 +80,10 @@ export function Offers({ close }) {
     setOk('العرض اشتغل ✓'); setTarget(null); setQ(''); setPrice(''); setEnds('');
     load(); refresh();
   }
+  useEffect(() => { setErr(''); if (target || q || price) setOk(''); }, [kind, target, q, price, pct, qty, ends]);
+  const [stopping, setStopping] = useState(null);
   async function stop(o) {
+    if (stopping !== o.id) return setStopping(o.id);
     await supabase.from('offers').update({ active: false }).eq('id', o.id);
     load(); refresh();
   }
@@ -114,7 +117,7 @@ export function Offers({ close }) {
                 <T weight="semibold" style={{ fontSize: 14 }}>{title(o)}</T>
                 <T style={{ fontSize: 12, color: C.muted }}>{old ? 'خلصت مدته' : o.ends_on ? `لـ ${longDate(o.ends_on)}` : 'بدون آخر تاريخ'}{st ? ` · انطبق ${st.uses} مرة · وفّر ${money(st.saved, cur)}` : ''}</T>
               </View>
-              {isOwner ? <Pressable onPress={() => stop(o)} accessibilityRole="button" accessibilityLabel={`وقّف العرض ${title(o)}`} style={{ height: 38, paddingHorizontal: 12, borderRadius: 11, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', justifyContent: 'center' }}><T style={{ fontSize: 13, color: C.red }}>وقّف</T></Pressable> : null}
+              {isOwner ? <Pressable onPress={() => stop(o)} accessibilityRole="button" accessibilityLabel={`وقّف العرض ${title(o)}`} style={{ height: 38, paddingHorizontal: 12, borderRadius: 11, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', justifyContent: 'center' }}><T style={{ fontSize: 13, color: C.red }}>{stopping === o.id ? 'متأكد؟' : 'وقّف'}</T></Pressable> : null}
             </View>
           );
         })}

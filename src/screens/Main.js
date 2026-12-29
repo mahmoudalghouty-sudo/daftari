@@ -157,7 +157,7 @@ function Tabs({ onSignOut, openAdmin }) {
     if (t === 'debts' && sub === 'suppliers') setSupView('list');
     if (t === 'home' && sub === 'expenses') setExpView('list');
     if (t === 'home' && sub === 'expense') setExpView('add');
-    if (t === 'home' && sub === 'closeday') setCloseDay(true);
+    if (sub === 'closeday') setCloseDay(true);
     if (sub === 'offers') setOffersView(true);
     if (t === 'inventory' && (sub === 'low' || sub === 'expiring' || sub === 'gaps')) setInvFilter(sub);
     setTick((x) => x + 1);
@@ -167,7 +167,7 @@ function Tabs({ onSignOut, openAdmin }) {
     if (k === 'offers') return setOffersView(true);
     if (k === 'reports') return setReports(true);
     if (k === 'expenses') return setExpView('list');
-    if (k === 'closeday') return go('home', 'closeday');
+    if (k === 'closeday') return go('more', 'closeday');
     if (k === 'settings') return setSettings(true);
     setTool(k);
   };
@@ -194,7 +194,7 @@ function Tabs({ onSignOut, openAdmin }) {
   else if (tool === 'loyalty') body = <Loyalty close={back} />;
   else if (tool === 'activity') body = <Activity close={back} />;
   else if (tool === 'export') body = <Export close={back} />;
-  else if (closeDay) body = <CloseDay close={() => go('home')} />;
+  else if (closeDay) body = <CloseDay close={() => go(tab === 'more' ? 'more' : 'home')} />;
   else if (offersView) body = <Offers close={() => setOffersView(false)} />;
   else if (tab === 'more' && reports) body = <Reports close={() => setReports(false)} />;
   else if (tab === 'more' && settings) body = <Settings close={() => setSettings(false)} onSignOut={onSignOut} />;

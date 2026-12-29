@@ -21,16 +21,28 @@ export function T({ style, weight = 'regular', ...p }) {
   return <Text {...p} style={[{ fontFamily: F[weight], color: C.ink, textAlign: 'right', writingDirection: 'rtl' }, fs ? { lineHeight: Math.round(fs * 1.5) } : null, style]} />;
 }
 
-export function Screen({ children, scroll = true, bg = C.bg }) {
+export function Screen({ children, scroll = true, bg = C.bg, footer }) {
   const staged = useContext(StageCtx); // المسرح بيحرّكها هو
   const inner = <View style={[s.screen, { backgroundColor: bg }, staged ? null : anim.enter]}>{children}</View>;
   if (!scroll) return <View style={{ flex: 1, backgroundColor: bg }}>{inner}</View>;
-  return (
+  const page = (
     <ScrollView style={{ flex: 1, backgroundColor: bg }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
       {inner}
     </ScrollView>
   );
+  if (!footer) return page;
+  // الزر الأساسي بيضل ظاهر تحت مهما طولت الصفحة
+  return (
+    <View style={{ flex: 1, backgroundColor: bg }}>
+      {page}
+      <View style={{ backgroundColor: bg, borderTopWidth: 1, borderTopColor: C.lineSoft }}>
+        <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: Platform.OS === 'web' ? 'min(24px, 5vw)' : 24, paddingVertical: 10, gap: 8 }}>{footer}</View>
+      </View>
+    </View>
+  );
 }
+// رسالة الخطأ بتروح أول ما التاجر يصلّح اللي كاتبه
+export const useClear = (set, on) => useEffect(() => { set(''); }, on);
 
 // نافذة فوق كل الشاشة: بتطلع برّا الصفحة عشان ما تتأثر بطولها ولا بحركتها
 export function Overlay({ children, z = 900, bg = 'rgba(15,23,42,0.45)', label, onBack }) {
@@ -95,7 +107,7 @@ export function Steps({ n, onBack }) {
   );
 }
 
-export function Field({ label, value, onChangeText, placeholder, secure, prefix, ltr, keyboardType, autoCapitalize = 'none', error }) {
+export function Field({ label, value, onChangeText, placeholder, secure, prefix, ltr, keyboardType, autoCapitalize = 'none', error, amount }) {
   const [focus, setFocus] = useState(false);
   const [show, setShow] = useState(false);
   return (
@@ -109,6 +121,7 @@ export function Field({ label, value, onChangeText, placeholder, secure, prefix,
           placeholderTextColor="#94A3B8"
           secureTextEntry={secure && !show}
           keyboardType={keyboardType}
+          amount={amount}
           autoCapitalize={autoCapitalize}
           autoCorrect={false}
           onFocus={() => setFocus(true)}
@@ -128,7 +141,7 @@ export function Field({ label, value, onChangeText, placeholder, secure, prefix,
 }
 
 export function Button({ title, onPress, kind = 'primary', loading, disabled }) {
-  const primary = kind === 'primary'; const gold = kind === 'gold'; // الذهبي لخطوات البيع بس
+  const primary = kind === 'primary'; const danger = kind === 'danger'; const gold = kind === 'gold'; // الذهبي لخطوات البيع بس
   return (
     <Pressable
       onPress={onPress}
@@ -138,7 +151,7 @@ export function Button({ title, onPress, kind = 'primary', loading, disabled }) 
         (disabled || loading) && { opacity: 0.55 }, pressed && { opacity: 0.85 }]}
     >
       {loading ? <ActivityIndicator color={primary ? '#fff' : C.accent} /> :
-        <T weight={primary || gold ? 'bold' : 'medium'} style={{ fontSize: 17, color: primary ? '#fff' : gold ? C.brand : C.ink, textAlign: 'center' }}>{title}</T>}
+        <T weight={primary || gold ? 'bold' : 'medium'} style={{ fontSize: 17, color: primary ? '#fff' : gold ? C.brand : danger ? C.red : C.ink, textAlign: 'center' }}>{title}</T>}
     </Pressable>
   );
 }
@@ -153,10 +166,12 @@ export function LinkText({ title, onPress, color = C.accent }) {
 
 export function Notice({ text, kind = 'error' }) {
   useEffect(() => { if (text && kind === 'error') play('error'); if (text && kind === 'ok') play('success'); }, [text, kind]);
+  const box = useRef(null);
+  useEffect(() => { const el = box.current; if (Platform.OS === 'web' && text && kind !== 'info' && el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [text, kind]);
   if (!text) return null;
   const map = { error: [C.redSoft, C.red], ok: [C.greenSoft, C.green], info: [C.accentTint, '#334155'] };
   return (
-    <View key={text} style={[{ backgroundColor: map[kind][0], borderRadius: 14, padding: 12 }, kind === 'error' ? anim.shake : anim.enter]}>
+    <View ref={box} key={text} style={[{ backgroundColor: map[kind][0], borderRadius: 14, padding: 12 }, kind === 'error' ? anim.shake : anim.enter]}>
       <T style={{ fontSize: 13, lineHeight: 21, color: map[kind][1] }}>{text}</T>
     </View>
   );
@@ -178,12 +193,12 @@ export function CountUp({ value, format = (x) => String(x), style, weight }) {
 }
 
 export const s = StyleSheet.create({
-  screen: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 24, paddingTop: Platform.OS === 'web' ? 24 : 56, paddingBottom: 32, gap: 20 },
+  screen: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: Platform.OS === 'web' ? 'min(24px, 5vw)' : 24, paddingTop: Platform.OS === 'web' ? 24 : 56, paddingBottom: 32, gap: 20 },
   rowCenter: { flexDirection: 'row', alignItems: 'center' },
   back: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
   field: { height: 52, overflow: 'hidden', minWidth: 0, borderRadius: 14, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8, backgroundColor: C.bg },
   input: { flex: 1, minWidth: 0, width: '100%', fontFamily: F.regular, fontSize: 15, color: C.ink, height: '100%', outlineStyle: 'none', paddingHorizontal: 0 },
-  btn: { height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btn: { height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
 });
 
 export { Svg, Path, Circle, Rect };

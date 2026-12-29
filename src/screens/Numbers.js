@@ -17,7 +17,7 @@ function Pills({ items, value, onChange }) {
         const on = id === value;
         return (
           <Pressable key={String(id)} onPress={() => onChange(id)} accessibilityRole="radio" accessibilityState={{ checked: on }}
-            style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: on ? C.ink : C.lineSoft, backgroundColor: on ? C.ink : '#fff', justifyContent: 'center' }}>
+            style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: on ? C.brand : C.lineSoft, backgroundColor: on ? C.brand : '#fff', justifyContent: 'center' }}>
             <T weight="medium" style={{ fontSize: 14, color: on ? '#fff' : C.ink }}>{label}</T>
           </Pressable>
         );
@@ -97,10 +97,10 @@ export function SlowItems({ close, openOffers }) {
           <Box style={{ backgroundColor: '#FFF7ED', borderColor: '#FED7AA' }}>
             <Muted style={{ color: '#9A3412' }}>مصاري قاعدة بالبضاعة الراكدة</Muted>
             <T weight="bold" style={{ fontSize: 24, color: '#B45309' }}>{money(stuck, cur)}</T>
-            <Muted style={{ color: '#9A3412' }}>{count(rows.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} · فكّر تعمل عليهم عرض أو ما تطلب منهم تاني</Muted>
+            <Muted style={{ color: '#9A3412' }}>{rows.length === 0 ? 'ولا صنف راكد' : <>{count(rows.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} · فكّر تعمل عليهم عرض أو ما تطلب منهم تاني</>}</Muted>
           </Box>
           <Box style={{ gap: 0 }}>
-            {rows.length === 0 ? <Muted style={{ paddingVertical: 6 }}>ممتاز، كل بضاعتك بتتحرك</Muted> : rows.map((r) => (
+            {rows.length === 0 ? <Muted style={{ paddingVertical: 6 }}>ما في بضاعة راكدة بهالمدة</Muted> : rows.map((r) => (
               <View key={r.product_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#EEF1F6', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{r.name}</T>
@@ -197,11 +197,11 @@ export function Loyalty({ close }) {
           <TextInput value={q} onChangeText={setQ} placeholder="دوّر على زبون" placeholderTextColor="#94A3B8" accessibilityLabel="دوّر على زبون"
             style={{ height: 46, borderRadius: 12, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, fontFamily: F.regular, fontSize: 14, color: C.ink, textAlign: 'right', outlineStyle: 'none', marginBottom: 6 }} />
         ) : null}
-        {!list ? <ActivityIndicator color={C.accent} /> : shown.length === 0 ? <Muted style={{ paddingVertical: 6 }}>{shop.loyalty_on ? 'لسا ما حدا جمّع نقاط. لما تبيع، علّم «سجّل النقاط لزبون» بشاشة الدفع.' : 'شغّل النقاط عشان الزباين يبلشو يجمّعو'}</Muted> : shown.map((c) => (
+        {!list ? <ActivityIndicator color={C.accent} /> : shown.length === 0 ? <Muted style={{ paddingVertical: 6 }}>{shop.loyalty_on ? 'ما في زبون معه نقاط هلأ. لما تبيع، علّم «سجّل النقاط لزبون» بشاشة الدفع.' : 'شغّل النقاط عشان الزباين يبلشوا يجمّعوا'}</Muted> : shown.map((c) => (
           <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
             <View style={{ flex: 1 }}>
               <T weight="medium" style={{ fontSize: 14 }}>{c.name}</T>
-              <Muted>{Number(c.points)} نقطة · بتسوى {money(Number(c.points) * Number(shop.loyalty_value || 0), cur)}</Muted>
+              <Muted>{count(Number(c.points), 'نقطة وحدة', 'نقطتين', 'نقاط', 'نقطة')} · بتسوى {money(Number(c.points) * Number(shop.loyalty_value || 0), cur)}</Muted>
             </View>
             {can('discount') ? (
               <Pressable onPress={() => { setPick(c); setPts(String(Number(c.points))); }} accessibilityRole="button" accessibilityLabel={`استبدل نقاط ${c.name}`}
@@ -238,7 +238,7 @@ export function Activity({ close }) {
   }
   return (
     <Screen bg={C.page}>
-      <Head title="سجل العمليات" sub="مين عمل شو بالمحل" close={close} />
+      <Head title="سجل العمليات" sub="الإلغاءات والخصومات والأسعار والدرج والمرتجعات" close={close} />
       <Pills items={KINDS} value={kind} onChange={setKind} />
       {!rows ? <ActivityIndicator color={C.accent} /> : rows.length === 0 ? <Box><Muted>ما في عمليات هون لسا</Muted></Box> : groups.map(([d, list]) => (
         <View key={d} style={{ gap: 8 }}>

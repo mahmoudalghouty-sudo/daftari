@@ -14,11 +14,13 @@ export function money(n, cur = 'ILS') {
   const s = v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   // السالب: الإشارة لازم تضل جنب الرقم حتى بالعربي
   const sym = curSym(cur);
-  return v < 0 ? `${sym} \u2066${s}\u2069` : `${sym} ${s}`;
+  // فراغ ما بينكسر: الرقم ما بينفصل عن العملة
+  return v < 0 ? `${sym}\u00A0\u2066${s}\u2069` : `${sym}\u00A0${s}`;
 }
 // عدّ بالعربي: صنف واحد، صنفين، 3 أصناف، 11 صنف
 export function count(n, one, two, few, many) {
   n = Number(n);
+  if (n === 0) return `ولا ${many}`;
   if (n === 1) return one;
   if (n === 2) return two;
   if (n >= 3 && n <= 10) return `${n} ${few}`;
@@ -150,7 +152,7 @@ export function stockState(p) {
 }
 export function expiringSoon(p, days) {
   if (days == null) days = p.expiry_alert_days != null ? Number(p.expiry_alert_days) : 7;
-  if (!p.expiry_date) return false;
+  if (!p.expiry_date || !(Number(p.qty) > 0)) return false; // خلص؟ ما في إشي يخرب
   const d = new Date(p.expiry_date + 'T00:00:00');
   return (d - new Date()) / 86400000 <= days;
 }
