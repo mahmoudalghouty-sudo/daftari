@@ -24,11 +24,17 @@ def js(ws,e):
 def start(): sh('shell am start -W -n app.daftari/.MainActivity')
 def step(name,f):
     try: f()
-    except Exception as e: say(name,False,repr(e))
+    except Exception as e:
+        global ws
+        say(name,False,repr(e)+' pid='+sh('shell pidof app.daftari')+' '+sh("shell dumpsys activity exit-info app.daftari | grep -E 'reason=|description=' | head -4")); open(out+'/logcat-'+name+'.txt','w').write(sh('logcat -d -t 1500')); start(); time.sleep(8); ws=connect()
 print(sh(f'install -r {apk}',200)); time.sleep(20); sh('logcat -c'); start(); time.sleep(14); shot('1-home'); ws=connect()
 def a():
     say('opens',  'حساب جديد' in js(ws,'document.body.innerText'), js(ws,'navigator.userAgent')); say('bridge ready',js(ws,'window.__shell')==1); say('size',True,js(ws,'[innerWidth,innerHeight,document.documentElement.scrollWidth].join()'))
 step('open',a)
+def r():
+    global ws
+    p=sh('shell pidof app.daftari'); q=sh("shell ps -A | grep -E 'webview.*sandboxed' | awk '{print $2}'").split(); sh('root'); time.sleep(3); [sh('shell kill -9 '+x) for x in q]; time.sleep(9); ws=connect(); say('comes back when the web view is killed', sh('shell pidof app.daftari')==p and 'حساب جديد' in js(ws,'document.body.innerText'), (p,q))
+step('killed',r)
 def tapjs(l): return js(ws,"(()=>{const e=[...document.querySelectorAll('[role=button]')].filter(x=>x.innerText.trim()=='%s').pop();if(!e)return 0;const r=e.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio].join()})()"%l)
 def tap(l,dy=0):
     x,y=tapjs(l).split(','); off=js(ws,'0') or 0; sh(f'shell input tap {int(float(x))} {int(float(y))+dy}')

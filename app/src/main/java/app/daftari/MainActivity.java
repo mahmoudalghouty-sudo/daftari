@@ -87,13 +87,14 @@ public class MainActivity extends Activity {
     if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
   }
 
-  @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
-  @Override protected void onPause() { super.onPause(); web.onPause(); CookieManager.getInstance().flush(); }
-  @Override protected void onResume() { super.onResume(); web.onResume(); }
-  @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+  @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); if (web != null) web.saveState(out); }
+  @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); CookieManager.getInstance().flush(); }
+  @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+  @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
 
   // زر الرجوع: إذا في شاشة مفتوحة جوّا التطبيق بيسكّرها، وإلا بيطلع
   @Override public void onBackPressed() {
+    if (web == null) return;
     if (!ours(Uri.parse(String.valueOf(web.getUrl())))) { moveTaskToBack(true); return; }
     web.evaluateJavascript("(function(){if(window.history.state&&window.history.state.daftari){window.history.back();return 1}return 0})()",
       r -> { if (!"1".equals(r)) moveTaskToBack(true); });
@@ -115,6 +116,14 @@ public class MainActivity extends Activity {
     }
     @Override public void onPageStarted(WebView v, String url, Bitmap i) { if (ours(Uri.parse(url))) v.evaluateJavascript(SHIM, null); }
     @Override public void onPageFinished(WebView v, String url) { if (ours(Uri.parse(url))) v.evaluateJavascript(SHIM, null); }
+    // إذا التلفون سكّر شاشة الويب (ذاكرة قليلة مثلاً) منفتحها من جديد بدل ما يطلع التطبيق كله
+    @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+      if (v != web) { v.destroy(); return true; }
+      ((android.view.ViewGroup) v.getParent()).removeView(v);
+      v.destroy(); web = null;
+      recreate();
+      return true;
+    }
     @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
       if (!r.isForMainFrame()) return;
       String page = "<!doctype html><html dir=rtl lang=ar><meta name=viewport content='width=device-width'><body style='margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F5F5FA;color:#0F172A;font-family:sans-serif;text-align:center'>"
