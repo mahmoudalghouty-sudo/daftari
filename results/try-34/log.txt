@@ -1,0 +1,21 @@
+OK  opens Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36 DaftariApp/2.0
+OK  bridge ready 
+OK  size 412,842,412
+OK  comes back when the web view is killed ('4158', ['4231'])
+OK  login page opens 
+OK  typing 
+OK  page shrinks for keyboard 574
+OK  back closes the page topResumedActivity=ActivityRecord{592ec78 u0 app.daftari/.MainActivity t8}
+OK  whatsapp link leaves the app topResumedActivity=ActivityRecord{8912238 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity t9}
+OK  call opens dialer topResumedActivity=ActivityRecord{a8f00c6 u0 com.google.android.dialer/com.android.dialer.main.impl.MainActivity t10}
+OK  page still there 
+OK  file saved total 8
+-rwxrwx--- 1 u0_a181 media_rw 13 2026-12-29 22:20 نسخة-دفتري.json
+OK  print screen opens topResumedActivity=ActivityRecord{d413050 u0 com.android.printspooler/.ui.PrintActivity t8}
+OK  asks for camera 
+OK  camera works on camera2 0, facing back 480
+OK  sound engine 
+OK  offline copy ready true daftari-v1 9
+OK  works with no internet 
+OK  retry works 
+OK  no crashes 
