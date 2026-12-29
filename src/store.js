@@ -17,6 +17,8 @@ export function money(n, cur = 'ILS') {
   // فراغ ما بينكسر: الرقم ما بينفصل عن العملة
   return v < 0 ? `${sym}\u00A0\u2066${s}\u2069` : `${sym}\u00A0${s}`;
 }
+// خط الرقم بيصغر لو المبلغ طويل، عشان ما ينكسر على سطرين بالمربعات الصغيرة
+export const fit = (v, base = 16, room = 7) => { const n = String(v).replace(/[\u2066\u2069]/g, '').length; return n <= room ? base : Math.max(10, Math.floor((base * room * 2) / n) / 2); };
 // عدّ بالعربي: صنف واحد، صنفين، 3 أصناف، 11 صنف
 export function count(n, one, two, few, many) {
   n = Number(n);

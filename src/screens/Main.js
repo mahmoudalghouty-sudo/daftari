@@ -233,7 +233,7 @@ function Tabs({ onSignOut, openAdmin }) {
       <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8, paddingBottom: 18, flexDirection: 'row' }}>
         <View style={{ flexDirection: 'row', width: '100%', maxWidth: wide ? 760 : 480, alignSelf: 'center', marginHorizontal: 'auto' }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 4, right: 0, width: `${100 / bar.length}%`, alignItems: 'center', transform: [{ translateX: `${-100 * at}%` }], transitionProperty: 'transform', transitionDuration: '360ms', transitionTimingFunction: 'cubic-bezier(.3,1.35,.5,1)' }}>
-            <View style={{ width: 48, height: 30, borderRadius: 99, backgroundColor: C.goldSoft }} />
+            <View key={at} style={[{ width: 48, height: 30, borderRadius: 99, backgroundColor: C.goldSoft }, anim.stretch]} />
           </View>
           {bar.map(([id, label, d], i) => {
             const on = id === tab;

@@ -6,16 +6,21 @@ const get = (k) => { try { return window.localStorage.getItem(k); } catch (e) { 
 const put = (k, v) => { try { window.localStorage.setItem(k, v); } catch (e) {} };
 let on = !web || get('fx:sound') !== 'off';
 let moving = !web || get('fx:motion') !== 'off';
-const calm = () => web && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () => web && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const force = () => web && get('fx:motion') === 'force'; // تلفونه موقّف الحركات، بس هو شغّلها من إعدادات التطبيق
+const calm = () => still() && !force();
+export const phoneStill = () => still();
 
 export const soundOn = () => on;
 export function setSound(v) { on = !!v; put('fx:sound', on ? 'on' : 'off'); if (on) play('success'); }
-export const motionSetting = () => moving;
+export const motionSetting = () => moving && !calm();
 export const motionOn = () => web && moving && !calm() && !!window.Element && !!window.Element.prototype.animate;
 export function setMotion(v) {
-  moving = !!v; put('fx:motion', moving ? 'on' : 'off');
-  if (web) document.documentElement.toggleAttribute('data-still', !moving);
+  moving = !!v; put('fx:motion', !moving ? 'off' : still() ? 'force' : 'on');
+  mark();
 }
+
+const mark = () => { if (web) document.documentElement.toggleAttribute('data-still', !moving || calm()); };
 
 // ───────── الأصوات ─────────
 let ctx = null; let bus = null; let room = null;
@@ -100,9 +105,18 @@ const A = web ? StyleSheet.create({
   stamp: kf({ '0%': { opacity: 0, transform: 'rotate(-24deg) scale(2.6)' }, '55%': { opacity: 1, transform: 'rotate(-11deg) scale(.93)' }, '100%': { opacity: 1, transform: 'rotate(-11deg) scale(1)' } }, '420ms', { animationTimingFunction: 'cubic-bezier(.5,0,.3,1)' }),
   beam: kf({ '0%': { transform: 'translateY(-13px)' }, '50%': { transform: 'translateY(13px)' }, '100%': { transform: 'translateY(-13px)' } }, '2400ms', { animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }),
   shut: kf({ '0%': { transform: 'translateY(-100%)' }, '100%': { transform: 'translateY(0)' } }, '640ms', { animationDelay: '200ms', animationTimingFunction: 'steps(9, end)' }),
+  // شمس وقمر الرئيسية: بتطلع بنعومة وبعدين بتتنفّس
+  dawn: kf({ '0%': { opacity: 0, transform: 'translateY(46px) scale(.8)' }, '100%': { opacity: 1, transform: 'translateY(0) scale(1)' } }, '1500ms', { animationTimingFunction: 'cubic-bezier(.16,.84,.3,1)' }),
+  breathe: kf({ '0%': { opacity: 0.75, transform: 'scale(1)' }, '50%': { opacity: 1, transform: 'scale(1.1)' }, '100%': { opacity: 0.75, transform: 'scale(1)' } }, '7000ms', { animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }),
+  drift: kf({ '0%': { transform: 'translateX(-14px)' }, '50%': { transform: 'translateX(16px)' }, '100%': { transform: 'translateX(-14px)' } }, '16000ms', { animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }),
+  twinkle: kf({ '0%': { opacity: 0.2 }, '50%': { opacity: 0.95 }, '100%': { opacity: 0.2 } }, '3600ms', { animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }),
+  sway: kf({ '0%': { transform: 'translateY(3px) rotate(-1.5deg)' }, '50%': { transform: 'translateY(-4px) rotate(1.5deg)' }, '100%': { transform: 'translateY(3px) rotate(-1.5deg)' } }, '5200ms', { animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }),
+  grow: kf({ '0%': { transform: 'scaleX(0)' }, '100%': { transform: 'scaleX(1)' } }, '900ms', { animationDelay: '160ms', animationTimingFunction: 'cubic-bezier(.2,.85,.25,1)', transformOrigin: 'right center' }),
+  stretch: kf({ '0%': { transform: 'scale(1,1)' }, '38%': { transform: 'scale(1.7,.72)' }, '72%': { transform: 'scale(.92,1.06)' }, '100%': { transform: 'scale(1,1)' } }, '440ms', { animationTimingFunction: 'ease-out' }),
+  petal: kf({ '0%': { opacity: 0, transform: 'translateY(0) scale(.3)' }, '18%': { opacity: 1, transform: 'translateY(-34px) scale(1)' }, '100%': { opacity: 0, transform: 'translateY(-190px) scale(.7) rotate(160deg)' } }, '2600ms', { animationTimingFunction: 'cubic-bezier(.2,.6,.4,1)' }),
   sheen: kf({ '0%': { transform: 'translateX(-160%) skewX(-18deg)' }, '100%': { transform: 'translateX(520%) skewX(-18deg)' } }, '1300ms', { animationDelay: '500ms', animationTimingFunction: 'ease-in-out' }),
 }) : {};
-const NAMES = ['enter', 'line', 'pop', 'ring', 'shake', 'slideUp', 'bump', 'print', 'stamp', 'beam', 'shut', 'sheen'];
+const NAMES = ['enter', 'line', 'pop', 'ring', 'shake', 'slideUp', 'bump', 'print', 'stamp', 'beam', 'shut', 'sheen', 'dawn', 'breathe', 'drift', 'twinkle', 'sway', 'grow', 'petal', 'stretch'];
 export const anim = { ...Object.fromEntries(NAMES.map((n) => [n, A[n] || null])), delay: (ms) => (web ? { animationDelay: `${ms}ms` } : null) };
 
 // آخر كبسة: من وين الشاشة الجديدة لازم تنفتح
@@ -143,7 +157,8 @@ export function fly(text, toId = 'bill-total') {
 export function installTouchFx() {
   if (!web || typeof document === 'undefined' || window.__fx) return;
   window.__fx = true;
-  document.documentElement.toggleAttribute('data-still', !moving);
+  mark();
+  try { window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', mark); } catch (e) {}
   const css = `
   ${BTN.split(',').join(',')},[data-fx]{transition:transform .22s ${SPRING},box-shadow .18s,background-color .22s,border-color .22s,opacity .2s;-webkit-tap-highlight-color:transparent;user-select:none}
   ${BTN.split(',').map((x) => x + ':active').join(',')}{transform:scale(.965);transition-duration:.08s}
@@ -153,8 +168,7 @@ export function installTouchFx() {
   input,textarea{transition:border-color .2s,box-shadow .2s}
   *{scrollbar-width:thin}
   [data-ghost],[data-ghost] *{animation:none!important;transition:none!important}
-  [data-still] *{animation:none!important;transition:none!important}
-  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}`;
+  [data-still] *{animation:none!important;transition:none!important}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   let wait = null;
   const fire = () => { if (!wait) return; clearTimeout(wait.id); const p = wait.p; wait = null; if (p.el.getAttribute('role') !== 'tab') play('tap'); ink(p); };

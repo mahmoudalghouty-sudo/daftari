@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, ActivityIndicator, Platform } from 'react-native';
-import { C, F, T, Screen, BackButton, Button, Notice, Svg, Path } from '../ui';
+import { C, F, T, Screen, BackButton, Button, Notice, Svg, Path, CountUp } from '../ui';
+import { Empty } from '../Empty';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, kg, count } from '../store';
 import { Chips, Card } from './Inventory';
@@ -85,7 +86,7 @@ export function SalesList({ close, openSale, initial = 'all' }) {
       <Head title="المبيعات" sub="كل الفواتير" onBack={close} />
       <View style={{ backgroundColor: C.brand, borderRadius: 22, padding: 18, gap: 6 }}>
         <T style={{ fontSize: 13, color: '#D9D9EC' }}>{{ day: 'مبيعات اليوم', yesterday: 'مبيعات مبارح', week: 'مبيعات هالأسبوع', month: 'مبيعات هالشهر' }[range]}</T>
-        <T weight="bold" style={{ fontSize: 30, color: '#fff' }}>{money(sum ? sum.sales : 0, cur)}</T>
+        <CountUp weight="bold" style={{ fontSize: 30, color: '#fff' }} value={sum ? Number(sum.sales) : 0} format={(x) => money(x, cur)} />
         <T style={{ fontSize: 13, color: '#D9D9EC' }}>
           {sum ? count(sum.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة') : '…'}
           {sum && sum.pending ? ` · ${count(sum.pending, 'تحويل واحد', 'تحويلين', 'تحويلات', 'تحويل')} بستنى تأكيد` : ''}
@@ -101,7 +102,7 @@ export function SalesList({ close, openSale, initial = 'all' }) {
       </View>
       <Notice text={err} kind="info" />
       {!rows ? <ActivityIndicator color={C.accent} /> : null}
-      {rows && !shown.length && !err ? <T style={{ textAlign: 'center', color: C.muted, paddingVertical: 20 }}>ما في فواتير هون.</T> : null}
+      {rows && !shown.length && !err ? <Empty art="shop" text="ما في فواتير هون" /> : null}
       {groups.map((g) => (
         <View key={g.k} style={{ gap: 6 }}>
           {range !== 'day' && range !== 'yesterday' ? <T weight="medium" style={{ fontSize: 13, color: C.muted, paddingHorizontal: 4 }}>{g.label}</T> : null}

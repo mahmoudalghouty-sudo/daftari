@@ -606,7 +606,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
       <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.lineSoft, padding: 16, gap: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <T style={{ fontSize: 14, color: C.muted }}>{online ? `المطلوب · فاتورة ${shop.next_invoice}` : 'المطلوب · بدون نت'}</T>
-          <T weight="bold" style={{ fontSize: 28 }}>{money(pay, cur)}</T>
+          <View testID="pay-total"><T weight="bold" style={{ fontSize: 28 }}>{money(pay, cur)}</T></View>
         </View>
         {cr > 0 ? <T style={{ fontSize: 13, color: C.green }}>الحساب {money(total, cur)} · من رصيدها {money(cr, cur)}</T> : null}
         {offerSaved > 0 ? <T style={{ fontSize: 13, color: C.green }}>وفّر {money(offerSaved, cur)} من العروض</T> : null}

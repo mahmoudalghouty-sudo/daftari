@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable } from 'react-native';
-import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path, useClear } from '../ui';
+import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path, useClear, CountUp } from '../ui';
+import { anim } from '../fx';
+import { Empty } from '../Empty';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num } from '../store';
 import { saveRow, cacheGet, cacheSet, isNetErr, markOffline, isOnline } from '../offline';
@@ -71,7 +73,7 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
           <View style={{ gap: 6 }}>
             <T style={{ fontSize: 14, color: C.muted }}>{old ? 'مصاريف الشهر الماضي' : 'مصاريف هالشهر'}</T>
-            <T weight="bold" style={{ fontSize: 30 }}>{money(monthTotal, cur)}</T>
+            <CountUp weight="bold" style={{ fontSize: 30 }} value={monthTotal} format={(x) => money(x, cur)} />
           </View>
           {diff !== null ? (
             <View style={{ backgroundColor: diff <= 0 ? C.greenSoft : C.redSoft, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, flexShrink: 1 }}>
@@ -81,7 +83,7 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
         </View>
         {parts.length ? (
           <>
-            <View style={{ flexDirection: 'row', height: 14, borderRadius: 99, overflow: 'hidden', gap: 2 }}>
+            <View key={range === 'last' ? 'l' : 'm'} style={[{ flexDirection: 'row', height: 14, borderRadius: 99, overflow: 'hidden', gap: 2 }, anim.grow]}>
               {parts.map(([k, v]) => <View key={k} style={{ flex: v, backgroundColor: KINDS[k][2] }} />)}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
@@ -106,7 +108,7 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
       </View>
       <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
         {rows === null ? <T style={{ color: C.muted, textAlign: 'center', paddingVertical: 24 }}>لحظة…</T> :
-          list.length === 0 ? <T style={{ color: C.muted, textAlign: 'center', paddingVertical: 24 }}>ما في مصاريف هون</T> :
+          list.length === 0 ? <Empty art="coin" text="ما في مصاريف هون" /> :
           list.map((e, i) => {
             const k = KINDS[e.kind] || KINDS.other;
             return (

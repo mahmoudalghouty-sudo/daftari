@@ -1,9 +1,11 @@
 import { ClothesHomeBits } from './ClothesTools';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
+import { Sky } from '../Sky';
+import { Empty } from '../Empty';
 import { C, T, Screen, Svg, Path, CountUp, Split } from '../ui';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
-import { useShop, money, stockState, fmtQty, expiringSoon, count } from '../store';
+import { useShop, money, stockState, fmtQty, expiringSoon, count, fit } from '../store';
 import { cacheGet, cacheSet, useSync, isNetErr, markOffline, isOnline } from '../offline';
 import { Logo } from '../Logo';
 import { canSuppliers } from './Suppliers';
@@ -133,6 +135,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
       ) : null}
 
       <View style={{ backgroundColor: C.brand, borderRadius: 24, padding: 20, gap: 14, overflow: 'hidden' }}>
+        <Sky />
         {shine ? <View key={shine} pointerEvents="none" style={[{ position: 'absolute', top: -20, bottom: -20, left: 0, width: 70, backgroundColor: 'rgba(255,255,255,0.16)' }, anim.sheen]} /> : null}
         <View style={{ gap: 4 }}>
           <T style={{ fontSize: 14, color: '#D9D9EC' }}>مبيعات اليوم</T>
@@ -141,12 +144,12 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
           <T style={{ fontSize: 13, color: '#D9D9EC' }}>تحويل {money(sum ? sum.transfer : 0, cur)} · كاش {money(sum ? sum.cash : 0, cur)}{sum && Number(sum.debt) > 0 ? ` · دين ${money(sum.debt, cur)}` : ''}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {showMoney ? <Mini label="الربح" value={money(sum ? sum.profit : 0, cur)} /> : null}
-          {showMoney && !market && !clothes ? <Mini label="المصاريف" value={money(sum ? sum.expenses : 0, cur)} /> : null}
-          {clothes ? <Mini label="تبديلات" value={String(sum ? sum.exchanges || 0 : 0)} /> : null}
-          {clothes && sum && Number(sum.deposits) > 0 ? <Mini label="عرابين" value={money(sum.deposits, cur)} /> : null}
-          <Mini label="الفواتير" value={String(sum ? sum.invoices : 0)} />
-          {market && drawer ? <Mini label="بالدرج" value={money(drawer.expected, cur)} /> : null}
+          {showMoney ? <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="الربح" value={money(sum ? sum.profit : 0, cur)} /> : null}
+          {showMoney && !market && !clothes ? <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="المصاريف" value={money(sum ? sum.expenses : 0, cur)} /> : null}
+          {clothes ? <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="تبديلات" value={String(sum ? sum.exchanges || 0 : 0)} /> : null}
+          {clothes && sum && Number(sum.deposits) > 0 ? <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="عرابين" value={money(sum.deposits, cur)} /> : null}
+          <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="الفواتير" value={String(sum ? sum.invoices : 0)} />
+          {market && drawer ? <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="بالدرج" value={money(drawer.expected, cur)} /> : null}
         </View>
         {market || clothes ? (
           <Pressable onPress={() => go('cashier')} accessibilityRole="button" style={{ height: 54, borderRadius: 16, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' }}>
@@ -247,7 +250,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
           <T weight="semibold" style={{ fontSize: 16 }}>آخر المبيعات</T>
           <Pressable onPress={() => go('home', 'sales')} accessibilityRole="button" accessibilityLabel="شوف كل المبيعات"><T style={{ fontSize: 13, color: C.accent }}>شوف الكل ‹</T></Pressable>
         </View>
-        {recent.length === 0 ? <T style={{ color: C.muted, paddingVertical: 8 }}>لسا ما في مبيعات</T> : recent.map((s, i) => (
+        {recent.length === 0 ? <Empty art="shop" text="المحل جاهز، ناقصه أول بيعة" /> : recent.map((s, i) => (
           <Pressable key={s.id} onPress={() => go('home', { sale: s.id })} accessibilityRole="button" accessibilityLabel={`فاتورة ${s.invoice_no}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < recent.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6', opacity: s.voided_at ? 0.55 : 1 }}>
             <View style={{ flex: 1 }}>
               <T weight="medium" style={{ fontSize: 14 }}>فاتورة {s.invoice_no}{s.voided_at ? ' · ملغية' : ''}</T>
@@ -271,10 +274,10 @@ const dayTag = (d) => {
   return new Date(d).toLocaleDateString('ar-JO-u-nu-latn', { day: 'numeric', month: 'numeric' }) + ' ';
 };
 
-const Mini = ({ label, value }) => (
-  <View style={{ flex: 1, backgroundColor: '#2E2E57', borderRadius: 16, padding: 12, gap: 4 }}>
+const Mini = ({ label, value, tight }) => (
+  <View style={{ flex: 1, minWidth: 0, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 16, padding: tight ? 9 : 11, gap: 4 }}>
     <T style={{ fontSize: 12, color: '#D9D9EC' }}>{label}</T>
-    <T weight="semibold" style={{ fontSize: 16, color: '#fff' }}>{value}</T>
+    <T weight="semibold" numberOfLines={1} style={{ fontSize: fit(value, 16, tight ? 5 : 8.3), lineHeight: 24, color: '#fff' }}>{value}</T>
   </View>
 );
 

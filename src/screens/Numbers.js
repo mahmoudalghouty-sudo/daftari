@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field } from '../ui';
+import { anim } from '../fx';
+import { Empty } from '../Empty';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count, fmtQty } from '../store';
 import { Head } from './OwnerTools';
@@ -62,7 +64,7 @@ export function CatProfit({ close }) {
                     <T weight="bold" style={{ color: Number(r.profit) >= 0 ? C.green : C.red }}>{money(r.profit, cur)}</T>
                   </View>
                   <View style={{ height: 8, borderRadius: 99, backgroundColor: '#EEF1F6', overflow: 'hidden' }}>
-                    <View style={{ width: `${Math.max(2, Math.round((Math.max(0, Number(r.profit)) / max) * 100))}%`, height: '100%', backgroundColor: C.green }} />
+                    <View style={[{ width: `${Math.max(2, Math.round((Math.max(0, Number(r.profit)) / max) * 100))}%`, height: '100%', backgroundColor: C.green }, anim.grow]} />
                   </View>
                   <Muted>باع {money(r.sales, cur)} · بتربح {m}% من كل بيعة</Muted>
                 </View>
@@ -240,7 +242,7 @@ export function Activity({ close }) {
     <Screen bg={C.page}>
       <Head title="سجل العمليات" sub="الإلغاءات والخصومات والأسعار والديون والدرج والمرتجعات" close={close} />
       <Pills items={KINDS} value={kind} onChange={setKind} />
-      {!rows ? <ActivityIndicator color={C.accent} /> : rows.length === 0 ? <Box><Muted>ما في عمليات هون لسا</Muted></Box> : groups.map(([d, list]) => (
+      {!rows ? <ActivityIndicator color={C.accent} /> : rows.length === 0 ? <Box><Empty art="book" text="ما في عمليات هون لسا" /></Box> : groups.map(([d, list]) => (
         <View key={d} style={{ gap: 8 }}>
           <T weight="semibold" style={{ fontSize: 13, color: C.muted }}>{d}</T>
           <Box style={{ gap: 0, paddingVertical: 4 }}>

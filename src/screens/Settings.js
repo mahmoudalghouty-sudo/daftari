@@ -8,7 +8,7 @@ import { TYPE_NAMES } from './Auth';
 import { Chips, Card, Toggle } from './Inventory';
 import { waNumber } from './Debts';
 import { TermsScreen } from './Terms';
-import { soundOn, setSound, motionSetting, setMotion } from '../fx';
+import { soundOn, setSound, motionSetting, setMotion, phoneStill } from '../fx';
 import { Stage } from '../stage';
 import { ClothesSettings } from './ClothesTools';
 
@@ -620,7 +620,7 @@ function SoundCard() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <T style={{ fontSize: 14 }}>حركات التطبيق</T>
-          <T style={{ fontSize: 12, color: C.muted }}>طفّيها إذا التلفون بطيء</T>
+          <T style={{ fontSize: 12, color: C.muted }}>{phoneStill() && !mv ? 'تلفونك موقّف الحركات. شغّلها من هون لمعلّم بس' : 'طفّيها إذا التلفون بطيء'}</T>
         </View>
         <Toggle on={mv} label="حركات التطبيق" onPress={() => { setMotion(!mv); setMv(!mv); }} />
       </View>

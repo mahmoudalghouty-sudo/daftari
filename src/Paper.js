@@ -1,9 +1,10 @@
 // لمستين خاصات بمعلّم: الفاتورة بتنطبع وبتنختم، وباب المحل بينزل آخر النهار
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { C, T, Svg, Path } from './ui';
 import { anim, play, motionOn } from './fx';
 import { money, kg } from './store';
+import { supabase } from './supabase';
 
 const later = (list) => { const ids = list.map(([ms, f]) => setTimeout(f, ms)); return () => ids.forEach(clearTimeout); };
 const Dash = () => <View style={{ borderTopWidth: 1, borderTopColor: '#C9D2E3', borderStyle: 'dashed', marginVertical: 2 }} />;
@@ -85,6 +86,28 @@ export function ClosingShop({ exact }) {
         </View>
       </View>
       <Stamp text="تسكّر" color={C.gold} delay={1120} style={{ position: 'absolute', bottom: 38, zIndex: 4, backgroundColor: '#2A2A52' }} />
+    </View>
+  );
+}
+
+// أول بيعة بالنهار: استفتاحية، ورق ذهبي بيطلع بهدوء
+export function Opening({ shopId, sale }) {
+  const [first, setFirst] = useState(false);
+  useEffect(() => {
+    if (sale.offline) return undefined;
+    let live = true;
+    supabase.rpc('today_summary', { p_shop: shopId }).then(({ data }) => { if (live && data && Number(data.invoices) === 1) setFirst(true); }, () => {});
+    return () => { live = false; };
+  }, []);
+  if (!first) return null;
+  return (
+    <View style={[{ alignItems: 'center' }, anim.enter, anim.delay(350)]}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 0, right: 0, height: 0 }}>
+        {Array.from({ length: 12 }, (_, i) => <View key={i} style={[{ position: 'absolute', left: `${4 + ((i * 37) % 92)}%`, top: (i % 3) * 8, width: 8 + (i % 3) * 3, height: 8 + (i % 3) * 3, borderRadius: i % 2 ? 99 : 3, backgroundColor: i % 3 === 2 ? C.accent : C.gold }, anim.petal, anim.delay(400 + (i * 170) % 1300)]} />)}
+      </View>
+      <View style={{ backgroundColor: C.goldSoft, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 8 }}>
+        <T weight="semibold" style={{ fontSize: 14, color: '#6B4A00', textAlign: 'center' }}>استفتاحية مباركة! أول بيعة اليوم</T>
+      </View>
     </View>
   );
 }

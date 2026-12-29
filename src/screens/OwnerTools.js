@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, ActivityIndicator, Linking, Platform, Image } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Field, Svg, Path, useClear } from '../ui';
+import { Empty } from '../Empty';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count, isWeight, fmtQty } from '../store';
 import { BarcodeScanner } from '../Scanner';
@@ -322,7 +323,7 @@ export function Damaged({ close }) {
       </Box>
       <Box style={{ gap: 0 }}>
         <H>آخر التالف</H>
-        {!list ? <ActivityIndicator color={C.accent} /> : list.length === 0 ? <Muted style={{ paddingVertical: 8 }}>ما في إشي تالف لسا</Muted> : list.map((x) => (
+        {!list ? <ActivityIndicator color={C.accent} /> : list.length === 0 ? <Empty art="box" text="ما في إشي تالف، بضاعتك سليمة" /> : list.map((x) => (
           <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
             <View style={{ flex: 1 }}>
               <T weight="medium" style={{ fontSize: 14 }}>{x.name} × {Math.abs(Number(x.qty_change))}{(products.find((p) => p.id === x.product_id) || {}).sell_by === 'weight' ? ' كغ' : ''}</T>

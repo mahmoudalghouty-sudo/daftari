@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { anim, play, fly } from '../fx';
 import { Stage } from '../stage';
-import { PrintedReceipt } from '../Paper';
+import { PrintedReceipt, Opening } from '../Paper';
 import { View, Pressable, Platform } from 'react-native';
 import { Overlay, C, F, T, Screen, Button, Notice, Field, Svg, Path, useClear } from '../ui';
 import { supabase, niceError } from '../supabase';
@@ -426,7 +426,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
       </View>
       <View style={{ backgroundColor: C.page, borderRadius: 18, padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <T style={{ fontSize: 14, color: C.muted }}>{isOnline() ? `المطلوب · فاتورة ${shop.next_invoice}` : 'المطلوب · بدون نت'}</T>
-        <T weight="bold" style={{ fontSize: 28 }}>{money(total, cur)}</T>
+        <View testID="pay-total"><T weight="bold" style={{ fontSize: 28 }}>{money(total, cur)}</T></View>
       </View>
       {withDiscount && can('discount') ? (
         showDisc ? (
@@ -535,6 +535,7 @@ export function Done({ sale, onNew }) {
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
         <PrintedReceipt sale={sale} shopName={shop.name} cur={cur} />
         <T weight="bold" style={[{ fontSize: 24, textAlign: 'center' }, anim.enter, anim.delay(250)]}>انباعت!</T>
+        <Opening shopId={shop.id} sale={sale} />
         <T style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>{sale.offline ? money(sale.total, cur) : `فاتورة رقم ${sale.invoice_no || ''} · ${money(sale.total, cur)}`}</T>
         {sale.offline ? <T style={{ fontSize: 13, color: '#B45309', backgroundColor: '#FFF7ED', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' }}>انحفظت على الجهاز (ما في نت). رح تنبعت لحالها لما يرجع النت وتاخد رقم فاتورة.</T> : null}
  {Number(sale.credit_used) > 0 ? <T style={{ fontSize: 14, color: C.green, textAlign: 'center' }}>من رصيد الزبون {money(sale.credit_used, cur)} · دفع {money(Number(sale.total) - Number(sale.credit_used), cur)}</T> : null}

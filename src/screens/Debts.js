@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
-import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path, useClear } from '../ui';
+import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path, useClear, CountUp } from '../ui';
+import { Empty } from '../Empty';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num } from '../store';
+import { useShop, money, num, fit } from '../store';
 import { SearchBox, Chips, Card } from './Inventory';
 import { DebtSwitch, canSuppliers } from './Suppliers';
 import { cacheGet, cacheSet, saveRow, isNetErr, markOffline, onSynced, isOnline } from '../offline';
@@ -96,7 +97,7 @@ export function Debts({ openCustomer, newDebt, toSuppliers }) {
       <View style={{ backgroundColor: C.brand, borderRadius: 24, padding: 20, gap: 14 }}>
         <View style={{ gap: 6 }}>
           <T style={{ fontSize: 14, color: '#D9D9EC' }}>مجموع الديون اللي إلك</T>
-          <T weight="bold" style={{ fontSize: 32, color: '#fff' }}>{money(total, cur)}</T>
+          <CountUp weight="bold" style={{ fontSize: 32, color: '#fff' }} value={total} format={(x) => money(x, cur)} />
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Mini label="عليهم ديون" value={owing.length === 0 ? "ولا حدا" : owing.length === 1 ? "زبون واحد" : owing.length === 2 ? "زبونين" : owing.length <= 10 ? `${owing.length} زباين` : `${owing.length} زبون`} />
@@ -107,7 +108,7 @@ export function Debts({ openCustomer, newDebt, toSuppliers }) {
       <Chips value={f} onChange={setF} items={[['all', 'الكل'], ['late', 'متأخرين'], ['big', 'الأكبر دين']]} />
       <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
         {list === null ? <T style={{ color: C.muted, textAlign: 'center', paddingVertical: 24 }}>لحظة…</T> :
-          shown.length === 0 ? <T style={{ color: C.muted, textAlign: 'center', paddingVertical: 24 }}>{list.length ? 'ما في حدا هون' : 'ما في ديون لسا'}</T> :
+          shown.length === 0 ? <Empty art="book" text={list.length ? 'ما في حدا هون' : 'دفتر الديون فاضي'} sub={list.length ? null : 'الله يديمها عليك'} /> :
           shown.map((c, i) => {
             const late = isLate(c);
             const d = daysSince(c);
@@ -136,7 +137,7 @@ export function Debts({ openCustomer, newDebt, toSuppliers }) {
 const Mini = ({ label, value }) => (
   <View style={{ flex: 1, backgroundColor: '#2E2E57', borderRadius: 14, padding: 12, gap: 2 }}>
     <T style={{ fontSize: 12, color: '#D9D9EC' }}>{label}</T>
-    <T weight="semibold" style={{ fontSize: 16, color: '#fff' }}>{value}</T>
+    <T weight="semibold" numberOfLines={1} style={{ fontSize: fit(value, 16, 13), lineHeight: 24, color: '#fff' }}>{value}</T>
   </View>
 );
 
