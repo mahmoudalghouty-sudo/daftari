@@ -1,7 +1,7 @@
 import { ClothesHomeBits } from './ClothesTools';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
-import { C, T, Screen, Svg, Path, CountUp } from '../ui';
+import { C, T, Screen, Svg, Path, CountUp, Split } from '../ui';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { useShop, money, stockState, fmtQty, expiringSoon, count } from '../store';
 import { cacheGet, cacheSet, useSync, isNetErr, markOffline, isOnline } from '../offline';
@@ -155,6 +155,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
         ) : null}
       </View>
 
+      <Split a={<>
       {clothes && openTool ? <ClothesHomeBits go={go} openTool={openTool} sum={sum} /> : null}
       {market ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -240,7 +241,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
           ))}
         </View>
       ) : null}
-
+      </>} b={
       <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 6 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
           <T weight="semibold" style={{ fontSize: 16 }}>آخر المبيعات</T>
@@ -256,6 +257,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
           </Pressable>
         ))}
       </View>
+      } />
     </Screen>
   );
 }

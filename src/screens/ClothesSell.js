@@ -1,14 +1,14 @@
 // نسخة الملابس: البيع بالصور، اللون والمقاس، الدفع
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Pressable, Image, Linking, Platform } from 'react-native';
-import { Overlay, C, F, T, Screen, Button, Notice, Svg, Path } from '../ui';
+import { View, Pressable, Image, Linking, Platform, useWindowDimensions } from 'react-native';
+import { Overlay, C, F, T, Screen, Button, Notice, Svg, Path, useWide, Split } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count, offerSavings } from '../store';
 import { Chips } from './Inventory';
 import { CustomerPicker, waNumber } from './Debts';
 import { sendSale, isOnline } from '../offline';
 import { BarcodeScanner } from '../Scanner';
-import { Done, cashChips } from './Cashier';
+import { Done, cashChips, usePoints, PointsUse } from './Cashier';
 import { anim, play, fly } from '../fx';
 import { Stage } from '../stage';
 import { TextInput } from '../Input';
@@ -311,7 +311,8 @@ export function ModelSheet({ p, close, onAdd, addLabel = 'ضيف للفاتور�
 }
 
 // ───────────────────────── شبكة الموديلات بالصور
-export function ModelGrid({ list, onPick, cart, cur }) {
+export function ModelGrid({ list, onPick, cart, cur, cols = 2 }) {
+  const w = { 2: ['48%', '50%'], 3: ['31%', '32.5%'], 4: ['23%', '24%'] }[cols];
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
       {list.map((p) => {
@@ -320,7 +321,7 @@ export function ModelGrid({ list, onPick, cart, cur }) {
         const cs = colorsOf(p).filter((c) => c.name);
         return (
           <Pressable key={p.id} onPress={() => onPick(p)} accessibilityRole="button" accessibilityLabel={`${p.name} ${money(effPrice(p), cur)}`}
-            style={{ width: '48%', flexGrow: 1, maxWidth: '50%', backgroundColor: '#fff', borderRadius: 18, padding: 6, paddingBottom: 10, gap: 6, borderWidth: nIn ? 2 : 1, borderColor: nIn ? C.accent : C.lineSoft, opacity: out ? 0.55 : 1 }}>
+            style={{ width: w[0], flexGrow: 1, maxWidth: w[1], backgroundColor: '#fff', borderRadius: 18, padding: 6, paddingBottom: 10, gap: 6, borderWidth: nIn ? 2 : 1, borderColor: nIn ? C.accent : C.lineSoft, opacity: out ? 0.55 : 1 }}>
             <View>
               <Photo p={p} h={210} />
               {nIn ? <View style={{ position: 'absolute', top: 6, left: 6, minWidth: 26, height: 26, borderRadius: 13, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T weight="bold" style={{ color: '#fff', fontSize: 13 }}>{nIn}</T></View> : null}
@@ -362,6 +363,7 @@ export function ClothesSell({ goInventory, openTool }) {
   const [cart, setCart] = useKept(`cart:${shop.id}:${member ? member.id : ''}`, NONE); // { key, pid, vid, n }
   const [pick, setPick] = useState(null);
   const [scan, setScan] = useState(false);
+  const wide = useWide(); const winW = useWindowDimensions().width;
   const [mode, setMode] = useState('sell'); // sell | pay | done | reserve
   const [done, setDone] = useState(null);
   const [hint, setHint] = useState('');
@@ -423,7 +425,7 @@ export function ClothesSell({ goInventory, openTool }) {
   }
 
   return show(
-    <Screen bg={C.page}>
+    <Screen bg={C.page} wideMax={1080}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flex: 1 }}>
           <T weight="bold" style={{ fontSize: 22 }} accessibilityRole="header">البيع</T>
@@ -456,14 +458,15 @@ export function ClothesSell({ goInventory, openTool }) {
       }} /> : null}
       {categories.length ? <Chips value={cat} onChange={setCat} items={[['all', 'الكل'], ...categories.map((c) => [c.id, c.name])]} /> : null}
 
+      <Split bWidth={wide ? 330 : 0} a={<>
       {products.length === 0 ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 20, gap: 12, alignItems: 'center' }}>
           <T style={{ textAlign: 'center', color: C.muted, lineHeight: 24 }}>لسا ما في موديلات. ضيف موديلاتك بصورها من «البضاعة».</T>
           {can('stock') ? <Button title="روح للبضاعة" kind="ghost" onPress={goInventory} /> : null}
         </View>
-      ) : <ModelGrid list={shown} onPick={tap} cart={cart} cur={cur} />}
+      ) : <ModelGrid list={shown} onPick={tap} cart={cart} cur={cur} cols={wide && winW >= 1000 ? 3 : 2} />}
       {s && !shown.length ? <T style={{ textAlign: 'center', color: C.muted }}>ما في موديل بهالاسم</T> : null}
-
+      </>} b={<>
       {lines.length ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, paddingHorizontal: 14, paddingVertical: 4 }}>
           {lines.map((l, i) => (
@@ -504,6 +507,8 @@ export function ClothesSell({ goInventory, openTool }) {
           </View>
         </View>
       ) : null}
+      {wide && !lines.length ? <View style={{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, padding: 24 }}><T style={{ textAlign: 'center', color: C.muted, lineHeight: 24 }}>اختار قطعة أو امسح التيكيت، وبتنزل هون</T></View> : null}
+      </>} />
       {pick ? <ModelSheet p={pick} close={() => setPick(null)} onAdd={(v, n) => { add(pick, v, n); setPick(null); }} /> : null}
     </Screen>,
   );
@@ -542,7 +547,8 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
   useEffect(() => { setErr(''); }, [cust, method, disc, given]);
   const [busy, setBusy] = useState(false);
   const d = Math.min(num(disc), sub);
-  const total = Math.round((sub - d) * 100) / 100;
+  const pt = usePoints(cust, Math.round((sub - d) * 100) / 100);
+  const total = Math.round((sub - d - pt.off) * 100) / 100;
   const cr = useCredit ? Math.min(credit, total) : 0;
   const pay = Math.round((total - cr) * 100) / 100;
   const change = num(given) - pay;
@@ -565,7 +571,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
     const items = lines.map((l) => ({ product_id: l.p.id, qty: l.n, ...(l.vid ? { variant_id: l.vid } : {}) }));
     const m = pay <= 0 ? 'cash' : method;
     const res = await sendSale({
-      p_shop: shop.id, p_items: items, p_method: m, p_discount: d,
+      p_shop: shop.id, p_items: items, p_method: m, p_discount: d, ...(pt.points > 0 ? { p_points: pt.points } : {}),
       p_account: m === 'transfer' ? account : null, p_transfer_status: arrived ? 'confirmed' : 'pending', p_receipt_url: null,
       p_cash_given: m === 'cash' && given ? num(given) : null,
       p_customer: cust ? cust.customer_id : null, p_seller: seller, p_gift: gift, p_credit: cr,
@@ -573,7 +579,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
     const extra = { change: m === 'cash' && given ? change : null, customerName: m === 'debt' ? cust.name : null, customerPhone: cust ? cust.phone : null, gift,
-      items: lines.map((l) => ({ name: l.name, qty: l.n, price: l.price })), discount: Math.round((d + offerSaved) * 100) / 100, credit_used: cr };
+      items: lines.map((l) => ({ name: l.name, qty: l.n, price: l.price })), discount: Math.round((d + offerSaved + pt.off) * 100) / 100, credit_used: cr };
     if (res.offline) { takeStock(items); return onPaid({ offline: true, total, method: m, transfer_status: arrived ? 'confirmed' : 'pending', ...extra }); }
     let sale = null;
     try { ({ data: sale } = await supabase.from('sales').select('*').eq('id', res.id).single()); } catch (e) {}
@@ -620,6 +626,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
           <T weight="semibold" style={{ fontSize: 14, color: cust ? C.ink : C.accent }}>{cust ? cust.name : custOpen ? 'سكّر' : 'اختار'}</T>
         </Pressable>
         {custOpen ? <CustomerPicker value={cust} onChange={(c) => { setCust(c); setCustOpen(false); }} /> : null}
+        <PointsUse pt={pt} cur={cur} />
         {cust && credit > 0 ? <Check on={useCredit} onPress={() => setUseCredit(!useCredit)} label={`استخدم رصيدها (${money(credit, cur)})`} sub={useCredit ? `بيضل عليها ${money(pay, cur)}` : null} /> : null}
         {cust && credit <= 0 && online ? <T style={{ fontSize: 12, color: C.muted }}>ما إلها رصيد بالمحل</T> : null}
       </View>

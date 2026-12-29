@@ -23,7 +23,7 @@ export function Welcome({ go }) {
     ['M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8', 'ديونك مسجّلة وما بتضيع'],
   ];
   return (
-    <Screen footer={<><Button title="حساب جديد" onPress={() => go('signup')} /><Button title="عندي حساب" kind="ghost" onPress={() => go('login')} /></>}>
+    <Screen narrow footer={<><Button title="حساب جديد" onPress={() => go('signup')} /><Button title="عندي حساب" kind="ghost" onPress={() => go('login')} /></>}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 24 }}>
         <Logo size={104} />
         <View style={{ gap: 8 }}>
@@ -68,7 +68,7 @@ export function Login({ go }) {
   }
 
   return (
-    <Screen>
+    <Screen narrow>
       <View style={{ flexDirection: 'row' }}><BackButton onPress={() => go('welcome')} /></View>
       <Title title="أهلاً فيك من جديد" sub="ادخل برقم جوالك وكلمة المرور" />
       <View style={{ gap: 14 }}>
@@ -160,7 +160,7 @@ export function Signup({ go, draft, setDraft, onRegistered }) {
   }
 
   return (
-    <Screen>
+    <Screen narrow>
       <View style={{ flexDirection: 'row' }}><BackButton onPress={() => go('welcome')} /></View>
       <Title title="حساب جديد" sub="بتحتاج كود من إدارة معلّم، أو من صاحب المحل لو إنت كاشير" />
       <View style={{ gap: 14 }}>
@@ -191,7 +191,7 @@ export function ShopInfo({ go, draft, setDraft }) {
     go(draft.codeType ? 'currency' : 'shopType');
   }
   return (
-    <Screen>
+    <Screen narrow>
       <Steps n={1} onBack={() => go('signup')} />
       <Title title="عرّفنا على محلك" sub="الاسم رح يطلع على الفواتير" />
       {draft.codeType ? <CodeTypeCard type={draft.codeType} /> : null}
@@ -232,7 +232,7 @@ const TYPES = [
 export function ShopType({ go, draft, setDraft }) {
   const pick = draft.shopType || 'market';
   return (
-    <Screen>
+    <Screen narrow>
       <Steps n={2} onBack={() => go('shopInfo')} />
       <Title title="شو نوع محلك؟" sub="عشان نزبطلك التطبيق على قد محلك" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -283,7 +283,7 @@ export function Currency({ go, draft, setDraft, onRegistered }) {
   }
 
   return (
-    <Screen>
+    <Screen narrow>
       <Steps n={3} onBack={() => go(draft.codeType ? 'shopInfo' : 'shopType')} />
       <Title title="العملة" sub="بتقدر تغيّرها بعدين من الإعدادات" />
       <View style={{ gap: 10 }}>
@@ -300,7 +300,7 @@ export function Currency({ go, draft, setDraft, onRegistered }) {
 export function Ready({ go, shop, member }) {
   const cashier = member && member.role === 'cashier';
   return (
-    <Screen>
+    <Screen narrow>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <View style={{ width: 112, height: 112, borderRadius: 56, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>

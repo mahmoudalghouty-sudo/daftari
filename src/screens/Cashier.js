@@ -316,15 +316,51 @@ const Row = ({ label, value }) => (
   </View>
 );
 
+// نقاط الزبون وقت الدفع: كم معه، وكم بتنزّل من الفاتورة
+export function usePoints(cust, left) {
+  const { shop, can } = useShop();
+  const [have, setHave] = useState(0);
+  const [on, setOn] = useState(false);
+  const id = cust ? cust.customer_id : null; const each = Number(shop.loyalty_value || 0);
+  const ok = !!id && shop.loyalty_on && each > 0 && can('discount') && isOnline();
+  useEffect(() => {
+    let live = true; setHave(0); setOn(false);
+    if (ok) supabase.from('customers').select('points').eq('id', id).maybeSingle().then(({ data }) => { if (live && data) setHave(Math.floor(Number(data.points) || 0)); }, () => {});
+    return () => { live = false; };
+  }, [id, ok]);
+  const most = ok && left > 0 ? Math.min(have, Math.floor(Math.round((left / each) * 1e6) / 1e6)) : 0;
+  const points = on ? most : 0;
+  return { have, most, on: on && most > 0, setOn, points, off: Math.round(points * each * 100) / 100, worth: Math.round(most * each * 100) / 100 };
+}
+export function PointsUse({ pt, cur }) {
+  if (!(pt.have > 0)) return null;
+  const n = (x) => count(x, 'نقطة وحدة', 'نقطتين', 'نقاط', 'نقطة');
+  if (!(pt.most > 0)) return <T style={{ fontSize: 13, color: C.muted }}>معه {n(pt.have)}، بس الفاتورة أقل من قيمة نقطة</T>;
+  return (
+    <Pressable onPress={() => pt.setOn(!pt.on)} accessibilityRole="checkbox" accessibilityLabel="استعمل نقاط الزبون" accessibilityState={{ checked: pt.on }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 12, borderWidth: pt.on ? 2 : 1, borderColor: pt.on ? C.gold : C.lineSoft, backgroundColor: C.goldSoft }}>
+      <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: pt.on ? C.brand : '#fff', borderWidth: pt.on ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+        {pt.on ? <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round"><Path d="M5 12l5 5 9-10" /></Svg> : null}
+      </View>
+      <View style={{ flex: 1 }}>
+        <T weight="semibold" style={{ fontSize: 14, color: '#6B4A00' }}>معه {n(pt.have)}</T>
+        <T style={{ fontSize: 12, color: '#6B4A00' }}>{pt.on ? `نزّلنا ${money(pt.off, cur)} · بيضل معه ${n(pt.have - pt.points)}` : `استعملهم وبينزل ${money(pt.worth, cur)} من الفاتورة`}</T>
+      </View>
+    </Pressable>
+  );
+}
+
 export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subtotal, withDiscount, offerSaved = 0 }) {
   const { shop, accounts, cur, can, takeStock, isOwner } = useShop();
   const [discTxt, setDiscTxt] = useState('');
   const [showDisc, setShowDisc] = useState(false);
   const disc = withDiscount ? Math.min(num(discTxt), subtotal) : disc0;
-  const total = withDiscount ? Math.round((subtotal - disc) * 100) / 100 : total0;
+  const before = withDiscount ? Math.round((subtotal - disc) * 100) / 100 : total0;
   const [method, setMethod] = useState('transfer');
   const [cust, setCust] = useState(null);
   const [pointsOn, setPointsOn] = useState(false);
+  const pt = usePoints(method === 'debt' || pointsOn ? cust : null, before);
+  const total = Math.round((before - pt.off) * 100) / 100;
   const [account, setAccount] = useState(accounts[0] ? accounts[0].id : null);
   const [arrived, setArrived] = useState(true);
   const [given, setGiven] = useState('');
@@ -349,6 +385,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
       p_items: items,
       p_method: method,
       p_discount: disc,
+      ...(pt.points > 0 ? { p_points: pt.points } : {}),
       p_account: method === 'transfer' ? account : null,
       p_transfer_status: arrived ? 'confirmed' : 'pending',
       p_receipt_url: null,
@@ -358,7 +395,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
     const extra = { change: method === 'cash' && given ? change : null, customerName: method === 'debt' ? cust.name : null, customerPhone: method === 'debt' ? cust.phone : null,
-      items: lines.filter((l) => l.n > 0).map((l) => ({ name: l.name, qty: l.n, price: l.price, weight: !l.custom && isWeight(l.p) && l.unit !== 'pack' })), discount: disc + offerSaved };
+      items: lines.filter((l) => l.n > 0).map((l) => ({ name: l.name, qty: l.n, price: l.price, weight: !l.custom && isWeight(l.p) && l.unit !== 'pack' })), discount: Math.round((disc + offerSaved + pt.off) * 100) / 100 };
     if (res.offline) {
       takeStock(items);
       if (method === 'debt') await bumpCustomer(shop.id, cust, total, false);
@@ -411,6 +448,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
         <View style={{ gap: 10 }}>
           <T weight="semibold" style={{ fontSize: 14 }}>على حساب مين؟</T>
           <CustomerPicker value={cust} onChange={setCust} />
+          <PointsUse pt={pt} cur={cur} />
         </View>
       ) : method === 'transfer' ? (
         <View style={{ gap: 12 }}>
@@ -458,9 +496,10 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
             <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: pointsOn ? C.brand : '#fff', borderWidth: pointsOn ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
               {pointsOn ? <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round"><Path d="M5 12l5 5 9-10" /></Svg> : null}
             </View>
-            <T style={{ fontSize: 14 }}>سجّل النقاط لزبون ({count(Math.floor(total / Number(shop.loyalty_every || 10)), 'نقطة وحدة', 'نقطتين', 'نقاط', 'نقطة')})</T>
+            <T style={{ fontSize: 14 }}>نقاط الزبون{Math.floor(total / Number(shop.loyalty_every || 10)) > 0 ? ` · بياخد ${count(Math.floor(total / Number(shop.loyalty_every || 10)), 'نقطة وحدة', 'نقطتين', 'نقاط', 'نقطة')}` : ''}</T>
           </Pressable>
           {pointsOn ? <CustomerPicker value={cust} onChange={setCust} /> : null}
+          {pointsOn ? <PointsUse pt={pt} cur={cur} /> : null}
         </View>
       ) : null}
     </Screen>

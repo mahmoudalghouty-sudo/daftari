@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Pressable } from 'react-native';
-import { C, T, Screen, Svg, Path } from '../ui';
+import { C, T, Screen, Svg, Path, useWide } from '../ui';
 import { ShopProvider, useShop } from '../store';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { AdminPanel, Blocked } from './Admin';
@@ -122,6 +122,7 @@ const ROOTS = [Home, More, Inventory, ClothesProducts, ClothesSell, MarketCashie
 
 function Tabs({ onSignOut, openAdmin }) {
   const { can, member, shop, isOwner, products } = useShop();
+  const wide = useWide();
   const [termsOk, setTermsOk] = useState(!member || !!member.terms_at);
   // النسخة المحفوظة على الجهاز ممكن تكون قديمة: أول ما توصل من السيرفر إنه وافق، بنسكّر الشروط
   useEffect(() => { if (member && member.terms_at) setTermsOk(true); }, [member && member.terms_at]);
@@ -230,7 +231,7 @@ function Tabs({ onSignOut, openAdmin }) {
       <Stage k={viewKey(body)} depth={ROOTS.includes(body.type) ? 0 : 1} tab={at}><Catch k={`${tab}|${tool}|${tick}`} onBack={() => go(tab)}>{body}</Catch></Stage>
       {!termsOk && isOnline() ? <TermsGate onDone={() => { setTermsOk(true); if (member) cacheGet('me:' + member.user_id).then((m) => m && cacheSet('me:' + member.user_id, { ...m, terms_at: new Date().toISOString() })); }} /> : null}
       <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8, paddingBottom: 18, flexDirection: 'row' }}>
-        <View style={{ flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', marginHorizontal: 'auto' }}>
+        <View style={{ flexDirection: 'row', width: '100%', maxWidth: wide ? 760 : 480, alignSelf: 'center', marginHorizontal: 'auto' }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 4, right: 0, width: `${100 / bar.length}%`, alignItems: 'center', transform: [{ translateX: `${-100 * at}%` }], transitionProperty: 'transform', transitionDuration: '360ms', transitionTimingFunction: 'cubic-bezier(.3,1.35,.5,1)' }}>
             <View style={{ width: 48, height: 30, borderRadius: 99, backgroundColor: C.goldSoft }} />
           </View>
