@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field } from '../ui';
+import { anim } from '../fx';
+import { Empty } from '../Empty';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count, fmtQty } from '../store';
 import { Head } from './OwnerTools';
@@ -62,7 +64,7 @@ export function CatProfit({ close }) {
                     <T weight="bold" style={{ color: Number(r.profit) >= 0 ? C.green : C.red }}>{money(r.profit, cur)}</T>
                   </View>
                   <View style={{ height: 8, borderRadius: 99, backgroundColor: '#EEF1F6', overflow: 'hidden' }}>
-                    <View style={{ width: `${Math.max(2, Math.round((Math.max(0, Number(r.profit)) / max) * 100))}%`, height: '100%', backgroundColor: C.green }} />
+                    <View style={[{ width: `${Math.max(2, Math.round((Math.max(0, Number(r.profit)) / max) * 100))}%`, height: '100%', backgroundColor: C.green }, anim.grow]} />
                   </View>
                   <Muted>باع {money(r.sales, cur)} · بتربح {m}% من كل بيعة</Muted>
                 </View>
@@ -147,7 +149,7 @@ export function Loyalty({ close }) {
     setMsg(['', '']);
     const { data, error } = await supabase.rpc('redeem_points', { p_shop: shop.id, p_customer: pick.id, p_points: num(pts) });
     if (error) return setMsg(['error', niceError(error)]);
-    setMsg(['ok', `استبدلت ${num(pts)} نقطة لـ${pick.name} · اعطيه خصم أو هدية بقيمة ${money(data, cur)}`]);
+    setMsg(['ok', `استبدلت ${num(pts)} نقطة لـ${pick.name} · اعطيه هدية أو خصم بقيمة ${money(data, cur)}`]);
     setPick(null); setPts(''); load();
   }
   const ex = num(every) > 0 ? Math.floor(100 / num(every)) : 0;
@@ -197,7 +199,7 @@ export function Loyalty({ close }) {
           <TextInput value={q} onChangeText={setQ} placeholder="دوّر على زبون" placeholderTextColor="#94A3B8" accessibilityLabel="دوّر على زبون"
             style={{ height: 46, borderRadius: 12, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, fontFamily: F.regular, fontSize: 14, color: C.ink, textAlign: 'right', outlineStyle: 'none', marginBottom: 6 }} />
         ) : null}
-        {!list ? <ActivityIndicator color={C.accent} /> : shown.length === 0 ? <Muted style={{ paddingVertical: 6 }}>{shop.loyalty_on ? 'ما في زبون معه نقاط هلأ. لما تبيع، علّم «سجّل النقاط لزبون» بشاشة الدفع.' : 'شغّل النقاط عشان الزباين يبلشوا يجمّعوا'}</Muted> : shown.map((c) => (
+        {!list ? <ActivityIndicator color={C.accent} /> : shown.length === 0 ? <Muted style={{ paddingVertical: 6 }}>{shop.loyalty_on ? 'ما في زبون معه نقاط هلأ. لما تبيع، علّم «نقاط الزبون» بشاشة الدفع.' : 'شغّل النقاط عشان الزباين يبلشوا يجمّعوا'}</Muted> : shown.map((c) => (
           <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
             <View style={{ flex: 1 }}>
               <T weight="medium" style={{ fontSize: 14 }}>{c.name}</T>
@@ -217,9 +219,9 @@ export function Loyalty({ close }) {
 }
 
 // ───────────────────────── سجل العمليات
-const KINDS = [['all', 'الكل'], ['void', 'إلغاء'], ['discount', 'خصم'], ['free_price', 'سعر حر'], ['price', 'أسعار'], ['close', 'الدرج'], ['stock', 'بضاعة']];
+const KINDS = [['all', 'الكل'], ['void', 'إلغاء'], ['discount', 'خصم'], ['free_price', 'سعر حر'], ['price', 'أسعار'], ['debt', 'ديون'], ['close', 'الدرج'], ['stock', 'بضاعة']];
 const STOCK_KINDS = ['count', 'damage', 'supplier_return', 'product'];
-const KCOLOR = { void: C.red, discount: '#B45309', free_price: '#B45309', price: '#7C3AED', close: C.accent, damage: C.red, count: C.accent, supplier_return: '#475569', expense: '#B45309', loyalty: '#A16207', return: C.red };
+const KCOLOR = { void: C.red, discount: '#B45309', free_price: '#B45309', price: '#7C3AED', close: C.accent, damage: C.red, count: C.accent, supplier_return: '#475569', expense: '#B45309', loyalty: '#A16207', debt: C.green, return: C.red };
 export function Activity({ close }) {
   const { shop, cur } = useShop();
   const [kind, setKind] = useState('all');
@@ -238,9 +240,9 @@ export function Activity({ close }) {
   }
   return (
     <Screen bg={C.page}>
-      <Head title="سجل العمليات" sub="الإلغاءات والخصومات والأسعار والدرج والمرتجعات" close={close} />
+      <Head title="سجل العمليات" sub="الإلغاءات والخصومات والأسعار والديون والدرج والمرتجعات" close={close} />
       <Pills items={KINDS} value={kind} onChange={setKind} />
-      {!rows ? <ActivityIndicator color={C.accent} /> : rows.length === 0 ? <Box><Muted>ما في عمليات هون لسا</Muted></Box> : groups.map(([d, list]) => (
+      {!rows ? <ActivityIndicator color={C.accent} /> : rows.length === 0 ? <Box><Empty art="book" text="ما في عمليات هون لسا" /></Box> : groups.map(([d, list]) => (
         <View key={d} style={{ gap: 8 }}>
           <T weight="semibold" style={{ fontSize: 13, color: C.muted }}>{d}</T>
           <Box style={{ gap: 0, paddingVertical: 4 }}>

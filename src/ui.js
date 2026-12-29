@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { anim, play, motionOn } from './fx';
 import { StageCtx } from './stage';
-import { View, Text, Pressable, ScrollView, ActivityIndicator, StyleSheet, Platform } from 'react-native';
+import { View, Text, Pressable, ScrollView, ActivityIndicator, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import Svg, { Path, Circle, Rect } from './svg';
 import { TextInput } from './Input';
 import { useBack } from './back';
@@ -21,9 +21,12 @@ export function T({ style, weight = 'regular', ...p }) {
   return <Text {...p} style={[{ fontFamily: F[weight], color: C.ink, textAlign: 'right', writingDirection: 'rtl' }, fs ? { lineHeight: Math.round(fs * 1.5) } : null, style]} />;
 }
 
-export function Screen({ children, scroll = true, bg = C.bg, footer }) {
+// تابلت أو لابتوب: الشاشات بتوسع بدل ما تضل عمود تلفون بالنص
+export const useWide = () => useWindowDimensions().width >= 720;
+export function Screen({ children, scroll = true, bg = C.bg, footer, narrow, wideMax = 760 }) {
+  const max = useWide() && !narrow ? wideMax : 480;
   const staged = useContext(StageCtx); // المسرح بيحرّكها هو
-  const inner = <View style={[s.screen, { backgroundColor: bg }, staged ? null : anim.enter]}>{children}</View>;
+  const inner = <View style={[s.screen, { backgroundColor: bg, maxWidth: max }, staged ? null : anim.enter]}>{children}</View>;
   if (!scroll) return <View style={{ flex: 1, backgroundColor: bg }}>{inner}</View>;
   const page = (
     <ScrollView style={{ flex: 1, backgroundColor: bg }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
@@ -36,8 +39,18 @@ export function Screen({ children, scroll = true, bg = C.bg, footer }) {
     <View style={{ flex: 1, backgroundColor: bg }}>
       {page}
       <View style={{ backgroundColor: bg, borderTopWidth: 1, borderTopColor: C.lineSoft }}>
-        <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: Platform.OS === 'web' ? 'min(24px, 5vw)' : 24, paddingVertical: 10, gap: 8 }}>{footer}</View>
+        <View style={{ width: '100%', maxWidth: max, alignSelf: 'center', paddingHorizontal: Platform.OS === 'web' ? 'min(24px, 5vw)' : 24, paddingVertical: 10, gap: 8 }}>{footer}</View>
       </View>
+    </View>
+  );
+}
+// جزئين: جنب بعض على التابلت، وتحت بعض على التلفون
+export function Split({ a, b, bWidth }) {
+  if (!useWide()) return <>{a}{b}</>;
+  return (
+    <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 20 }}>{a}</View>
+      <View style={[{ minWidth: 0, gap: 20 }, bWidth ? { width: bWidth } : { flex: 1 }, bWidth && Platform.OS === 'web' ? { position: 'sticky', top: 16 } : null]}>{b}</View>
     </View>
   );
 }

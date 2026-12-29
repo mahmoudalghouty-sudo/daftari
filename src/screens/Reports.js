@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
-import { C, T, Screen, BackButton, Notice } from '../ui';
+import { C, T, Screen, BackButton, Notice, CountUp } from '../ui';
+import { anim } from '../fx';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, count, kg } from '../store';
 import { Chips, Card } from './Inventory';
@@ -87,7 +88,7 @@ export function Reports({ close }) {
         <>
           <View style={{ backgroundColor: C.brand, borderRadius: 24, padding: 20, gap: 6 }}>
             <T style={{ fontSize: 14, color: '#D9D9EC' }}>صافي الربح (بعد المصاريف)</T>
-            <T weight="bold" style={{ fontSize: 32, color: net < 0 ? '#FECACA' : '#fff' }}>{money(net, cur)}</T>
+            <CountUp weight="bold" style={{ fontSize: 32, color: net < 0 ? '#FECACA' : '#fff' }} value={net} format={(x) => money(x, cur)} />
             <T style={{ fontSize: 13, color: '#D9D9EC' }}>ربح البيع {money(r.profit, cur)} − المصاريف {money(running, cur)}{r.damage > 0 ? ` − التالف ${money(r.damage, cur)}` : ''}</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -118,7 +119,7 @@ export function Reports({ close }) {
 
           {methods.length ? (
             <Card title="كيف دفعوا الزباين">
-              <View style={{ flexDirection: 'row', height: 12, borderRadius: 99, overflow: 'hidden', gap: 2 }}>
+              <View style={[{ flexDirection: 'row', height: 12, borderRadius: 99, overflow: 'hidden', gap: 2 }, anim.grow]}>
                 {methods.map(([k, v]) => <View key={k} style={{ flex: Math.max(0, Number(v)), backgroundColor: { cash: C.green, transfer: C.accent, debt: '#D97706', credit: '#7C3AED' }[k] }} />)}
               </View>
               {methods.map(([k, v]) => <Line key={k} k={Number(v) < 0 ? (k === 'credit' ? 'صار رصيد للزباين' : `رجع ${METHOD[k]}`) : `${METHOD[k] || 'غيره'} (${Math.round((Number(v) / mTotal) * 100)}%)`} v={money(v, cur)} />)}

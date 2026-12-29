@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable } from 'react-native';
-import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path, useClear } from '../ui';
+import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path, useClear, CountUp } from '../ui';
+import { anim } from '../fx';
+import { Empty } from '../Empty';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num } from '../store';
 import { saveRow, cacheGet, cacheSet, isNetErr, markOffline, isOnline } from '../offline';
 import { Card, Toggle } from './Inventory';
 import { TextInput } from '../Input';
+import { parseDate, showDate, DATE_HINT } from '../text';
 
 export const KINDS = {
   goods: ['بضاعة', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8', '#33337F', '#ECECF8'],
@@ -30,7 +33,8 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
   const { shop, cur } = useShop();
   const [range, setRange] = useState('month');
   const [rows, setRows] = useState(null);
-  const [lastMonth, setLastMonth] = useState(0);
+  const [prev, setPrev] = useState([]); // مصاريف الشهر الماضي
+  const lastMonth = prev.reduce((a, e) => a + Number(e.amount), 0);
 
   const load = useCallback(async () => {
     const key = 'expenses:' + shop.id;
@@ -45,17 +49,19 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
     if (!data) data = ((await cacheGet(key, [])) || []).filter((e) => e.spent_on >= lmStart);
     const mStart = ymd(new Date(now.getFullYear(), now.getMonth(), 1));
     setRows((data || []).filter((e) => e.spent_on >= mStart));
-    setLastMonth((data || []).filter((e) => e.spent_on < mStart).reduce((a, e) => a + Number(e.amount), 0));
+    setPrev((data || []).filter((e) => e.spent_on < mStart));
   }, [shop.id]);
   useEffect(() => { load(); }, [load, tick]);
 
   const now = new Date();
   const today = ymd(now);
   const weekStart = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
-  const list = useMemo(() => (rows || []).filter((e) => range === 'month' || (range === 'day' ? e.spent_on === today : e.spent_on >= weekStart)), [rows, range]);
-  const monthTotal = (rows || []).reduce((a, e) => a + Number(e.amount), 0);
-  const parts = Object.entries((rows || []).reduce((m, e) => ({ ...m, [e.kind]: (m[e.kind] || 0) + Number(e.amount) }), {})).sort((a, b) => b[1] - a[1]);
-  const diff = lastMonth > 0 ? Math.round(((monthTotal - lastMonth) / lastMonth) * 100) : null;
+  const old = range === 'last';
+  const list = useMemo(() => (range === 'last' ? prev : range === 'week' ? [...(rows || []), ...prev].filter((e) => e.spent_on >= weekStart) : (rows || []).filter((e) => range === 'month' || e.spent_on === today)), [rows, prev, range]);
+  const shown = old ? prev : rows || [];
+  const monthTotal = shown.reduce((a, e) => a + Number(e.amount), 0);
+  const parts = Object.entries(shown.reduce((m, e) => ({ ...m, [e.kind]: (m[e.kind] || 0) + Number(e.amount) }), {})).sort((a, b) => b[1] - a[1]);
+  const diff = !old && lastMonth > 0 ? Math.round(((monthTotal - lastMonth) / lastMonth) * 100) : null;
 
   return (
     <Screen bg={C.page}>
@@ -66,18 +72,18 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
       <View style={{ backgroundColor: '#fff', borderRadius: 24, padding: 20, gap: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
           <View style={{ gap: 6 }}>
-            <T style={{ fontSize: 14, color: C.muted }}>مصاريف هالشهر</T>
-            <T weight="bold" style={{ fontSize: 30 }}>{money(monthTotal, cur)}</T>
+            <T style={{ fontSize: 14, color: C.muted }}>{old ? 'مصاريف الشهر الماضي' : 'مصاريف هالشهر'}</T>
+            <CountUp weight="bold" style={{ fontSize: 30 }} value={monthTotal} format={(x) => money(x, cur)} />
           </View>
           {diff !== null ? (
-            <View style={{ backgroundColor: diff <= 0 ? C.greenSoft : C.redSoft, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 }}>
-              <T weight="semibold" style={{ fontSize: 12, color: diff <= 0 ? C.green : C.red }}>{diff <= 0 ? `↓ أقل بـ ${-diff}%` : `↑ أكتر بـ ${diff}%`} عن الشهر الماضي</T>
+            <View style={{ backgroundColor: diff <= 0 ? C.greenSoft : C.redSoft, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, flexShrink: 1 }}>
+              <T weight="semibold" style={{ fontSize: 12, textAlign: 'center', color: diff <= 0 ? C.green : C.red }}>{diff <= 0 ? `↓ أقل بـ ${-diff}%` : `↑ أكتر بـ ${diff}%`} عن الشهر الماضي</T>
             </View>
           ) : null}
         </View>
         {parts.length ? (
           <>
-            <View style={{ flexDirection: 'row', height: 14, borderRadius: 99, overflow: 'hidden', gap: 2 }}>
+            <View key={range === 'last' ? 'l' : 'm'} style={[{ flexDirection: 'row', height: 14, borderRadius: 99, overflow: 'hidden', gap: 2 }, anim.grow]}>
               {parts.map(([k, v]) => <View key={k} style={{ flex: v, backgroundColor: KINDS[k][2] }} />)}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
@@ -93,16 +99,16 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
         ) : null}
       </View>
       <View style={{ flexDirection: 'row', gap: 4, backgroundColor: '#E9EEF6', borderRadius: 14, padding: 4 }}>
-        {[['day', 'اليوم'], ['week', 'هالأسبوع'], ['month', 'هالشهر']].map(([id, l]) => (
+        {[['day', 'اليوم'], ['week', 'آخر 7 أيام'], ['month', 'هالشهر'], ['last', 'الشهر الماضي']].map(([id, l]) => (
           <Pressable key={id} onPress={() => setRange(id)} accessibilityRole="tab" accessibilityState={{ selected: id === range }}
             style={{ flex: 1, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: id === range ? '#fff' : 'transparent' }}>
-            <T weight={id === range ? 'semibold' : 'regular'} style={{ fontSize: 14, color: id === range ? C.ink : C.muted }}>{l}</T>
+            <T weight={id === range ? 'semibold' : 'regular'} style={{ fontSize: 13, textAlign: 'center', color: id === range ? C.ink : C.muted }}>{l}</T>
           </Pressable>
         ))}
       </View>
       <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
         {rows === null ? <T style={{ color: C.muted, textAlign: 'center', paddingVertical: 24 }}>لحظة…</T> :
-          list.length === 0 ? <T style={{ color: C.muted, textAlign: 'center', paddingVertical: 24 }}>ما في مصاريف هون</T> :
+          list.length === 0 ? <Empty art="coin" text="ما في مصاريف هون" /> :
           list.map((e, i) => {
             const k = KINDS[e.kind] || KINDS.other;
             return (
@@ -135,19 +141,30 @@ export function AddExpense({ close: close0, item }) {
   const [kind, setKind] = useState(item ? item.kind : d0.kind || 'goods');
   const [method, setMethod] = useState(item ? item.method || 'cash' : d0.method || 'cash');
   const [note, setNote] = useState(item ? item.note || '' : d0.note || '');
-  useEffect(() => { if (!item) draft = amount || note ? { shop: shop.id, amount, kind, method, note } : null; }, [amount, kind, method, note]);
+  // اليوم اللي اندفع فيه: اليوم، مبارح، أو أي يوم من أول الشهر الماضي
+  const now = new Date(); const back = (n) => ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n));
+  const quick = [[back(0), 'اليوم'], [back(1), 'مبارح'], [back(2), 'قبل يومين']];
+  const day0 = item ? item.spent_on : d0.day || back(0);
+  const [day, setDay] = useState(day0);
+  const [other, setOther] = useState(!quick.some(([d]) => d === day0));
+  const [txt, setTxt] = useState(quick.some(([d]) => d === day0) ? '' : showDate(day0));
+  const first = ymd(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  const spent = other ? parseDate(txt) : day;
+  const dayErr = () => (!spent ? DATE_HINT : spent > back(0) ? 'هاد التاريخ لسا ما إجا' : spent < first && !(item && spent === item.spent_on) ? `بتقدر ترجع لحد ${showDate(first)} بس` : '');
+  useEffect(() => { if (!item) draft = amount || note ? { shop: shop.id, amount, kind, method, note, day: spent || day } : null; }, [amount, kind, method, note, spent]);
   const close = (x) => { if (!item) draft = null; close0(x); };
   const [recurring, setRecurring] = useState(item ? !!item.recurring : false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
-  useClear(setErr, [amount]);
+  useClear(setErr, [amount, day, txt, other]);
 
   async function update() {
     setErr('');
     if (num(amount) <= 0) return setErr('اكتب المبلغ');
+    if (dayErr()) return setErr(dayErr());
     setBusy(true);
-    const { error } = await supabase.from('expenses').update({ kind, amount: num(amount), method, note: note.trim() || null, recurring }).eq('id', item.id);
+    const { error } = await supabase.from('expenses').update({ kind, amount: num(amount), method, note: note.trim() || null, recurring, spent_on: spent }).eq('id', item.id);
     setBusy(false);
     if (error) return setErr(niceError(error));
     close(true);
@@ -164,8 +181,9 @@ export function AddExpense({ close: close0, item }) {
   async function save() {
     setErr('');
     if (num(amount) <= 0) return setErr('اكتب المبلغ');
+    if (dayErr()) return setErr(dayErr());
     setBusy(true);
-    const r = await saveRow('expenses', { shop_id: shop.id, kind, amount: num(amount), method, note: note.trim() || null, recurring, spent_on: ymd(new Date()), created_at: new Date().toISOString() });
+    const r = await saveRow('expenses', { shop_id: shop.id, kind, amount: num(amount), method, note: note.trim() || null, recurring, spent_on: spent, created_at: new Date().toISOString() });
     setBusy(false);
     if (r.error) return setErr(niceError(r.error));
     if (r.offline) {
@@ -197,6 +215,21 @@ export function AddExpense({ close: close0, item }) {
           })}
         </View>
       </Card>
+      <Card title="أي يوم دفعته؟">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[...quick, ['other', 'يوم تاني']].map(([d, l]) => {
+            const on = d === 'other' ? other : !other && day === d;
+            return (
+              <Pressable key={d} onPress={() => { if (d === 'other') setOther(true); else { setOther(false); setDay(d); } }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l}
+                style={{ flexGrow: 1, height: 44, paddingHorizontal: 12, borderRadius: 13, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentTint : '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                <T weight={on ? 'semibold' : 'regular'} style={{ fontSize: 13, color: on ? C.accent : C.ink }}>{l}</T>
+              </Pressable>
+            );
+          })}
+        </View>
+        {other ? <Field label="التاريخ" value={txt} onChangeText={setTxt} placeholder={showDate(back(3))} ltr keyboardType="numbers-and-punctuation" /> : null}
+        {!item && method === 'cash' && spent && spent < back(0) && !dayErr() ? <T style={{ fontSize: 12, color: C.muted, lineHeight: 19 }}>إذا سكّرت الدرج بعد هاد اليوم، ما رح ينقص من درج اليوم. بس بينحسب بالتقارير.</T> : null}
+      </Card>
       <Card title="دفعته كيف؟">
         <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.page, borderRadius: 14, padding: 4 }}>
           {[['transfer', 'تحويل'], ['cash', 'كاش']].map(([id, l]) => (
@@ -209,7 +242,7 @@ export function AddExpense({ close: close0, item }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: C.accentTint, borderRadius: 16, padding: 14 }}>
           <View style={{ flex: 1 }}>
             <T weight="medium" style={{ fontSize: 14 }}>بيتكرر كل شهر؟</T>
-            <T style={{ fontSize: 12, color: C.muted }}>بنسجله لحاله كل شهر بنفس اليوم</T>
+            <T style={{ fontSize: 12, color: C.muted }}>بنسجله لحاله كل شهر بنفس التاريخ</T>
           </View>
           <Toggle on={recurring} onPress={() => setRecurring(!recurring)} label="مصروف بيتكرر كل شهر" />
         </View>

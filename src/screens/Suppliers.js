@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
-import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '../ui';
+import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path, CountUp } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count } from '../store';
 import { SearchBox, Card } from './Inventory';
@@ -55,7 +55,7 @@ export function SuppliersList({ openSupplier, newSupplier, toCustomers }) {
       <DebtSwitch value="suppliers" onChange={(v) => v === 'customers' && toCustomers()} />
       <View style={{ backgroundColor: '#7C2D12', borderRadius: 24, padding: 20, gap: 6 }}>
         <T style={{ fontSize: 14, color: '#FED7AA' }}>مجموع اللي عليك للموردين</T>
-        <T weight="bold" style={{ fontSize: 32, color: '#fff' }}>{money(total, cur)}</T>
+        <CountUp weight="bold" style={{ fontSize: 32, color: '#fff' }} value={total} format={(x) => money(x, cur)} />
         <T style={{ fontSize: 13, color: '#FED7AA' }}>{owe.length ? `عند ${count(owe.length, 'مورد واحد', 'موردين', 'موردين', 'مورد')}` : 'ما عليك إشي لحدا'}</T>
       </View>
       {(list || []).length > 4 ? <SearchBox value={q} onChangeText={setQ} placeholder="اسم المورد…" /> : null}

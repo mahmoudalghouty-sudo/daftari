@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, ActivityIndicator, Linking } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num, count } from '../store';
+import { useShop, money, num, count, fit } from '../store';
 import { Stage } from '../stage';
 import { ClosingShop } from '../Paper';
 import { isOnline } from '../offline';
@@ -146,6 +146,6 @@ const Head = ({ close, member }) => (
 const Chip = ({ label, value, fg, bg }) => (
   <View style={{ flex: 1, backgroundColor: bg, borderRadius: 14, padding: 10, gap: 2 }}>
     <T style={{ fontSize: 12, color: fg }}>{label}</T>
-    <T weight="bold" style={{ fontSize: 16, color: fg }}>{value}</T>
+    <T weight="bold" numberOfLines={1} style={{ fontSize: fit(value, 16, 8), lineHeight: 24, color: fg }}>{value}</T>
   </View>
 );
