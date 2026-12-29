@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Pressable, ScrollView } from 'react-native';
+import { View, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import { Overlay, C, F, T, Button, Field, Notice, Svg, Path } from '../ui';
 import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, parseScale, sameScaleCode, expiringSoon, offerSavings, offerLabel } from '../store';
 import { cacheGet, cacheSet, uuid } from '../offline';
@@ -35,6 +35,7 @@ export function MarketCashier({ goInventory }) {
   const keep = `${shop.id}:${member ? member.id : ''}`;
   const [cart, setCart] = useKept(`cart:${keep}`, EMPTY); // key -> { pid, vid, unit, n } أو { custom, name, price, n }
   const [order, setOrder] = useKept(`order:${keep}`, NONE); // ترتيب السطور (الجديد تحت)
+  const small = useWindowDimensions().height < 640; // تلفون صغير: أزرار مضغوطة عشان الفاتورة تضل باينة
   const [q, setQ] = useState('');
   const [last, setLast] = useState(null); // { key, text, ok }
   const [scan, setScan] = useState(false);
@@ -210,18 +211,18 @@ export function MarketCashier({ goInventory }) {
               const [bg, fg] = tint(p.name);
               return (
                 <Pressable key={p.id} onPress={() => tap(p)} accessibilityRole="button" accessibilityLabel={`${p.name} ${money(p.sell_price, cur)}`}
-                  style={{ width: '23%', flexGrow: 1, maxWidth: '25%', backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 16, padding: 6, paddingBottom: 8, alignItems: 'center', gap: 5 }}>
-                  <View style={{ alignSelf: 'stretch', height: 42, borderRadius: 11, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+                  style={{ flexBasis: '21%', flexGrow: 1, maxWidth: '24%', minHeight: 44, justifyContent: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 16, padding: 6, paddingBottom: 8, alignItems: 'center', gap: 5 }}>
+                  {small ? null : <View style={{ alignSelf: 'stretch', height: 42, borderRadius: 11, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
                     <T weight="bold" style={{ fontSize: 20, color: fg }}>{p.name.slice(0, 1)}</T>
-                  </View>
+                  </View>}
                   <T weight="medium" style={{ fontSize: 12, textAlign: 'center' }} numberOfLines={1}>{p.name}</T>
                 </Pressable>
               );
             })}
 {canFree ? (
             <Pressable onPress={() => setSheet('free')} accessibilityRole="button" accessibilityLabel="صنف بسعر حر"
-              style={{ width: '23%', flexGrow: 1, maxWidth: '25%', backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#B8C4DA', borderRadius: 16, padding: 6, paddingBottom: 8, alignItems: 'center', gap: 5 }}>
-              <View style={{ alignSelf: 'stretch', height: 42, borderRadius: 11, backgroundColor: C.page, alignItems: 'center', justifyContent: 'center' }}><I d={ICON.plus} size={24} color={C.accent} w={2.2} /></View>
+              style={{ flexBasis: '21%', flexGrow: 1, maxWidth: '24%', minHeight: 44, justifyContent: 'center', backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#B8C4DA', borderRadius: 16, padding: 6, paddingBottom: 8, alignItems: 'center', gap: 5 }}>
+              {small ? null : <View style={{ alignSelf: 'stretch', height: 42, borderRadius: 11, backgroundColor: C.page, alignItems: 'center', justifyContent: 'center' }}><I d={ICON.plus} size={24} color={C.accent} w={2.2} /></View>}
               <T weight="medium" style={{ fontSize: 12, color: C.accent, textAlign: 'center' }}>سعر حر</T>
             </Pressable>
             ) : null}

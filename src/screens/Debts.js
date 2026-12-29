@@ -120,7 +120,7 @@ export function Debts({ openCustomer, newDebt, toSuppliers }) {
                 <View style={{ flex: 1, gap: 2 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{c.name}{c.phone && (list || []).some((x) => x !== c && norm(x.name) === norm(c.name)) ? <T style={{ fontSize: 12, color: C.muted }}>{' \u2066' + c.phone + '\u2069'}</T> : null}</T>
                   <T style={{ fontSize: 12, color: late ? C.red : C.muted }}>
-                    {Number(c.balance) < 0 ? 'إله عندك (دفع أكتر من دينه)' : Number(c.balance) === 0 ? 'ما عليه إشي' : `${late ? 'متأخر · ' : ''}${ago(c)}`}
+                    {Number(c.balance) < 0 ? 'إله عندك رصيد' : Number(c.balance) === 0 ? 'ما عليه إشي' : `${late ? 'متأخر · ' : ''}${ago(c)}`}
                   </T>
                 </View>
                 <T weight="semibold" style={{ fontSize: 15, color: Number(c.balance) < 0 ? C.green : late ? C.red : C.ink }}>{money(Math.abs(Number(c.balance)), cur)}</T>

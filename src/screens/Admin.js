@@ -251,7 +251,7 @@ function Codes({ back }) {
         <Button title="طلّع كود" onPress={make} loading={busy} />
       </Card>
 
-      {made ? <Notice kind="ok" text={`طلع الكود لـ ${made.phone} ✓`} /> : null}
+      {made ? <Notice kind="ok" text={`طلع الكود ✓  \u2066${made.code}\u2069`} /> : null}
       {made ? (
         <Card style={{ alignItems: 'center', borderWidth: 1.5, borderColor: C.accent }}>
           <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>{made.admin ? 'كود حساب إدارة لـ ' : 'الكود الجديد لـ '}{'\u2066' + made.phone + '\u2069'}{made.admin ? '' : ` · ${CODE_TYPE_NAME[made.type]} · ${made.trial === '0' ? 'بدون تجربة' : `تجربة ${{ 7: 'أسبوع', 14: 'أسبوعين', 30: 'شهر' }[made.trial]}`}`}</T>
