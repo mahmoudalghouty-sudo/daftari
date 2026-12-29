@@ -9,7 +9,8 @@ import { CustomerPicker, waNumber } from './Debts';
 import { sendSale, isOnline } from '../offline';
 import { BarcodeScanner } from '../Scanner';
 import { Done, cashChips } from './Cashier';
-import { anim, play } from '../fx';
+import { anim, play, fly } from '../fx';
+import { Stage } from '../stage';
 import { TextInput } from '../Input';
 import { has, latin } from '../text';
 import { useBack } from '../back';
@@ -382,7 +383,7 @@ export function ClothesSell({ goInventory, openTool }) {
   const pieces = lines.reduce((a, l) => a + l.n, 0);
 
   const add = (p, v, n = 1) => {
-    play('add');
+    play('add', cart.length + 1); fly('+1');
     setCart((c) => {
       const key = `${p.id}|${v ? v.id : ''}`;
       const ex = c.find((x) => x.key === key);
@@ -413,14 +414,15 @@ export function ClothesSell({ goInventory, openTool }) {
   }
   function reset() { setCart([]); setMode('sell'); setDone(null); }
 
-  if (mode === 'done' && done) return <Done sale={done} onNew={reset} />;
-  if (mode === 'pay') return <ClothesPay lines={lines} total={total} offerSaved={saved} close={() => setMode('sell')} onPaid={(sale) => { setCart([]); if (!sale.offline) refresh(); setDone(sale); setMode('done'); }} onReserve={() => setMode('reserve')} />;
+  const show = (el) => <Stage k={mode} depth={['sell', 'pay', 'reserve', 'done'].indexOf(mode)}>{el}</Stage>;
+  if (mode === 'done' && done) return show(<Done sale={done} onNew={reset} />);
+  if (mode === 'pay') return show(<ClothesPay lines={lines} total={total} offerSaved={saved} close={() => setMode('sell')} onPaid={(sale) => { setCart([]); if (!sale.offline) refresh(); setDone(sale); setMode('done'); }} onReserve={() => setMode('reserve')} />);
   if (mode === 'reserve') {
     const { ReserveNew } = require('./ClothesTools');
-    return <ReserveNew lines={lines} close={() => setMode('pay')} onDone={() => { refresh(); setCart([]); setMode('sell'); setHint('تمام، انحجزت القطع. بتلاقيها بـ«الحجوزات».'); }} />;
+    return show(<ReserveNew lines={lines} close={() => setMode('pay')} onDone={() => { refresh(); setCart([]); setMode('sell'); setHint('تمام، انحجزت القطع. بتلاقيها بـ«الحجوزات».'); }} />);
   }
 
-  return (
+  return show(
     <Screen bg={C.page}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flex: 1 }}>
@@ -489,7 +491,7 @@ export function ClothesSell({ goInventory, openTool }) {
         <View style={[{ gap: 8, backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, padding: 12, boxShadow: '0 -6px 24px rgba(15,23,42,0.10)' }, Platform.OS === 'web' ? { position: 'sticky', bottom: 10, zIndex: 5 } : null]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4 }}>
             <T style={{ fontSize: 14, color: C.muted }}>{count(pieces, 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')}</T>
-            <T weight="bold" style={{ fontSize: 24 }}>{money(total, cur)}</T>
+            <View testID="bill-total"><T weight="bold" style={{ fontSize: 24 }}>{money(total, cur)}</T></View>
           </View>
           {saved > 0 ? <T style={{ fontSize: 13, color: C.green }}>وفّر {money(saved, cur)} من العروض</T> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -501,7 +503,7 @@ export function ClothesSell({ goInventory, openTool }) {
         </View>
       ) : null}
       {pick ? <ModelSheet p={pick} close={() => setPick(null)} onAdd={(v, n) => { add(pick, v, n); setPick(null); }} /> : null}
-    </Screen>
+    </Screen>,
   );
 }
 

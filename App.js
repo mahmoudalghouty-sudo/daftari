@@ -9,9 +9,11 @@ import { Welcome, Login, Signup, ShopInfo, ShopType, Currency, Ready } from './s
 import { Main } from './src/screens/Main';
 import { TermsScreen } from './src/screens/Terms';
 import { AdminPanel } from './src/screens/Admin';
-import { installTouchFx } from './src/fx';
+import { installTouchFx, motionOn } from './src/fx';
 import { useBack } from './src/back';
+import { Stage } from './src/stage';
 installTouchFx();
+const ORDER = ['welcome', 'login', 'signup', 'terms', 'shopInfo', 'shopType', 'currency', 'ready', 'home', 'admin'];
 
 if (Platform.OS === 'web') {
   if (typeof document !== 'undefined') { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; document.title = 'دفتري'; }
@@ -103,11 +105,21 @@ export default function App() {
     }
   }, [session, loadShop]);
 
-  const booted = fontsOk && session !== undefined;
+  // لو في حساب مفتوح منستنى محله يحضر (ثانيتين بالكتير) عشان ما تبين شاشة الترحيب بالغلط
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setWaited(true), 2000); return () => clearTimeout(t); }, []);
+  const booted = fontsOk && session !== undefined && (!session || screen !== 'welcome' || waited);
   useEffect(() => {
     if (!booted || Platform.OS !== 'web' || typeof document === 'undefined') return;
     const b = document.getElementById('boot');
-    if (b) { b.style.transition = 'opacity .2s'; b.style.opacity = '0'; setTimeout(() => b.remove(), 220); }
+    if (!b) return;
+    b.style.pointerEvents = 'none';
+    // التطبيق بينفتح زي غلاف دفتر
+    if (motionOn()) {
+      b.style.transformOrigin = 'right center'; b.style.backfaceVisibility = 'hidden';
+      b.animate([{ transform: 'perspective(1500px) rotateY(0deg)' }, { transform: 'perspective(1500px) rotateY(96deg)' }], { duration: 620, delay: 80, easing: 'cubic-bezier(.6,0,.35,1)', fill: 'forwards' });
+      setTimeout(() => b.remove(), 720);
+    } else { b.style.transition = 'opacity .2s'; b.style.opacity = '0'; setTimeout(() => b.remove(), 220); }
   }, [booted]);
 
   if (!fontsOk || session === undefined) {
@@ -130,7 +142,7 @@ export default function App() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, direction: 'rtl' }}>
       <StatusBar style="dark" />
-      {screens[screen] || screens.welcome}
+      <Stage k={screen === 'home' && !shop ? 'welcome' : screen} depth={ORDER.indexOf(screen)}>{screens[screen] || screens.welcome}</Stage>
       {askOut ? <SignOutConfirm busy={outBusy} cancel={() => setAskOut(false)} ok={async () => { setOutBusy(true); try { await supabase.auth.signOut(); } finally { setOutBusy(false); setAskOut(false); } }} /> : null}
     </View>
   );

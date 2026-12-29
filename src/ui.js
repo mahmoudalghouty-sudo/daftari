@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { anim, play } from './fx';
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { anim, play, motionOn } from './fx';
+import { StageCtx } from './stage';
 import { View, Text, Pressable, ScrollView, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import Svg, { Path, Circle, Rect } from './svg';
 import { TextInput } from './Input';
@@ -21,7 +22,8 @@ export function T({ style, weight = 'regular', ...p }) {
 }
 
 export function Screen({ children, scroll = true, bg = C.bg }) {
-  const inner = <View style={[s.screen, { backgroundColor: bg }, anim.enter]}>{children}</View>;
+  const staged = useContext(StageCtx); // المسرح بيحرّكها هو
+  const inner = <View style={[s.screen, { backgroundColor: bg }, staged ? null : anim.enter]}>{children}</View>;
   if (!scroll) return <View style={{ flex: 1, backgroundColor: bg }}>{inner}</View>;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: bg }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
@@ -33,8 +35,27 @@ export function Screen({ children, scroll = true, bg = C.bg }) {
 // نافذة فوق كل الشاشة: بتطلع برّا الصفحة عشان ما تتأثر بطولها ولا بحركتها
 export function Overlay({ children, z = 900, bg = 'rgba(15,23,42,0.45)', label, onBack }) {
   useBack(onBack, 2, !!onBack);
+  const box = useRef(null);
+  // بتطلع من تحت مع هبّة خفيفة، ولما تتسكّر بتنزل بنعومة بدل ما تختفي فجأة
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (Platform.OS !== 'web' || !el) return undefined;
+    play('sheet');
+    if (motionOn()) el.animate([{ backgroundColor: 'rgba(15,23,42,0)' }, { backgroundColor: bg }], { duration: 220 });
+    return () => {
+      play('close');
+      if (!motionOn() || !el.isConnected) return;
+      const g = el.cloneNode(true);
+      g.setAttribute('data-ghost', ''); g.setAttribute('aria-hidden', 'true'); g.removeAttribute('aria-modal'); g.inert = true; g.style.pointerEvents = 'none';
+      document.body.appendChild(g);
+      const end = () => g.remove();
+      g.animate([{ backgroundColor: bg }, { backgroundColor: 'rgba(15,23,42,0)' }], { duration: 220, fill: 'forwards' }).onfinish = end;
+      if (g.lastElementChild) g.lastElementChild.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+      setTimeout(end, 500);
+    };
+  }, []);
   const ui = (
-    <View style={{ position: Platform.OS === 'web' ? 'fixed' : 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: z, backgroundColor: bg, justifyContent: 'flex-end', direction: 'rtl' }} accessibilityViewIsModal accessibilityLabel={label}>
+    <View ref={box} style={{ position: Platform.OS === 'web' ? 'fixed' : 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: z, backgroundColor: bg, justifyContent: 'flex-end', direction: 'rtl' }} accessibilityViewIsModal accessibilityLabel={label}>
       {children}
     </View>
   );

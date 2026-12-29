@@ -6,6 +6,7 @@ import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { useShop, money, stockState, fmtQty, expiringSoon, count } from '../store';
 import { cacheGet, cacheSet, useSync, isNetErr, markOffline, isOnline } from '../offline';
 import { canSuppliers } from './Suppliers';
+import { anim } from '../fx';
 
 const I = ({ d, size = 22, color = C.blue }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -17,12 +18,16 @@ function firstName(n) {
   return /^(أبو|ابو|أم|ام)$/.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0];
 }
 
+const seen = {};
+const last = {}; // آخر أرقام شافها: عشان لما يرجع للرئيسية الرقم يكمّل من مكانه، مش من الصفر
 export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
   const { shop, member, products, can, cur } = useShop();
-  const [sum, setSum] = useState(null);
-  const [recent, setRecent] = useState([]);
-  const [drawer, setDrawer] = useState(null);
-  const [debtSum, setDebtSum] = useState(null);
+  const who = `${shop.id}:${member ? member.id : ''}`;
+  const kept = last[who] && last[who].day === new Date().toDateString() ? last[who] : null;
+  const [sum, setSum] = useState(kept ? kept.sum : null);
+  const [recent, setRecent] = useState(kept ? kept.recent : []);
+  const [drawer, setDrawer] = useState(kept ? kept.drawer : null);
+  const [debtSum, setDebtSum] = useState(kept ? kept.debtSum : null);
   const [heldN, setHeldN] = useState(0);
   const market = shop.shop_type === 'market';
   const clothes = shop.shop_type === 'clothes';
@@ -64,7 +69,12 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
   const lowAll = products.filter((p) => stockState(p) !== 'ok');
 
   const lowItems = products.filter((p) => stockState(p) !== 'ok').slice(0, 3);
+  useEffect(() => { if (sum) last[who] = { day: new Date().toDateString(), sum, recent, drawer, debtSum }; }, [who, sum, recent, drawer, debtSum]);
   const showMoney = can('reports');
+  // لمعة على الكرت بس لما تكون في بيعة جديدة من آخر مرة شفت الرئيسية
+  const [shine, setShine] = useState(0);
+  const inv = sum ? Number(sum.invoices) || 0 : 0;
+  useEffect(() => { if (inv > (seen[who] || 0)) setShine(inv); if (sum) seen[who] = inv; }, [inv, sum, who]);
   const now = new Date();
   const hour = now.getHours();
 
@@ -99,7 +109,8 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
         </Pressable>
       ) : null}
 
-      <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 14 }}>
+      <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 14, overflow: 'hidden' }}>
+        {shine ? <View key={shine} pointerEvents="none" style={[{ position: 'absolute', top: -20, bottom: -20, left: 0, width: 70, backgroundColor: 'rgba(255,255,255,0.16)' }, anim.sheen]} /> : null}
         <View style={{ gap: 4 }}>
           <T style={{ fontSize: 14, color: '#DCE6FF' }}>مبيعات اليوم</T>
           <CountUp weight="bold" style={{ fontSize: 34, color: '#fff' }} value={sum ? Number(sum.sales) : 0} format={(x) => money(x, cur)} />

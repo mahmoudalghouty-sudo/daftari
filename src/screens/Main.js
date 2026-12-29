@@ -6,6 +6,7 @@ import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { AdminPanel, Blocked } from './Admin';
 import { useSync, flush, dismissFailed } from '../offline';
 import { useBack } from '../back';
+import { Stage } from '../stage';
 
 const JOB = { customers: 'زبون جديد', debt_moves: 'حركة دين', expenses: 'مصروف' };
 function SyncBar() {
@@ -56,7 +57,7 @@ import { TermsGate } from './Terms';
 import { CatProfit, SlowItems, Loyalty, Activity, Export } from './Numbers';
 import { More, Stocktake, Damaged, Reorder, SupplierReturn, Prices } from './OwnerTools';
 import { isOnline, cacheGet, cacheSet } from '../offline';
-import { anim } from '../fx';
+import { anim, play } from '../fx';
 import { ClothesSell } from './ClothesSell';
 import { Exchange, Reservations, ClothesCustomers, ClothesNumbers, NewArrivals } from './ClothesTools';
 import { ClothesProducts, ModelEditor, StockView, Markdown, Tags } from './ClothesStock';
@@ -109,6 +110,15 @@ export function Main({ shop, member, onSignOut }) {
     </ShopProvider>
   );
 }
+
+// اسم الشاشة المفتوحة: لما يتغيّر، المسرح بيحرّك الانتقال
+const kinds = new Map();
+function viewKey(el) {
+  if (!kinds.has(el.type)) kinds.set(el.type, kinds.size);
+  const p = el.props; const it = p.item || p.p;
+  return [kinds.get(el.type), p.id || p.saleId || p.preset || (it && it.id) || '', p.initial || ''].join(':');
+}
+const ROOTS = [Home, More, Inventory, ClothesProducts, ClothesSell, MarketCashier, Cashier, Debts, ClothesCustomers];
 
 function Tabs({ onSignOut, openAdmin }) {
   const { can, member, shop, isOwner, products } = useShop();
@@ -211,18 +221,24 @@ function Tabs({ onSignOut, openAdmin }) {
   else if (expView === 'list') body = <Expenses tick={tick} close={() => setExpView(null)} openAdd={() => setExpView('add')} openEdit={can('expense') ? (e) => setExpView({ edit: e }) : null} />;
   else body = <Home go={go} tick={tick} onSignOut={onSignOut} openAdmin={openAdmin} openTool={setTool} />;
 
+  const bar = clothes ? CL_TABS : market && (isOwner || can('stock') || can('reports') || can('expense')) ? [...TABS, MORE_TAB] : TABS;
+  const at = Math.max(0, bar.findIndex(([id]) => id === tab));
+
   return (
     <View style={{ flex: 1, backgroundColor: C.page }}>
       <SyncBar />
-      <View style={{ flex: 1 }}><Catch k={`${tab}|${tool}|${tick}`} onBack={() => go(tab)}>{body}</Catch></View>
+      <Stage k={viewKey(body)} depth={ROOTS.includes(body.type) ? 0 : 1} tab={at}><Catch k={`${tab}|${tool}|${tick}`} onBack={() => go(tab)}>{body}</Catch></Stage>
       {!termsOk && isOnline() ? <TermsGate onDone={() => { setTermsOk(true); if (member) cacheGet('me:' + member.user_id).then((m) => m && cacheSet('me:' + member.user_id, { ...m, terms_at: new Date().toISOString() })); }} /> : null}
       <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8, paddingBottom: 18, flexDirection: 'row' }}>
         <View style={{ flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', marginHorizontal: 'auto' }}>
-          {(clothes ? CL_TABS : market && (isOwner || can('stock') || can('reports') || can('expense')) ? [...TABS, MORE_TAB] : TABS).map(([id, label, d]) => {
+          <View pointerEvents="none" style={{ position: 'absolute', top: 4, right: 0, width: `${100 / bar.length}%`, alignItems: 'center', transform: [{ translateX: `${-100 * at}%` }], transitionProperty: 'transform', transitionDuration: '360ms', transitionTimingFunction: 'cubic-bezier(.3,1.35,.5,1)' }}>
+            <View style={{ width: 48, height: 30, borderRadius: 99, backgroundColor: C.blueSoft }} />
+          </View>
+          {bar.map(([id, label, d], i) => {
             const on = id === tab;
             return (
-              <Pressable key={id} onPress={() => go(id)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4 }}>
-                <View key={on ? 'on' : 'off'} style={[{ width: 48, height: 30, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.blueSoft : 'transparent' }, on ? anim.pop : null]}>
+              <Pressable key={id} onPress={() => { play('tab', i); go(id); }} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4 }}>
+                <View key={on ? 'on' : 'off'} style={[{ width: 48, height: 30, borderRadius: 99, alignItems: 'center', justifyContent: 'center' }, on ? anim.pop : null]}>
                   <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={on ? C.blue : C.muted} strokeWidth={on ? 2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
                 </View>
                 <T weight={on ? 'semibold' : 'regular'} style={{ fontSize: 11, color: on ? C.blue : C.muted, textAlign: 'center' }}>{label}</T>

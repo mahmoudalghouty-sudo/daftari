@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { anim, play } from '../fx';
+import { anim, play, fly } from '../fx';
+import { Stage } from '../stage';
+import { PrintedReceipt } from '../Paper';
 import { View, Pressable, Platform } from 'react-native';
 import { Overlay, C, F, T, Screen, Button, Notice, Field, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
@@ -51,13 +53,13 @@ export function Cashier({ goInventory }) {
   const inCart = (pid) => lines.filter((l) => l.pid === pid).reduce((a, l) => a + (isWeight(l.p) ? 1 : l.n), 0);
 
   // سطر بالفاتورة لكل (صنف + مقاس + وحدة)
-  const addLine = (pid, vid, unit, d) => setCart((c) => {
+  const addLine = (pid, vid, unit, d) => { play(d > 0 ? 'add' : 'remove', lines.length + 1); if (d > 0) fly('+1'); setCart((c) => {
     const key = `${pid}|${vid || ''}|${unit}`;
     const v = Math.max(0, Math.round(((c[key] ? c[key].n : 0) + d) * 1000) / 1000);
     const n = { ...c };
     if (v === 0) delete n[key]; else n[key] = { pid, vid: vid || null, unit, n: v };
     return n;
-  });
+  }); };
   const setLineN = (l, v) => setCart((c) => ({ ...c, [l.key]: { ...c[l.key], n: Math.max(0, v) } }));
   const switchUnit = (l) => setCart((c) => {
     const unit = l.unit === 'pack' ? 'piece' : 'pack';
@@ -122,13 +124,14 @@ export function Cashier({ goInventory }) {
 
   function reset() { setCart({}); setDiscount(''); setShowDiscount(false); setPaying(false); setDone(null); }
 
-  if (done) return <Done sale={done} onNew={reset} />;
+  const show = (k, el) => <Stage k={k} depth={k === 'sell' ? 0 : k === 'pay' ? 1 : 2}>{el}</Stage>;
+  if (done) return show('done', <Done sale={done} onNew={reset} />);
   if (paying) {
-    return <Payment total={total} lines={lines} disc={disc} close={() => setPaying(false)}
-      onPaid={async (sale) => { setCart({}); if (!sale.offline) refresh(); setDone(sale); }} />;
+    return show('pay', <Payment total={total} lines={lines} disc={disc} close={() => setPaying(false)}
+      onPaid={async (sale) => { setCart({}); if (!sale.offline) refresh(); setDone(sale); }} />);
   }
 
-  return (
+  return show('sell', (
     <Screen bg={C.page}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ gap: 2 }}>
@@ -233,12 +236,12 @@ export function Cashier({ goInventory }) {
           <Pressable onPress={() => pieces > 0 && total >= 0 && setPaying(true)} accessibilityRole="button"
             style={{ height: 56, borderRadius: 18, backgroundColor: C.blue, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginTop: 4 }}>
             <T weight="semibold" style={{ fontSize: 17, color: '#fff' }}>ادفع</T>
-            <T weight="bold" style={{ fontSize: 19, color: '#fff' }}>{money(total, cur)}</T>
+            <View testID="bill-total"><T weight="bold" style={{ fontSize: 19, color: '#fff' }}>{money(total, cur)}</T></View>
           </Pressable>
         </View>
       ) : null}
     </Screen>
-  );
+  ));
 }
 
 // اختيار المقاس أو الوزن
@@ -488,17 +491,10 @@ export function Done({ sale, onNew }) {
   useBack(onNew);
   const items = sale.items || [];
   const rs = { ...sale, discount: sale.discount != null ? sale.discount : 0, cash_given: sale.change != null ? Number(sale.total) + Number(sale.change) : sale.cash_given };
-  useEffect(() => { play('success'); if (sale.method === 'cash') { const t = setTimeout(() => play('cash'), 420); return () => clearTimeout(t); } return undefined; }, []);
   return (
-    <Screen>
+    <Screen bg={C.page}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-        <View style={{ width: 96, height: 96, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={[{ position: 'absolute', width: 96, height: 96, borderRadius: 48, backgroundColor: C.greenSoft }, anim.ring]} />
-          <View style={[{ position: 'absolute', width: 96, height: 96, borderRadius: 48, backgroundColor: C.greenSoft }, anim.pop]} />
-          <View style={[{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }, anim.pop, anim.delay(120)]}>
-            <Svg width={34} height={34} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 12l5 5L20 7" /></Svg>
-          </View>
-        </View>
+        <PrintedReceipt sale={sale} shopName={shop.name} cur={cur} />
         <T weight="bold" style={[{ fontSize: 24, textAlign: 'center' }, anim.enter, anim.delay(250)]}>انباعت!</T>
         <T style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>{sale.offline ? money(sale.total, cur) : `فاتورة رقم ${sale.invoice_no || ''} · ${money(sale.total, cur)}`}</T>
         {sale.offline ? <T style={{ fontSize: 13, color: '#B45309', backgroundColor: '#FFF7ED', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' }}>انحفظت على الجهاز (ما في نت). رح تنبعت لحالها لما يرجع النت وتاخد رقم فاتورة.</T> : null}

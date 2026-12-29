@@ -3,7 +3,8 @@ import { View, Pressable, ActivityIndicator, Linking } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count } from '../store';
-import { anim, play } from '../fx';
+import { Stage } from '../stage';
+import { ClosingBook } from '../Paper';
 import { isOnline } from '../offline';
 import { TextInput } from '../Input';
 
@@ -47,7 +48,7 @@ export function CloseDay({ close }) {
     const { error } = await supabase.rpc('close_drawer', { p_shop: shop.id, p_counted: num(counted), p_left: num(left), p_note: note.trim() || null });
     setBusy(false);
     if (error) return setErr(niceError(error));
-    play('cash'); setDone({ ...st, counted: num(counted), diff, left: num(left), take });
+    setDone({ ...st, counted: num(counted), diff, left: num(left), take });
   }
 
   if (!isOnline()) {
@@ -59,6 +60,7 @@ export function CloseDay({ close }) {
     );
   }
 
+  const show = (k, el) => <Stage k={k} depth={k === 'done' ? 1 : 0}>{el}</Stage>;
   if (done) {
     const msg = `تسكير ${shop.name} · ${new Date().toLocaleDateString('ar-JO-u-nu-latn')}\n` +
       `${member ? member.name + '\n' : ''}بيع اليوم ${money(Number(done.cash_sales) + Number(done.transfer_sales) + Number(done.debt_sales), cur)} (${count(done.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')})\n` +
@@ -66,12 +68,10 @@ export function CloseDay({ close }) {
       `المفروض بالدرج ${money(done.expected, cur)} · عدّيت ${money(done.counted, cur)}\n` +
       `${done.diff === 0 ? 'الدرج مزبوط' : done.diff < 0 ? `ناقص ${money(-done.diff, cur)}` : `زايد ${money(done.diff, cur)}`}\n` +
       `تركت بالدرج ${money(done.left, cur)} · شلت ${money(done.take, cur)}`;
-    return (
+    return show('done', (
       <Screen bg={C.page}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-          <View style={[{ width: 88, height: 88, borderRadius: 44, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }, anim.pop]}>
-            <T style={{ fontSize: 38, color: C.green }}>✓</T>
-          </View>
+          <View style={{ marginBottom: 10 }}><ClosingBook exact={done.diff === 0} /></View>
           <T weight="bold" style={{ fontSize: 24, textAlign: 'center' }}>سكّرت اليوم</T>
           <T weight="semibold" style={{ fontSize: 17, textAlign: 'center', color: done.diff === 0 ? C.green : done.diff < 0 ? C.red : C.green }}>
             {done.diff === 0 ? 'الدرج مزبوط' : done.diff < 0 ? `ناقص ${money(-done.diff, cur)}` : `زايد ${money(done.diff, cur)}`}
@@ -81,10 +81,10 @@ export function CloseDay({ close }) {
         <Button title="ابعت الملخص واتساب" kind="secondary" onPress={() => Linking.openURL(`https://wa.me/?text=${encodeURIComponent(msg)}`)} />
         <Button title="رجوع للرئيسية" onPress={close} />
       </Screen>
-    );
+    ));
   }
 
-  return (
+  return show('count', (
     <Screen bg={C.page}>
       <Head close={close} member={member} />
       {!st ? (err ? <Notice text={err} /> : <ActivityIndicator color={C.blue} />) : (
@@ -131,7 +131,7 @@ export function CloseDay({ close }) {
         </>
       )}
     </Screen>
-  );
+  ));
 }
 
 const Head = ({ close, member }) => (

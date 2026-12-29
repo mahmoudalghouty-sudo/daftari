@@ -7,6 +7,7 @@ import { waNumber } from './Debts';
 import { TempPassword } from './Settings';
 import { TextInput } from '../Input';
 import { has } from '../text';
+import { Stage } from '../stage';
 
 const APP_LINK = 'https://mahmoudalghouty-sudo.github.io/daftari/';
 const STATUS = {
@@ -92,14 +93,15 @@ export function AdminPanel({ close, standalone }) {
   useEffect(() => { load(); }, [load]);
 
   const back = () => { setView('home'); load(); };
-  if (view === 'codes') return <Codes back={back} />;
-  if (view === 'bills') return <Bills back={back} shops={shops || []} />;
-  if (view === 'shops') return <Shops back={back} shops={shops} open={(id) => setView('shop:' + id)} />;
+  const show = (el) => <Stage k={view} depth={view === 'home' ? 0 : view.startsWith('shop:') ? 2 : 1}>{el}</Stage>;
+  if (view === 'codes') return show(<Codes back={back} />);
+  if (view === 'bills') return show(<Bills back={back} shops={shops || []} />);
+  if (view === 'shops') return show(<Shops back={back} shops={shops} open={(id) => setView('shop:' + id)} />);
   if (view.startsWith('shop:')) {
     const shop = (shops || []).find((s) => s.id === view.slice(5));
-    if (shop) return <ShopPage shop={shop} back={() => { setView('shops'); load(); }} reload={load} />;
+    if (shop) return show(<ShopPage shop={shop} back={() => { setView('shops'); load(); }} reload={load} />);
   }
-  return <AdminHome close={close} shops={shops} err={err} go={setView} standalone={standalone} />;
+  return show(<AdminHome close={close} shops={shops} err={err} go={setView} standalone={standalone} />);
 }
 
 // ───────────────────────── الرئيسية

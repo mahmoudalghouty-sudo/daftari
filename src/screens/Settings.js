@@ -8,7 +8,8 @@ import { TYPE_NAMES } from './Auth';
 import { Chips, Card, Toggle } from './Inventory';
 import { waNumber } from './Debts';
 import { TermsScreen } from './Terms';
-import { soundOn, setSound } from '../fx';
+import { soundOn, setSound, motionSetting, setMotion } from '../fx';
+import { Stage } from '../stage';
 import { ClothesSettings } from './ClothesTools';
 
 const APP_LINK = 'https://mahmoudalghouty-sudo.github.io/daftari/';
@@ -58,9 +59,13 @@ const Row = ({ icon, title, sub, right, onPress, danger }) => (
 const Line = () => <View style={{ height: 1, backgroundColor: '#F1F4F9' }} />;
 
 // ───────────────────────── الإعدادات
-export function Settings({ close, onSignOut }) {
-  const { shop, member, isOwner, refresh } = useShop();
+export function Settings(props) {
   const [view, setView] = useState('main');
+  return <Stage k={view} depth={view === 'main' ? 0 : 1}><SettingsView {...props} view={view} setView={setView} /></Stage>;
+}
+
+function SettingsView({ close, onSignOut, view, setView }) {
+  const { shop, member, isOwner, refresh } = useShop();
   const [counts, setCounts] = useState({ staff: 0, accounts: 0 });
 
   const load = useCallback(async () => {
@@ -108,6 +113,8 @@ export function Settings({ close, onSignOut }) {
           <Row icon="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" title="حسابي مع دفتري" sub="الدفعات الأسبوعية" right={<Badge label={st[0]} fg={st[1]} bg={st[2]} />} onPress={() => setView('billing')} />
         </View>
       ) : null}
+
+      <SoundCard />
 
       <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
         <Row icon="M5 11h14v10H5zM8 11V7a4 4 0 018 0v4" title="غيّر كلمة المرور" onPress={() => setView('password')} />
@@ -160,7 +167,6 @@ function ShopEdit({ back }) {
         </View>
       </Card>
       {shop.shop_type === 'clothes' ? <ClothesSettings /> : null}
-      <SoundCard />
       <Card title="نوع المحل">
         <T style={{ fontSize: 15 }}>{TYPE_NAMES[shop.shop_type] || 'محل'}</T>
         <T style={{ fontSize: 12, color: C.muted }}>نوع المحل بيجي مع كود التفعيل. لو بدك تغيره تواصل معنا.</T>
@@ -592,14 +598,22 @@ function Password({ back }) {
 
 function SoundCard() {
   const [on, setOn] = useState(soundOn());
+  const [mv, setMv] = useState(motionSetting());
   return (
-    <Card title="الأصوات">
+    <Card title="الصوت والحركة">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <T style={{ fontSize: 14 }}>أصوات التطبيق</T>
-          <T style={{ fontSize: 12, color: C.muted }}>بيب لما تمسح صنف، ورنّة لما تخلص بيعة</T>
+          <T style={{ fontSize: 12, color: C.muted }}>رنّة لكل صنف، وختم بآخر البيعة</T>
         </View>
         <Toggle on={on} label="أصوات التطبيق" onPress={() => { setSound(!on); setOn(!on); }} />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <T style={{ fontSize: 14 }}>حركات التطبيق</T>
+          <T style={{ fontSize: 12, color: C.muted }}>طفّيها إذا التلفون بطيء</T>
+        </View>
+        <Toggle on={mv} label="حركات التطبيق" onPress={() => { setMotion(!mv); setMv(!mv); }} />
       </View>
     </Card>
   );

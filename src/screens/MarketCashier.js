@@ -5,7 +5,8 @@ import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, p
 import { cacheGet, cacheSet, uuid } from '../offline';
 import { BarcodeScanner } from '../Scanner';
 import { PickSheet, Payment, Done } from './Cashier';
-import { anim, play } from '../fx';
+import { anim, play, fly } from '../fx';
+import { Stage } from '../stage';
 import { TextInput } from '../Input';
 import { has, latin } from '../text';
 import { useKept } from '../kept';
@@ -76,7 +77,7 @@ export function MarketCashier({ goInventory }) {
     put(key, { pid, vid: vid || null, unit, n });
     return key;
   };
-  const flash = (key, text, ok = true) => { play(ok ? 'add' : 'error'); setLast({ key, text, ok, t: Date.now() }); };
+  const flash = (key, text, ok = true) => { play(ok ? 'add' : 'error', lines.length + (key && cart[key] ? 0 : 1)); if (ok) fly('+1'); setLast({ key, text, ok, t: Date.now() }); };
 
   function findCode(code) {
     const sc = parseScale(code, shop);
@@ -149,15 +150,16 @@ export function MarketCashier({ goInventory }) {
     saveHeld(rest); setCart(h.cart); setOrder(h.order); setLast(null); setSheet(null);
   }
 
-  if (done) return <Done sale={done} onNew={reset} />;
+  const show = (k, el) => <Stage k={k} depth={k === 'sell' ? 0 : k === 'pay' ? 1 : 2}>{el}</Stage>;
+  if (done) return show('done', <Done sale={done} onNew={reset} />);
   if (paying) {
-    return <Payment withDiscount subtotal={subtotal} offerSaved={off.total} lines={lines} close={() => setPaying(false)}
-      onPaid={async (sale) => { setCart({}); setOrder([]); if (!sale.offline) refresh(); setDone(sale); }} />;
+    return show('pay', <Payment withDiscount subtotal={subtotal} offerSaved={off.total} lines={lines} close={() => setPaying(false)}
+      onPaid={async (sale) => { setCart({}); setOrder([]); if (!sale.offline) refresh(); setDone(sale); }} />);
   }
 
   const lastLine = last && last.key ? lines.find((l) => l.key === last.key) : null;
 
-  return (
+  return show('sell', (
     <View style={{ flex: 1, backgroundColor: C.page }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ width: '100%', maxWidth: 560, alignSelf: 'center', padding: 16, paddingTop: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -176,7 +178,7 @@ export function MarketCashier({ goInventory }) {
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1, height: 58, backgroundColor: '#fff', borderWidth: 2, borderColor: C.blue, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
+          <View testID="bill-scan" style={{ flex: 1, height: 58, backgroundColor: '#fff', borderWidth: 2, borderColor: C.blue, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
             <I d={ICON.scan} size={24} color={C.blue} />
             <TextInput ref={input} value={q} onChangeText={onType} onSubmitEditing={onSubmit} autoFocus placeholder="امسح أو اكتب اسم الصنف" placeholderTextColor="#94A3B8"
               accessibilityLabel="امسح الباركود أو اكتب اسم الصنف" blurOnSubmit={false}
@@ -220,7 +222,7 @@ export function MarketCashier({ goInventory }) {
               const w = !l.custom && isWeight(l.p) && l.unit !== 'pack';
               const over = !l.custom && baseQty(l.p, l.unit, l.n) > l.stock;
               return (
-                <View key={l.key} style={[{ paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: '#EEF1F6', gap: 4 }, anim.enter]}>
+                <View key={l.key} style={[{ paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: '#EEF1F6', gap: 4 }, anim.line]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <T weight="medium" style={{ fontSize: 14 }}>{l.name}</T>
@@ -233,9 +235,9 @@ export function MarketCashier({ goInventory }) {
                       </Pressable>
                     ) : (
                       <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 11, height: 38 }}>
-                        <Pressable onPress={() => put(l.key, { ...cart[l.key], n: l.n + 1 })} accessibilityLabel={`زيد ${l.name}`} style={{ width: 34, height: 36, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ fontSize: 19, color: C.blue }}>+</T></Pressable>
+                        <Pressable onPress={() => { play('add', lines.length); put(l.key, { ...cart[l.key], n: l.n + 1 }); }} accessibilityLabel={`زيد ${l.name}`} style={{ width: 34, height: 36, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ fontSize: 19, color: C.blue }}>+</T></Pressable>
                         <T weight="semibold" style={{ minWidth: 22, textAlign: 'center' }}>{l.n}</T>
-                        <Pressable onPress={() => put(l.key, { ...cart[l.key], n: l.n - 1 })} accessibilityLabel={`نقّص ${l.name}`} style={{ width: 34, height: 36, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ fontSize: 19, color: C.blue }}>−</T></Pressable>
+                        <Pressable onPress={() => { play('remove'); put(l.key, { ...cart[l.key], n: l.n - 1 }); }} accessibilityLabel={`نقّص ${l.name}`} style={{ width: 34, height: 36, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ fontSize: 19, color: C.blue }}>−</T></Pressable>
                       </View>
                     )}
                     <T weight="semibold" style={{ width: 64, textAlign: 'left' }}>{money(l.total, cur)}</T>
@@ -252,7 +254,10 @@ export function MarketCashier({ goInventory }) {
           </View>
         ) : (
           <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 18, alignItems: 'center', gap: 6 }}>
-            <I d={ICON.scan} size={34} color={C.blue} />
+            <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+              <I d={ICON.scan} size={40} color={C.blue} />
+              <View style={[{ position: 'absolute', width: 46, height: 2, borderRadius: 2, backgroundColor: '#EF4444' }, anim.beam]} />
+            </View>
             <T style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>امسح أول صنف عشان تبلش الفاتورة</T>
           </View>
         )}
@@ -287,7 +292,7 @@ export function MarketCashier({ goInventory }) {
       <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 10, backgroundColor: C.page, borderTopWidth: 1, borderTopColor: C.lineSoft }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4 }}>
           <T style={{ fontSize: 14, color: C.muted, flex: 1 }}>{lines.length ? count(lines.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف') : 'الفاتورة فاضية'}{off.total > 0 ? <T style={{ fontSize: 14, color: C.green }}>{` · وفّر ${money(off.total, cur)} من العروض`}</T> : null}</T>
-          <T weight="bold" style={{ fontSize: 30 }}>{money(subtotal, cur)}</T>
+          <View testID="bill-total"><T weight="bold" style={{ fontSize: 30 }}>{money(subtotal, cur)}</T></View>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable onPress={hold} disabled={!lines.length} accessibilityRole="button" accessibilityLabel="علّق الفاتورة"
@@ -315,7 +320,7 @@ export function MarketCashier({ goInventory }) {
       {sheet === 'held' ? <Held list={held} cur={cur} close={() => setSheet(null)} resume={resume} drop={(h) => saveHeld(held.filter((x) => x.id !== h.id))} /> : null}
       {sheet === 'qty' && lastLine ? <QtySheet line={lastLine} close={() => setSheet(null)} set={(n) => { put(lastLine.key, { ...cart[lastLine.key], n }); flash(lastLine.key, `${lastLine.name} × ${n}`); setSheet(null); }} /> : null}
     </View>
-  );
+  ));
 }
 
 // ورقة من تحت
