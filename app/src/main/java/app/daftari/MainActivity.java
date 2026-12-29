@@ -35,7 +35,7 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.Arrays;
 
-/** غلاف دفتري: بيفتح التطبيق كامل، وبيوصل الكاميرا والطباعة والواتساب والملفات بالتلفون. */
+/** غلاف معلّم: بيفتح التطبيق كامل، وبيوصل الكاميرا والطباعة والواتساب والملفات بالتلفون. */
 public class MainActivity extends Activity {
   static final String HOST = "mahmoudalghouty-sudo.github.io";
   static final String HOME = "https://" + HOST + "/daftari/";
@@ -117,9 +117,9 @@ public class MainActivity extends Activity {
     @Override public void onPageFinished(WebView v, String url) { if (ours(Uri.parse(url))) v.evaluateJavascript(SHIM, null); }
     @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
       if (!r.isForMainFrame()) return;
-      String page = "<!doctype html><html dir=rtl lang=ar><meta name=viewport content='width=device-width'><body style='margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F4F6FB;color:#0F172A;font-family:sans-serif;text-align:center'>"
-        + "<div style='font-size:24px;font-weight:bold'>ما في نت</div><div style='color:#5B6478;line-height:1.7'>أول مرة بتفتح دفتري لازم يكون في نت.<br>بعدها بيشتغل حتى لو قطع.</div>"
-        + "<a href='" + HOME + "' style='margin-top:10px;background:#1D4ED8;color:#fff;text-decoration:none;padding:15px 40px;border-radius:16px;font-size:17px;font-weight:bold'>جرّب كمان مرة</a></body></html>";
+      String page = "<!doctype html><html dir=rtl lang=ar><meta name=viewport content='width=device-width'><body style='margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F5F5FA;color:#0F172A;font-family:sans-serif;text-align:center'>"
+        + "<div style='font-size:24px;font-weight:bold'>ما في نت</div><div style='color:#5B6478;line-height:1.7'>أول مرة بتفتح معلّم لازم يكون في نت.<br>بعدها بيشتغل حتى لو قطع.</div>"
+        + "<a href='" + HOME + "' style='margin-top:10px;background:#F2B134;color:#1B1B3A;text-decoration:none;padding:15px 40px;border-radius:16px;font-size:17px;font-weight:bold'>جرّب كمان مرة</a></body></html>";
       v.loadDataWithBaseURL(HOME, page, "text/html", "utf-8", HOME);
     }
   }
@@ -174,7 +174,7 @@ public class MainActivity extends Activity {
           boolean done;
           @Override public void onPageFinished(WebView w, String url) {
             if (done) return; done = true;
-            ((PrintManager) getSystemService(PRINT_SERVICE)).print("دفتري", w.createPrintDocumentAdapter("دفتري"), new PrintAttributes.Builder().build());
+            ((PrintManager) getSystemService(PRINT_SERVICE)).print("معلّم", w.createPrintDocumentAdapter("معلّم"), new PrintAttributes.Builder().build());
           }
         });
         printer.loadDataWithBaseURL(HOME, html, "text/html", "utf-8", null);
