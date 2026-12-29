@@ -368,7 +368,7 @@ function PriceCheck({ close, find, products, cur }) {
     <Sheet title="فحص سعر" sub="بيطلع السعر وكم ضايل، وما بينضاف عالفاتورة" close={close}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <TextInput value={q} onChangeText={(v) => { setQ(v); const t = latin(v).trim(); if (/^[0-9]{6,}$/.test(t) && find(t)) look(t); }} onSubmitEditing={() => look(q)} autoFocus placeholder="امسح أو اكتب الاسم" placeholderTextColor="#94A3B8" accessibilityLabel="الصنف اللي بدك تفحص سعره"
-          style={{ flex: 1, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: C.blue, paddingHorizontal: 14, fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', outlineStyle: 'none' }} />
+          style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: C.blue, paddingHorizontal: 14, fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', outlineStyle: 'none' }} />
         <Pressable onPress={() => look(q)} accessibilityRole="button" style={{ height: 52, paddingHorizontal: 16, borderRadius: 14, backgroundColor: C.blue, justifyContent: 'center' }}><T weight="semibold" style={{ color: '#fff' }}>افحص</T></Pressable>
         <Pressable onPress={() => setScan(true)} accessibilityRole="button" accessibilityLabel="امسح بالكاميرا" style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}><I d={ICON.cam} color={C.blue} /></Pressable>
       </View>

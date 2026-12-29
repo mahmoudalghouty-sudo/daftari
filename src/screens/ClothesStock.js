@@ -18,6 +18,12 @@ import {
 const box = { backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: C.lineSoft, padding: 14, gap: 10 };
 const Muted = ({ children, style }) => <T style={[{ fontSize: 12, color: C.muted }, style]}>{children}</T>;
 const Lbl = ({ children }) => <T weight="medium" style={{ fontSize: 13, color: C.muted }}>{children}</T>;
+// خانة لكل مقاس واسمه فوقها، وبتنزل سطر جديد لو ما وسعت الشاشة
+const SizeCells = ({ sizes, render }) => (
+  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+    {sizes.map((s) => <View key={s} style={{ gap: 3, alignItems: 'center' }}><T weight="semibold" style={{ fontSize: 12 }} numberOfLines={1}>{s}</T>{render(s)}</View>)}
+  </View>
+);
 const DAY = 86400000;
 const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const qColor = (q) => (q <= 0 ? [C.red, C.redSoft] : q === 1 ? ['#B45309', '#FFF8F0'] : [C.green, C.greenSoft]);
@@ -188,7 +194,7 @@ export function ModelEditor({ item, close }) {
     if (error) return setErr(niceError(error));
     await refresh(); close(null, true);
   }
-  const cell = { flex: 1, minWidth: 40, height: 40, borderRadius: 10, borderWidth: 1, textAlign: 'center', fontFamily: F.semibold, fontSize: 14, outlineStyle: 'none' };
+  const cell = { width: 42, height: 40, borderRadius: 10, borderWidth: 1, textAlign: 'center', fontFamily: F.semibold, fontSize: 14, outlineStyle: 'none' };
 
   return (
     <Screen bg={C.page}>
@@ -254,19 +260,15 @@ export function ModelEditor({ item, close }) {
 
       <View style={box}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Lbl>كم عندك من كل لون ومقاس؟</Lbl><Muted>{total ? count(total, 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة') : '0 قطعة'}</Muted></View>
-        <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-          <View style={{ width: 66 }} />
-          {sizes.map((s) => <T key={s} weight="semibold" style={{ flex: 1, minWidth: 40, fontSize: 12, textAlign: 'center' }}>{s}</T>)}
-        </View>
         {cl.map(([c, h]) => (
-          <View key={c || 'x'} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-            <View style={{ width: 66, flexDirection: 'row', alignItems: 'center', gap: 5 }}>{c ? <Dot hex={h} size={10} /> : null}<T style={{ fontSize: 12 }} numberOfLines={1}>{c || 'الكمية'}</T></View>
-            {sizes.map((s) => {
+          <View key={c || 'x'} style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>{c ? <Dot hex={h} size={10} /> : null}<T weight="medium" style={{ fontSize: 13 }}>{c || 'الكمية'}</T></View>
+            <SizeCells sizes={sizes} render={(s) => {
               const v = qty[key(c, s)] ?? '';
               const zero = v !== '' && num(v) <= 0;
-              return <TextInput key={s} value={v} onChangeText={(t) => setQty({ ...qty, [key(c, s)]: t.replace(/[^\d]/g, '') })} keyboardType="number-pad" placeholder="0" placeholderTextColor="#B4BFD0" selectTextOnFocus accessibilityLabel={`${c} مقاس ${s}`}
+              return <TextInput value={v} onChangeText={(t) => setQty({ ...qty, [key(c, s)]: t.replace(/[^\d]/g, '') })} keyboardType="number-pad" placeholder="0" placeholderTextColor="#B4BFD0" selectTextOnFocus accessibilityLabel={`${c} مقاس ${s}`}
                 style={[cell, { borderColor: zero ? '#FECACA' : C.lineSoft, backgroundColor: zero ? C.redSoft : '#fff', color: zero ? C.red : C.ink }]} />;
-            })}
+            }} />
           </View>
         ))}
         <Muted>كل خانة إلها باركود لحالها بالتيكيت.</Muted>
@@ -275,16 +277,16 @@ export function ModelEditor({ item, close }) {
       <View style={box}>
         <Check on={series} onPress={() => setSeries(!series)} label="بتشتريه بالسيري؟" sub={series ? `السيري فيه ${count(sizes.reduce((a, s) => a + (sPer[s] == null || sPer[s] === '' ? 1 : num(sPer[s])), 0), 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')} من كل لون. لما يوصلك بس بتحكي كم سيري ومن أي لون.` : null} />
         {series ? (
-          <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-            <T style={{ width: 66, fontSize: 12 }}>بالسيري</T>
-            {sizes.map((s) => <TextInput key={s} value={sPer[s] ?? '1'} onChangeText={(t) => setSPer({ ...sPer, [s]: t.replace(/[^\d]/g, '') })} keyboardType="number-pad" accessibilityLabel={`كم من مقاس ${s} بالسيري`} style={[cell, { borderColor: C.lineSoft }]} />)}
+          <View style={{ gap: 6 }}>
+            <T style={{ fontSize: 12 }}>كم قطعة من كل مقاس بالسيري؟</T>
+            <SizeCells sizes={sizes} render={(s) => <TextInput value={sPer[s] ?? '1'} onChangeText={(t) => setSPer({ ...sPer, [s]: t.replace(/[^\d]/g, '') })} keyboardType="number-pad" accessibilityLabel={`كم من مقاس ${s} بالسيري`} style={[cell, { borderColor: C.lineSoft }]} />} />
           </View>
         ) : null}
         <Check on={perSize} onPress={() => setPerSize(!perSize)} label="في مقاسات سعرها غير؟" sub="مثلاً المقاسات الكبيرة أغلى" />
         {perSize ? (
-          <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-            <T style={{ width: 66, fontSize: 12 }}>السعر</T>
-            {sizes.map((s) => <TextInput key={s} value={sizePrice[s] ?? ''} onChangeText={(t) => setSizePrice({ ...sizePrice, [s]: t.replace(/[^\d.]/g, '') })} keyboardType="decimal-pad" placeholder={sell || '0'} placeholderTextColor="#B4BFD0" accessibilityLabel={`سعر مقاس ${s}`} style={[cell, { borderColor: C.lineSoft }]} />)}
+          <View style={{ gap: 6 }}>
+            <T style={{ fontSize: 12 }}>السعر لكل مقاس</T>
+            <SizeCells sizes={sizes} render={(s) => <TextInput value={sizePrice[s] ?? ''} onChangeText={(t) => setSizePrice({ ...sizePrice, [s]: t.replace(/[^\d.]/g, '') })} keyboardType="decimal-pad" placeholder={sell || '0'} placeholderTextColor="#B4BFD0" accessibilityLabel={`سعر مقاس ${s}`} style={[cell, { borderColor: C.lineSoft }]} />} />
           </View>
         ) : null}
         <Field label="نبّهني لما يضل من الموديل كله" value={alert} onChangeText={setAlert} ltr keyboardType="number-pad" />

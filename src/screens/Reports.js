@@ -21,6 +21,19 @@ function range(id) {
 }
 const dayLabel = (s) => new Date(s + 'T12:00:00').toLocaleDateString('ar-JO-u-nu-latn', { weekday: 'short', day: 'numeric' });
 
+// خسارة البضاعة التالفة بسعر شرائها (محفوظة بالسالب بسجل المخزون)
+async function damageLoss(shopId, from, to) {
+  const a = new Date(from + 'T00:00:00'); const b = new Date(to + 'T00:00:00'); b.setDate(b.getDate() + 1);
+  let sum = 0;
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await supabase.from('stock_moves').select('value').eq('shop_id', shopId).eq('kind', 'damage')
+      .gte('created_at', a.toISOString()).lt('created_at', b.toISOString()).order('created_at').order('id').range(i, i + 999);
+    if (error) throw error;
+    data.forEach((x) => { sum -= Number(x.value); });
+    if (data.length < 1000) return Math.round(sum * 100) / 100;
+  }
+}
+
 const Big = ({ label, value, color, sub }) => (
   <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 4 }}>
     <T style={{ fontSize: 12, color: C.muted }}>{label}</T>
@@ -47,7 +60,7 @@ export function Reports({ close }) {
     const [from, to] = range(id);
     const { data, error } = await supabase.rpc('shop_report', { p_shop: shop.id, p_from: from, p_to: to });
     if (error) return setErr(niceError(error));
-    setR(data);
+    try { setR({ ...data, damage: await damageLoss(shop.id, from, to) }); } catch (e) { setErr(niceError(e)); }
   }, [shop.id, id]);
   useEffect(() => { load(); }, [load]);
 
@@ -58,7 +71,7 @@ export function Reports({ close }) {
   // ثمن البضاعة محسوب جوّا ربح البيع (سعر البيع − سعر الشراء)، فما بينخصم مرة تانية من الصافي
   const goods = r ? Number((r.expense_kinds || {}).goods || 0) : 0;
   const running = r ? Math.round((Number(r.expenses) - goods) * 100) / 100 : 0;
-  const net = r ? Math.round((Number(r.profit) - running) * 100) / 100 : 0;
+  const net = r ? Math.round((Number(r.profit) - running - r.damage) * 100) / 100 : 0;
   const kinds = r ? Object.entries(r.expense_kinds || {}).filter(([k]) => k !== 'goods').sort((a, b) => b[1] - a[1]) : [];
 
   return (
@@ -75,7 +88,7 @@ export function Reports({ close }) {
           <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 6 }}>
             <T style={{ fontSize: 14, color: '#DCE6FF' }}>صافي الربح (بعد المصاريف)</T>
             <T weight="bold" style={{ fontSize: 32, color: net < 0 ? '#FECACA' : '#fff' }}>{money(net, cur)}</T>
-            <T style={{ fontSize: 13, color: '#DCE6FF' }}>ربح البيع {money(r.profit, cur)} − المصاريف {money(running, cur)}</T>
+            <T style={{ fontSize: 13, color: '#DCE6FF' }}>ربح البيع {money(r.profit, cur)} − المصاريف {money(running, cur)}{r.damage > 0 ? ` − التالف ${money(r.damage, cur)}` : ''}</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Big label="المبيعات" value={money(r.sales, cur)} sub={count(r.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')} />
@@ -130,6 +143,7 @@ export function Reports({ close }) {
           <Card title="المصاريف">
             {kinds.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>ما في مصاريف بهالفترة.</T> : kinds.map(([k, v]) => <Line key={k} k={KINDS[k] || k} v={money(v, cur)} />)}
             {kinds.length ? <Line k="المجموع" v={money(running, cur)} color={C.red} /> : null}
+            {r.damage > 0 ? <Line k="بضاعة تالفة (بسعر شرائها)" v={money(r.damage, cur)} color={C.red} /> : null}
             {goods > 0 ? (
               <View style={{ backgroundColor: C.page, borderRadius: 14, padding: 12, gap: 4 }}>
                 <Line k="دفعت على بضاعة" v={money(goods, cur)} />
