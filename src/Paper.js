@@ -1,4 +1,4 @@
-// لمستين خاصات بدفتري: الفاتورة بتنطبع وبتنختم، والدفتر بيتسكّر آخر النهار
+// لمستين خاصات بمعلّم: الفاتورة بتنطبع وبتنختم، وباب المحل بينزل آخر النهار
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import { C, T, Svg, Path } from './ui';
@@ -53,23 +53,31 @@ export function PrintedReceipt({ sale, shopName, cur }) {
   );
 }
 
-export function ClosingBook({ exact }) {
+export function ClosingShop({ exact }) {
   useEffect(() => {
     const end = () => play(exact ? 'success' : 'cash');
     if (!motionOn()) { end(); return undefined; }
-    return later([[600, () => play('stamp')], [1180, () => play('stamp')], [1320, end]]);
+    return later([[200, () => play('shutter')], [860, () => play('stamp')], [1330, () => play('stamp')], [1470, end]]);
   }, []);
-  const W = 132; const H = 172;
+  const W = 168; const N = 6;
   return (
-    <View style={[{ width: W, height: H }, anim.bookIn]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={{ position: 'absolute', top: 4, bottom: 4, left: 4, right: 0, backgroundColor: '#fff', borderRadius: 8, padding: 16, gap: 13, borderWidth: 1, borderColor: C.lineSoft }}>
-        {[1, 0.8, 0.95, 0.6, 0.85, 0.5].map((w, i) => <View key={i} style={{ height: 5, borderRadius: 5, width: `${w * 100}%`, backgroundColor: i === 5 ? C.blue : C.lineSoft }} />)}
+    <View style={{ width: W, alignItems: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={92} height={52} viewBox="12 14 76 39"><Path d="M18 50L14 24a3 3 0 0 1 5 -2.6L34 35L47.5 17a3.2 3.2 0 0 1 5 0L66 35L81 21.4a3 3 0 0 1 5 2.6L82 50Z" fill={C.gold} /></Svg>
+      <View style={{ width: W + 16, height: 12, borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: C.brand, marginTop: 3 }} />
+      <View style={{ position: 'absolute', top: 67, width: W + 16, flexDirection: 'row', zIndex: 3 }}>
+        {Array.from({ length: N }, (_, i) => <View key={i} style={{ flex: 1, height: 28, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, backgroundColor: i % 2 ? '#fff' : C.gold, boxShadow: '0 3px 5px rgba(27,27,58,0.22)' }} />)}
       </View>
-      <View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: C.blue, borderTopLeftRadius: 14, borderBottomLeftRadius: 14, borderTopRightRadius: 6, borderBottomRightRadius: 6, alignItems: 'center', justifyContent: 'center', transformOrigin: 'right center', boxShadow: '0 14px 30px rgba(15,23,42,0.18)' }, anim.cover]}>
-        <View style={{ position: 'absolute', top: 0, bottom: 0, right: 12, width: 2, backgroundColor: 'rgba(255,255,255,0.28)' }} />
-        <T weight="bold" style={[{ fontSize: 54, color: '#fff', textAlign: 'center' }, anim.enter, anim.delay(430)]}>د</T>
-        <Stamp text="تسكّر" color="#fff" delay={970} style={{ position: 'absolute', bottom: 16, borderWidth: 2, backgroundColor: C.blue }} />
+      <View style={{ width: W, height: 150, borderBottomLeftRadius: 12, borderBottomRightRadius: 12, overflow: 'hidden', backgroundColor: '#FFF8E8', borderWidth: 5, borderTopWidth: 0, borderColor: C.brand }}>
+        {[52, 98].map((y, r) => (
+          <View key={y} style={{ position: 'absolute', top: y, left: 14, right: 14, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', borderBottomWidth: 3, borderBottomColor: '#D9C08A', height: 32 }}>
+            {[C.gold, C.accent, '#E07A5F', C.green].map((c, i) => <View key={i} style={{ width: 16, height: [20, 27, 16, 23][(i + r) % 4], borderRadius: 3, backgroundColor: c }} />)}
+          </View>
+        ))}
+        <View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#2A2A52', justifyContent: 'space-evenly' }, anim.shut]}>
+          {Array.from({ length: 11 }, (_, i) => <View key={i} style={{ height: 2, backgroundColor: 'rgba(255,255,255,0.14)' }} />)}
+        </View>
       </View>
+      <Stamp text="تسكّر" color={C.gold} delay={1120} style={{ position: 'absolute', bottom: 38, zIndex: 4, backgroundColor: '#2A2A52' }} />
     </View>
   );
 }

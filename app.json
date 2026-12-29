@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "دفتري",
+    "name": "معلّم",
     "slug": "daftari",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1B1B3A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -21,9 +21,9 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "دفتري",
-      "shortName": "دفتري",
-      "themeColor": "#1D4ED8",
+      "name": "معلّم",
+      "shortName": "معلّم",
+      "themeColor": "#1B1B3A",
       "backgroundColor": "#FFFFFF",
       "lang": "ar"
     },

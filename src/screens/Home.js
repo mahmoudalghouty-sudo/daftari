@@ -5,10 +5,11 @@ import { C, T, Screen, Svg, Path, CountUp } from '../ui';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { useShop, money, stockState, fmtQty, expiringSoon, count } from '../store';
 import { cacheGet, cacheSet, useSync, isNetErr, markOffline, isOnline } from '../offline';
+import { Logo } from '../Logo';
 import { canSuppliers } from './Suppliers';
 import { anim } from '../fx';
 
-const I = ({ d, size = 22, color = C.blue }) => (
+const I = ({ d, size = 22, color = C.accent }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
 );
 
@@ -16,6 +17,26 @@ const I = ({ d, size = 22, color = C.blue }) => (
 function firstName(n) {
   const w = String(n || '').trim().split(/\s+/);
   return /^(أبو|ابو|أم|ام)$/.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0];
+}
+
+// مرة وحدة للتجار القدام: إنه الاسم تغيّر وكل شي زي ما هو
+const NAME_DAY = Date.parse('2026-12-31T00:00:00Z');
+function NewName({ shop }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => { if (shop.created_at && Date.parse(shop.created_at) < NAME_DAY) cacheGet('newname').then((x) => setShow(!x)); }, [shop.created_at]);
+  if (!show) return null;
+  return (
+    <View style={{ backgroundColor: C.goldSoft, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Logo size={44} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T weight="semibold" style={{ fontSize: 14 }}>دفتري صار اسمه «معلّم»</T>
+        <T style={{ fontSize: 12, color: '#6B4A00' }}>نفس حسابك ونفس بياناتك، ما تغيّر عليك إشي.</T>
+      </View>
+      <Pressable onPress={() => { setShow(false); cacheSet('newname', 1); }} accessibilityRole="button" style={{ height: 38, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.brand, justifyContent: 'center' }}>
+        <T weight="semibold" style={{ fontSize: 13, color: '#fff' }}>تمام</T>
+      </Pressable>
+    </View>
+  );
 }
 
 const seen = {};
@@ -90,6 +111,8 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
         </Pressable>
       </View>
 
+      <NewName shop={shop} />
+
       {openAdmin ? (
         <Pressable onPress={openAdmin} accessibilityRole="button" accessibilityLabel="لوحة التحكم" style={{ backgroundColor: C.ink, borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <I d="M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" color="#fff" />
@@ -102,20 +125,20 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
       ) : null}
 
       {shop.status === 'late' ? (
-        <Pressable onPress={() => Linking.openURL(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`مرحبا، أنا صاحب ${shop.name}، بدي أدفع حساب دفتري.`)}`)} accessibilityRole="button"
+        <Pressable onPress={() => Linking.openURL(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`مرحبا، أنا صاحب ${shop.name}، بدي أدفع حساب تطبيق معلّم.`)}`)} accessibilityRole="button"
           style={{ backgroundColor: '#FFF7ED', borderRadius: 18, padding: 14, gap: 4 }}>
-          <T weight="semibold" style={{ fontSize: 14, color: '#9A3412' }}>عليك دفعة لدفتري</T>
+          <T weight="semibold" style={{ fontSize: 14, color: '#9A3412' }}>عليك دفعة لتطبيق معلّم</T>
           <T style={{ fontSize: 12, color: '#9A3412' }}>ادفعها عشان ما يوقف الحساب. اكبس هون وتواصل معنا واتساب.</T>
         </Pressable>
       ) : null}
 
-      <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 14, overflow: 'hidden' }}>
+      <View style={{ backgroundColor: C.brand, borderRadius: 24, padding: 20, gap: 14, overflow: 'hidden' }}>
         {shine ? <View key={shine} pointerEvents="none" style={[{ position: 'absolute', top: -20, bottom: -20, left: 0, width: 70, backgroundColor: 'rgba(255,255,255,0.16)' }, anim.sheen]} /> : null}
         <View style={{ gap: 4 }}>
-          <T style={{ fontSize: 14, color: '#DCE6FF' }}>مبيعات اليوم</T>
+          <T style={{ fontSize: 14, color: '#D9D9EC' }}>مبيعات اليوم</T>
           <CountUp weight="bold" style={{ fontSize: 34, color: '#fff' }} value={sum ? Number(sum.sales) : 0} format={(x) => money(x, cur)} />
           {pendingSales.length ? <T style={{ fontSize: 13, color: '#FDE68A' }}>+ {money(pendingSales.reduce((a, j) => a + Number(j.total || 0), 0), cur)} من {pendingSales.length === 1 ? 'بيعة' : `${pendingSales.length} بيعات`} محفوظة بدون نت</T> : null}
-          <T style={{ fontSize: 13, color: '#DCE6FF' }}>تحويل {money(sum ? sum.transfer : 0, cur)} · كاش {money(sum ? sum.cash : 0, cur)}{sum && Number(sum.debt) > 0 ? ` · دين ${money(sum.debt, cur)}` : ''}</T>
+          <T style={{ fontSize: 13, color: '#D9D9EC' }}>تحويل {money(sum ? sum.transfer : 0, cur)} · كاش {money(sum ? sum.cash : 0, cur)}{sum && Number(sum.debt) > 0 ? ` · دين ${money(sum.debt, cur)}` : ''}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {showMoney ? <Mini label="الربح" value={money(sum ? sum.profit : 0, cur)} /> : null}
@@ -126,8 +149,8 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
           {market && drawer ? <Mini label="بالدرج" value={money(drawer.expected, cur)} /> : null}
         </View>
         {market || clothes ? (
-          <Pressable onPress={() => go('cashier')} accessibilityRole="button" style={{ height: 54, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-            <T weight="bold" style={{ fontSize: 17, color: C.blue }}>ابدأ البيع</T>
+          <Pressable onPress={() => go('cashier')} accessibilityRole="button" style={{ height: 54, borderRadius: 16, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' }}>
+            <T weight="bold" style={{ fontSize: 17, color: C.brand }}>ابدأ البيع</T>
           </Pressable>
         ) : null}
       </View>
@@ -145,7 +168,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
           <T weight="semibold" style={{ fontSize: 16, marginBottom: 6 }}>انتبه لهدول</T>
           {expiring.length ? <Alert onPress={() => go('inventory', 'expiring')} fg={C.red} bg={C.redSoft} d="M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z" text={`${count(expiring.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} صلاحيته بتنتهي قريب`} act="شوف" /> : null}
           {lowAll.length ? <Alert onPress={() => go('inventory', 'low')} fg="#B45309" bg="#FFF4E5" d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8" text={`${count(lowAll.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} قرب يخلص من المحل`} act="شوف" /> : null}
-          {heldN ? <Alert onPress={() => go('cashier')} fg={C.blue} bg={C.blueSoft} d="M9 6v12M15 6v12" text={`${heldN === 1 ? 'فاتورة معلّقة' : heldN === 2 ? 'فاتورتين معلّقات' : `${heldN} فواتير معلّقة`}`} act="كمّلها" /> : null}
+          {heldN ? <Alert onPress={() => go('cashier')} fg={C.accent} bg={C.accentSoft} d="M9 6v12M15 6v12" text={`${heldN === 1 ? 'فاتورة معلّقة' : heldN === 2 ? 'فاتورتين معلّقات' : `${heldN} فواتير معلّقة`}`} act="كمّلها" /> : null}
         </View>
       ) : null}
       {market && debtSum && can('debt') ? (
@@ -221,7 +244,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
       <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 6 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
           <T weight="semibold" style={{ fontSize: 16 }}>آخر المبيعات</T>
-          <Pressable onPress={() => go('home', 'sales')} accessibilityRole="button" accessibilityLabel="شوف كل المبيعات"><T style={{ fontSize: 13, color: C.blue }}>شوف الكل ‹</T></Pressable>
+          <Pressable onPress={() => go('home', 'sales')} accessibilityRole="button" accessibilityLabel="شوف كل المبيعات"><T style={{ fontSize: 13, color: C.accent }}>شوف الكل ‹</T></Pressable>
         </View>
         {recent.length === 0 ? <T style={{ color: C.muted, paddingVertical: 8 }}>لسا ما في مبيعات</T> : recent.map((s, i) => (
           <Pressable key={s.id} onPress={() => go('home', { sale: s.id })} accessibilityRole="button" accessibilityLabel={`فاتورة ${s.invoice_no}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < recent.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6', opacity: s.voided_at ? 0.55 : 1 }}>
@@ -247,8 +270,8 @@ const dayTag = (d) => {
 };
 
 const Mini = ({ label, value }) => (
-  <View style={{ flex: 1, backgroundColor: '#2D5BE3', borderRadius: 16, padding: 12, gap: 4 }}>
-    <T style={{ fontSize: 12, color: '#DCE6FF' }}>{label}</T>
+  <View style={{ flex: 1, backgroundColor: '#2E2E57', borderRadius: 16, padding: 12, gap: 4 }}>
+    <T style={{ fontSize: 12, color: '#D9D9EC' }}>{label}</T>
     <T weight="semibold" style={{ fontSize: 16, color: '#fff' }}>{value}</T>
   </View>
 );
@@ -257,14 +280,14 @@ const Alert = ({ onPress, fg, bg, d, text, act }) => (
   <Pressable onPress={onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }}>
     <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}><I d={d} size={19} color={fg} /></View>
     <T style={{ flex: 1, fontSize: 14 }}>{text}</T>
-    <T style={{ fontSize: 13, color: C.blue }}>{act}</T>
+    <T style={{ fontSize: 13, color: C.accent }}>{act}</T>
   </Pressable>
 );
 
 const Quick = ({ label, d, primary, onPress }) => (
   <Pressable onPress={onPress} accessibilityRole="button" style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 2, alignItems: 'center', gap: 8 }}>
-    <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: primary ? C.blue : C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <I d={d} color={primary ? '#fff' : C.blue} />
+    <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: primary ? C.brand : C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <I d={d} color={primary ? '#fff' : C.accent} />
     </View>
     <T weight="medium" style={{ fontSize: 13, textAlign: 'center' }}>{label}</T>
   </Pressable>

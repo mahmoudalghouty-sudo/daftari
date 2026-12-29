@@ -82,13 +82,13 @@ export function Reports({ close }) {
       </View>
       <Chips items={[['day', 'اليوم'], ['yesterday', 'مبارح'], ['week', 'هالأسبوع'], ['month', 'هالشهر'], ['last', 'الشهر الماضي']]} value={id} onChange={setId} />
       <Notice text={err} kind="info" />
-      {!r && !err ? <ActivityIndicator color={C.blue} /> : null}
+      {!r && !err ? <ActivityIndicator color={C.accent} /> : null}
       {r ? (
         <>
-          <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 6 }}>
-            <T style={{ fontSize: 14, color: '#DCE6FF' }}>صافي الربح (بعد المصاريف)</T>
+          <View style={{ backgroundColor: C.brand, borderRadius: 24, padding: 20, gap: 6 }}>
+            <T style={{ fontSize: 14, color: '#D9D9EC' }}>صافي الربح (بعد المصاريف)</T>
             <T weight="bold" style={{ fontSize: 32, color: net < 0 ? '#FECACA' : '#fff' }}>{money(net, cur)}</T>
-            <T style={{ fontSize: 13, color: '#DCE6FF' }}>ربح البيع {money(r.profit, cur)} − المصاريف {money(running, cur)}{r.damage > 0 ? ` − التالف ${money(r.damage, cur)}` : ''}</T>
+            <T style={{ fontSize: 13, color: '#D9D9EC' }}>ربح البيع {money(r.profit, cur)} − المصاريف {money(running, cur)}{r.damage > 0 ? ` − التالف ${money(r.damage, cur)}` : ''}</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Big label="المبيعات" value={money(r.sales, cur)} sub={count(r.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')} />
@@ -104,7 +104,7 @@ export function Reports({ close }) {
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 120 }}>
                 {days.map((d) => (
                   <View key={d.day} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }} accessibilityLabel={`${dayLabel(d.day)} ${money(d.sales, cur)}`}>
-                    <View style={{ width: '70%', maxWidth: 22, height: `${Math.max(3, (Number(d.sales) / maxDay) * 100)}%`, backgroundColor: C.blue, borderTopLeftRadius: 6, borderTopRightRadius: 6 }} />
+                    <View style={{ width: '70%', maxWidth: 22, height: `${Math.max(3, (Number(d.sales) / maxDay) * 100)}%`, backgroundColor: C.brand, borderTopLeftRadius: 6, borderTopRightRadius: 6 }} />
                   </View>
                 ))}
               </View>
@@ -119,7 +119,7 @@ export function Reports({ close }) {
           {methods.length ? (
             <Card title="كيف دفعوا الزباين">
               <View style={{ flexDirection: 'row', height: 12, borderRadius: 99, overflow: 'hidden', gap: 2 }}>
-                {methods.map(([k, v]) => <View key={k} style={{ flex: Math.max(0, Number(v)), backgroundColor: { cash: C.green, transfer: C.blue, debt: '#D97706', credit: '#7C3AED' }[k] }} />)}
+                {methods.map(([k, v]) => <View key={k} style={{ flex: Math.max(0, Number(v)), backgroundColor: { cash: C.green, transfer: C.accent, debt: '#D97706', credit: '#7C3AED' }[k] }} />)}
               </View>
               {methods.map(([k, v]) => <Line key={k} k={Number(v) < 0 ? (k === 'credit' ? 'صار رصيد للزباين' : `رجع ${METHOD[k]}`) : `${METHOD[k] || 'غيره'} (${Math.round((Number(v) / mTotal) * 100)}%)`} v={money(v, cur)} />)}
             </Card>

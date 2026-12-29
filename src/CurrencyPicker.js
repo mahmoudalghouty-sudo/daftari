@@ -12,12 +12,12 @@ export function CurrencyPicker({ value, onChange }) {
     const c = CUR[code]; const on = value === code;
     return (
       <Pressable key={code} onPress={() => { onChange(code); setOpen(false); }} accessibilityRole="radio" accessibilityLabel={c.name} accessibilityState={{ checked: on }}
-        style={{ width: '48%', flexGrow: 1, minHeight: 72, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueSoft : '#fff', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 }}>
+        style={{ width: '48%', flexGrow: 1, minHeight: 72, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentSoft : '#fff', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 }}>
         <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: on ? '#fff' : C.page, alignItems: 'center', justifyContent: 'center' }}>
-          <T weight="bold" style={{ fontSize: c.sym.length > 1 ? 13 : 18, color: on ? C.blue : C.ink, textAlign: 'center' }}>{c.sym}</T>
+          <T weight="bold" style={{ fontSize: c.sym.length > 1 ? 13 : 18, color: on ? C.accent : C.ink, textAlign: 'center' }}>{c.sym}</T>
         </View>
         <View style={{ flex: 1 }}>
-          <T weight="semibold" style={{ fontSize: 15, color: on ? C.blue : C.ink }}>{c.name}</T>
+          <T weight="semibold" style={{ fontSize: 15, color: on ? C.accent : C.ink }}>{c.name}</T>
           <T style={{ fontSize: 11, color: C.muted }}>{c.country}</T>
         </View>
       </Pressable>
@@ -29,15 +29,15 @@ export function CurrencyPicker({ value, onChange }) {
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{MAIN_CUR.map(tile)}</View>
       {other && !open ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: 2, borderColor: C.blue, backgroundColor: C.blueSoft, padding: 12 }}>
-          <T weight="bold" style={{ fontSize: 16, color: C.blue }}>{other.sym}</T>
-          <T weight="semibold" style={{ flex: 1, fontSize: 15, color: C.blue }}>{other.name} · {other.country}</T>
-          <Pressable onPress={() => setOpen(true)} accessibilityRole="button"><T weight="medium" style={{ fontSize: 13, color: C.blue }}>غيّر</T></Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: 2, borderColor: C.accent, backgroundColor: C.accentSoft, padding: 12 }}>
+          <T weight="bold" style={{ fontSize: 16, color: C.accent }}>{other.sym}</T>
+          <T weight="semibold" style={{ flex: 1, fontSize: 15, color: C.accent }}>{other.name} · {other.country}</T>
+          <Pressable onPress={() => setOpen(true)} accessibilityRole="button"><T weight="medium" style={{ fontSize: 13, color: C.accent }}>غيّر</T></Pressable>
         </View>
       ) : null}
       {!open ? (
         <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={{ height: 50, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B8C4DA', alignItems: 'center', justifyContent: 'center' }}>
-          <T weight="semibold" style={{ fontSize: 15, color: C.blue, textAlign: 'center' }}>عملتك مش موجودة؟ اختار من كل العملات</T>
+          <T weight="semibold" style={{ fontSize: 15, color: C.accent, textAlign: 'center' }}>عملتك مش موجودة؟ اختار من كل العملات</T>
         </Pressable>
       ) : (
         <View style={{ borderRadius: 18, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', padding: 12, gap: 8 }}>
@@ -50,7 +50,7 @@ export function CurrencyPicker({ value, onChange }) {
               <Pressable key={code} onPress={() => { onChange(code); setOpen(false); setQ(''); }} accessibilityRole="radio" accessibilityState={{ checked: value === code }}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
                 <T weight="semibold" style={{ width: 46, fontSize: 14, color: C.muted }}>{sym}</T>
-                <T style={{ flex: 1, fontSize: 15, color: value === code ? C.blue : C.ink }}>{name}</T>
+                <T style={{ flex: 1, fontSize: 15, color: value === code ? C.accent : C.ink }}>{name}</T>
                 <T style={{ fontSize: 12, color: C.muted }}>{country}</T>
               </Pressable>
             ))}

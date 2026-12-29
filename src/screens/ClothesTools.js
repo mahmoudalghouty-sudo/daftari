@@ -144,7 +144,7 @@ export function Exchange({ close, saleId }) {
           <View style={[box, { alignSelf: 'stretch' }]}>
             <Row a="رجّع" b={money(res.returned, cur)} />
             {res.sale_id ? <Row a={`أخد (فاتورة ${res.invoice_no})`} b={money(res.new_total, cur)} /> : null}
-            {Number(res.pay) > 0 ? <Row a="دفع الفرق" b={money(res.pay, cur)} strong color={C.blue} /> : null}
+            {Number(res.pay) > 0 ? <Row a="دفع الفرق" b={money(res.pay, cur)} strong color={C.accent} /> : null}
             {left > 0 && res.to === 'credit' ? <Row a="صار رصيد إله بالمحل" b={money(left, cur)} strong color={C.green} /> : null}
             {left > 0 && res.to !== 'credit' && !debtSale ? <Row a="رجّعله مصاري" b={money(left, cur)} strong color={C.red} /> : null}
             {debtSale ? <Row a="نزل من دينه" b={money(res.returned, cur)} strong color={C.green} /> : null}
@@ -165,7 +165,7 @@ export function Exchange({ close, saleId }) {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TextInput value={no} onChangeText={setNo} keyboardType="number-pad" placeholder="مثلاً 2190" placeholderTextColor="#94A3B8" accessibilityLabel="رقم الفاتورة" onSubmitEditing={find}
               style={{ flex: 1, height: 50, borderRadius: 14, borderWidth: 1, borderColor: C.line, paddingHorizontal: 14, fontFamily: F.semibold, fontSize: 17, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
-            <Pressable onPress={find} accessibilityRole="button" style={{ height: 50, paddingHorizontal: 18, borderRadius: 14, backgroundColor: C.blue, justifyContent: 'center' }}><T weight="semibold" style={{ color: '#fff' }}>افتحها</T></Pressable>
+            <Pressable onPress={find} accessibilityRole="button" style={{ height: 50, paddingHorizontal: 18, borderRadius: 14, backgroundColor: C.brand, justifyContent: 'center' }}><T weight="semibold" style={{ color: '#fff' }}>افتحها</T></Pressable>
           </View>
         </View>
         <Notice text={err} />
@@ -211,7 +211,7 @@ export function Exchange({ close, saleId }) {
               </View>
               {x.left > 0 ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.page, borderRadius: 10 }}>
-                  <Pressable onPress={() => setBack({ ...back, [x.id]: Math.min(x.left, q + 1) })} accessibilityLabel={`رجّع ${x.name}`} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ color: C.blue, fontSize: 18 }}>+</T></Pressable>
+                  <Pressable onPress={() => setBack({ ...back, [x.id]: Math.min(x.left, q + 1) })} accessibilityLabel={`رجّع ${x.name}`} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ color: C.accent, fontSize: 18 }}>+</T></Pressable>
                   <T weight="bold" style={{ minWidth: 20, textAlign: 'center' }}>{q}</T>
                   <Pressable onPress={() => setBack({ ...back, [x.id]: Math.max(0, q - 1) })} accessibilityLabel="نقّص" style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ color: C.muted, fontSize: 18 }}>−</T></Pressable>
                 </View>
@@ -226,7 +226,7 @@ export function Exchange({ close, saleId }) {
       <View style={box}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <T weight="semibold" style={{ fontSize: 15 }}>شو أخد بدالها؟</T>
-          <Pressable onPress={() => setAdding(true)} accessibilityRole="button"><T weight="semibold" style={{ color: C.blue, fontSize: 14 }}>+ ضيف قطعة</T></Pressable>
+          <Pressable onPress={() => setAdding(true)} accessibilityRole="button"><T weight="semibold" style={{ color: C.accent, fontSize: 14 }}>+ ضيف قطعة</T></Pressable>
         </View>
         {fresh.map((l) => (
           <View key={l.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -248,7 +248,7 @@ export function Exchange({ close, saleId }) {
           {fresh.length ? <Row a="أخد" b={money(N, cur)} /> : null}
           <View style={{ borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8 }}>
             {debtSale ? <Row a={`فاتورة دين: بينزل ${money(R, cur)} من دينه`} b="" strong color={C.green} />
-              : diff > 0 ? <Row a="الفرق عليه" b={money(diff, cur)} strong color={C.blue} />
+              : diff > 0 ? <Row a="الفرق عليه" b={money(diff, cur)} strong color={C.accent} />
                 : diff < 0 ? <Row a="الفرق إله" b={money(-diff, cur)} strong color={C.green} />
                   : <Row a="الفرق" b="ولا إشي · تبديل مزبوط" strong color={C.green} />}
           </View>
@@ -319,7 +319,7 @@ export function ReserveNew({ lines: preset, close, onDone }) {
       <View style={box}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <T weight="semibold" style={{ fontSize: 15 }}>القطع</T>
-          <Pressable onPress={() => setAdding(true)} accessibilityRole="button"><T weight="semibold" style={{ color: C.blue }}>+ قطعة</T></Pressable>
+          <Pressable onPress={() => setAdding(true)} accessibilityRole="button"><T weight="semibold" style={{ color: C.accent }}>+ قطعة</T></Pressable>
         </View>
         {lines.map((l) => (
           <View key={l.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -412,14 +412,14 @@ export function Reservations({ close }) {
       })}
       {list && !list.length ? <Muted style={{ textAlign: 'center', marginTop: 10 }}>{tab === 'open' ? 'ما في حجوزات شغّالة' : 'ما في إشي هون'}</Muted> : null}
       <Pressable onPress={() => setCreating(true)} accessibilityRole="button" style={{ height: 54, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B8C4DA', alignItems: 'center', justifyContent: 'center' }}>
-        <T weight="semibold" style={{ color: C.blue }}>+ حجز جديد</T>
+        <T weight="semibold" style={{ color: C.accent }}>+ حجز جديد</T>
       </Pressable>
       {act ? <ResAction act={act} close={() => setAct(null)} done={(m) => { setAct(null); setMsg(m || ''); refresh(); setTick((x) => x + 1); }} /> : null}
     </Screen>
   );
 }
 const Small = ({ label, onPress, primary, danger }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: primary ? C.blue : '#fff', borderWidth: primary ? 0 : 1, borderColor: danger ? '#FECACA' : C.lineSoft, alignItems: 'center', justifyContent: 'center' }}>
+  <Pressable onPress={onPress} accessibilityRole="button" style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: primary ? C.brand : '#fff', borderWidth: primary ? 0 : 1, borderColor: danger ? '#FECACA' : C.lineSoft, alignItems: 'center', justifyContent: 'center' }}>
     <T weight="semibold" style={{ fontSize: 13, color: primary ? '#fff' : danger ? C.red : C.ink }}>{label}</T>
   </Pressable>
 );
@@ -547,7 +547,7 @@ export function ClothesCustomers({ openCustomer, newDebt, toSuppliers }) {
             <View key={x.customer_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderBottomWidth: i === credits.length - 1 ? 0 : 1, borderBottomColor: '#EEF1F6' }}>
               <View style={{ flex: 1 }}><T weight="semibold" style={{ fontSize: 14 }}>{x.c.name}</T>{x.c.phone ? <Muted>{x.c.phone}</Muted> : null}</View>
               <View style={{ paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: C.greenSoft, justifyContent: 'center' }}><T weight="semibold" style={{ fontSize: 13, color: C.green }}>{money(x.balance, cur)}</T></View>
-              {isOwner ? <Pressable onPress={() => setRefund(x)} accessibilityRole="button" style={{ paddingHorizontal: 8, height: 34, justifyContent: 'center' }}><T style={{ fontSize: 12, color: C.blue }}>رجّعه مصاري</T></Pressable> : null}
+              {isOwner ? <Pressable onPress={() => setRefund(x)} accessibilityRole="button" style={{ paddingHorizontal: 8, height: 34, justifyContent: 'center' }}><T style={{ fontSize: 12, color: C.accent }}>رجّعه مصاري</T></Pressable> : null}
             </View>
           ))}
           {credits && !credits.length ? <Muted style={{ padding: 10 }}>ما حدا إله رصيد. الرصيد بيصير من التبديل أو من عربون حجز انلغى.</Muted> : null}
@@ -599,7 +599,7 @@ export function ClothesNumbers({ close, openStock }) {
             {d.sizes.slice(0, 8).map((x) => (
               <View key={x.size} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <T weight="semibold" style={{ width: 44, fontSize: 13 }}>{x.size}</T>
-                <View style={{ flex: 1, height: 22, borderRadius: 7, backgroundColor: '#EEF1F6', overflow: 'hidden' }}><View style={{ width: `${(Number(x.qty) / maxS) * 100}%`, height: '100%', backgroundColor: C.blue }} /></View>
+                <View style={{ flex: 1, height: 22, borderRadius: 7, backgroundColor: '#EEF1F6', overflow: 'hidden' }}><View style={{ width: `${(Number(x.qty) / maxS) * 100}%`, height: '100%', backgroundColor: C.brand }} /></View>
                 <T style={{ width: 34, fontSize: 13, color: C.muted }}>{Number(x.qty)}</T>
               </View>
             ))}
@@ -624,7 +624,7 @@ export function ClothesNumbers({ close, openStock }) {
               <T weight="semibold" style={{ fontSize: 15 }}>البيّاعين</T>
               {d.sellers.map((x) => (
                 <View key={x.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}><T weight="bold" style={{ color: C.blue }}>{x.name.slice(0, 1)}</T></View>
+                  <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}><T weight="bold" style={{ color: C.accent }}>{x.name.slice(0, 1)}</T></View>
                   <T style={{ flex: 1 }}>{x.name}</T><Muted>{count(Number(x.qty), 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')}</Muted><T weight="bold">{money(x.amt, cur)}</T>
                 </View>
               ))}
@@ -709,8 +709,8 @@ export function NewArrivals({ close }) {
             const on = sel.includes(p.id);
             return (
               <Pressable key={p.id} onPress={() => setSel(on ? sel.filter((x) => x !== p.id) : [...sel, p.id])} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={p.name} style={{ width: '31%', flexGrow: 1, maxWidth: '33%' }}>
-                <Photo p={p} h={140} style={{ borderWidth: on ? 2 : 0, borderColor: C.blue }} />
-                <View style={{ position: 'absolute', top: 6, left: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: on ? C.blue : 'rgba(15,23,42,.25)', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>{on ? <I d={IC.check} size={13} color="#fff" w={3} /> : null}</View>
+                <Photo p={p} h={140} style={{ borderWidth: on ? 2 : 0, borderColor: C.accent }} />
+                <View style={{ position: 'absolute', top: 6, left: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: on ? C.brand : 'rgba(15,23,42,.25)', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>{on ? <I d={IC.check} size={13} color="#fff" w={3} /> : null}</View>
                 <T style={{ fontSize: 12, marginTop: 4 }} numberOfLines={1}>{p.name}</T>
               </Pressable>
             );
@@ -767,13 +767,13 @@ export function ClothesHomeBits({ go, openTool, sum }) {
   const alerts = [
     top ? ['gap', 'مقاسات خلصت', C.red, C.redSoft, gaps.length === 1 ? `${top.name}: خلص ${missingOf(top).map((v) => v.name).slice(0, 3).join('، ')}` : `${count(gaps.length, 'موديل واحد', 'موديلين', 'موديلات', 'موديل')} ناقصها مقاسات`, () => (gaps.length === 1 && can('stock') ? openTool('stock:' + top.id) : go('inventory', 'gaps'))] : null,
     here.length ? ['here', 'وصل المقاس', C.green, C.greenSoft, `${count(here.length, 'زبون واحد', 'زبونين', 'زباين', 'زبون')} مقاسهم وصل، بلّغهم`.replace('زبون واحد مقاسهم وصل، بلّغهم', 'زبون واحد مقاسه وصل، بلّغه'), () => go('debts')] : null,
-    wait ? ['wait', 'بستنوا مقاس', C.blue, C.blueSoft, `${count(wait, 'زبون واحد بستنى مقاس يوصل', 'زبونين بستنوا مقاسات', 'زباين بستنوا مقاسات', 'زبون بستنوا مقاسات')}`, () => go('debts')] : null,
+    wait ? ['wait', 'بستنوا مقاس', C.accent, C.accentSoft, `${count(wait, 'زبون واحد بستنى مقاس يوصل', 'زبونين بستنوا مقاسات', 'زباين بستنوا مقاسات', 'زبون بستنوا مقاسات')}`, () => go('debts')] : null,
     soon.length ? ['res', 'حجز بيخلص', '#B45309', '#FFF4E5', soon.length === 1 ? `حجز ${soon[0].customers ? soon[0].customers.name : ''} بيخلص قريب` : `${soon.length} حجوزات بيخلصوا قريب`, () => openTool('reserve')] : null,
   ].filter(Boolean);
   return (
     <>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {tile('تبديل', IC.swap, C.blue, C.blueSoft, () => openTool('exchange'))}
+        {tile('تبديل', IC.swap, C.accent, C.accentSoft, () => openTool('exchange'))}
         {tile('حجز بعربون', IC.bookmark, '#B45309', '#FFF4E5', () => openTool('reserve'))}
         {can('stock') ? tile('استلام سيري', IC.box, C.green, C.greenSoft, () => go('inventory', 'receive')) : tile('الزباين', IC.users, '#475569', '#EEF1F6', () => go('debts'))}
       </View>
@@ -827,13 +827,13 @@ export function ClothesSettings() {
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <TextInput value={name} onChangeText={setName} placeholder="اسم البيّاع" placeholderTextColor="#94A3B8" accessibilityLabel="اسم البيّاع" onSubmitEditing={add}
           style={{ flex: 1, height: 46, borderRadius: 12, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', outlineStyle: 'none' }} />
-        <Pressable onPress={add} accessibilityRole="button" style={{ height: 46, paddingHorizontal: 16, borderRadius: 12, backgroundColor: C.blueSoft, justifyContent: 'center' }}><T weight="semibold" style={{ color: C.blue }}>ضيف</T></Pressable>
+        <Pressable onPress={add} accessibilityRole="button" style={{ height: 46, paddingHorizontal: 16, borderRadius: 12, backgroundColor: C.accentSoft, justifyContent: 'center' }}><T weight="semibold" style={{ color: C.accent }}>ضيف</T></Pressable>
       </View>
       <Lbl>مدة التبديل (أيام)</Lbl>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <TextInput value={days} onChangeText={setDays} keyboardType="number-pad" accessibilityLabel="مدة التبديل بالأيام"
           style={{ width: 90, height: 46, borderRadius: 12, borderWidth: 1, borderColor: C.line, fontFamily: F.semibold, fontSize: 16, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
-        <Pressable onPress={saveDays} accessibilityRole="button" style={{ height: 46, paddingHorizontal: 16, borderRadius: 12, backgroundColor: C.blueSoft, justifyContent: 'center' }}><T weight="semibold" style={{ color: C.blue }}>احفظ</T></Pressable>
+        <Pressable onPress={saveDays} accessibilityRole="button" style={{ height: 46, paddingHorizontal: 16, borderRadius: 12, backgroundColor: C.accentSoft, justifyContent: 'center' }}><T weight="semibold" style={{ color: C.accent }}>احفظ</T></Pressable>
         {msg ? <T style={{ color: C.green, fontSize: 13 }}>{msg}</T> : null}
       </View>
       <Muted>بتنطبع على الفاتورة. بعدها بس صاحب المحل بقدر يبدّل. (0 = بدون مدة)</Muted>

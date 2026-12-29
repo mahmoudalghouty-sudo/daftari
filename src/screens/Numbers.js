@@ -46,7 +46,7 @@ export function CatProfit({ close }) {
       <Head title="ربح الأقسام" close={close} />
       <Pills items={[['today', 'اليوم'], ['week', 'آخر 7 أيام'], ['month', 'هالشهر']]} value={per} onChange={setPer} />
       <Notice text={err} />
-      {!rows ? <ActivityIndicator color={C.blue} /> : (
+      {!rows ? <ActivityIndicator color={C.accent} /> : (
         <>
           <Box style={{ flexDirection: 'row' }}>
             <View style={{ flex: 1 }}><Muted>المبيعات</Muted><T weight="bold" style={{ fontSize: 20 }}>{money(tot.s, cur)}</T></View>
@@ -92,7 +92,7 @@ export function SlowItems({ close, openOffers }) {
       <Head title="الأصناف الراكدة" sub="بضاعة قاعدة على الرف وما حدا بشتريها" close={close} />
       <Pills items={[[30, 'شهر بدون بيع'], [60, 'شهرين'], [90, '3 شهور']]} value={days} onChange={setDays} />
       <Notice text={err} />
-      {!rows ? <ActivityIndicator color={C.blue} /> : (
+      {!rows ? <ActivityIndicator color={C.accent} /> : (
         <>
           <Box style={{ backgroundColor: '#FFF7ED', borderColor: '#FED7AA' }}>
             <Muted style={{ color: '#9A3412' }}>مصاري قاعدة بالبضاعة الراكدة</Muted>
@@ -171,8 +171,8 @@ export function Loyalty({ close }) {
               <View style={{ flex: 1 }}><Field label="كل كم بياخد نقطة؟" value={every} onChangeText={setEvery} ltr keyboardType="decimal-pad" /></View>
               <View style={{ flex: 1 }}><Field label="النقطة بتسوى كم؟" value={value} onChangeText={setValue} ltr keyboardType="decimal-pad" /></View>
             </View>
-            <View style={{ backgroundColor: C.blueSoft, borderRadius: 12, padding: 12 }}>
-              <T style={{ fontSize: 13, color: C.blue }}>مثال: زبون اشترى بـ{money(100, cur)} بياخد {ex} نقطة = خصم {money(ex * num(value), cur)} بعدين</T>
+            <View style={{ backgroundColor: C.accentSoft, borderRadius: 12, padding: 12 }}>
+              <T style={{ fontSize: 13, color: C.accent }}>مثال: زبون اشترى بـ{money(100, cur)} بياخد {ex} نقطة = خصم {money(ex * num(value), cur)} بعدين</T>
             </View>
           </>
         ) : null}
@@ -197,7 +197,7 @@ export function Loyalty({ close }) {
           <TextInput value={q} onChangeText={setQ} placeholder="دوّر على زبون" placeholderTextColor="#94A3B8" accessibilityLabel="دوّر على زبون"
             style={{ height: 46, borderRadius: 12, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, fontFamily: F.regular, fontSize: 14, color: C.ink, textAlign: 'right', outlineStyle: 'none', marginBottom: 6 }} />
         ) : null}
-        {!list ? <ActivityIndicator color={C.blue} /> : shown.length === 0 ? <Muted style={{ paddingVertical: 6 }}>{shop.loyalty_on ? 'لسا ما حدا جمّع نقاط. لما تبيع، علّم «سجّل النقاط لزبون» بشاشة الدفع.' : 'شغّل النقاط عشان الزباين يبلشو يجمّعو'}</Muted> : shown.map((c) => (
+        {!list ? <ActivityIndicator color={C.accent} /> : shown.length === 0 ? <Muted style={{ paddingVertical: 6 }}>{shop.loyalty_on ? 'لسا ما حدا جمّع نقاط. لما تبيع، علّم «سجّل النقاط لزبون» بشاشة الدفع.' : 'شغّل النقاط عشان الزباين يبلشو يجمّعو'}</Muted> : shown.map((c) => (
           <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
             <View style={{ flex: 1 }}>
               <T weight="medium" style={{ fontSize: 14 }}>{c.name}</T>
@@ -219,7 +219,7 @@ export function Loyalty({ close }) {
 // ───────────────────────── سجل العمليات
 const KINDS = [['all', 'الكل'], ['void', 'إلغاء'], ['discount', 'خصم'], ['free_price', 'سعر حر'], ['price', 'أسعار'], ['close', 'الدرج'], ['stock', 'بضاعة']];
 const STOCK_KINDS = ['count', 'damage', 'supplier_return', 'product'];
-const KCOLOR = { void: C.red, discount: '#B45309', free_price: '#B45309', price: '#7C3AED', close: C.blue, damage: C.red, count: C.blue, supplier_return: '#475569', expense: '#B45309', loyalty: '#A16207', return: C.red };
+const KCOLOR = { void: C.red, discount: '#B45309', free_price: '#B45309', price: '#7C3AED', close: C.accent, damage: C.red, count: C.accent, supplier_return: '#475569', expense: '#B45309', loyalty: '#A16207', return: C.red };
 export function Activity({ close }) {
   const { shop, cur } = useShop();
   const [kind, setKind] = useState('all');
@@ -240,7 +240,7 @@ export function Activity({ close }) {
     <Screen bg={C.page}>
       <Head title="سجل العمليات" sub="مين عمل شو بالمحل" close={close} />
       <Pills items={KINDS} value={kind} onChange={setKind} />
-      {!rows ? <ActivityIndicator color={C.blue} /> : rows.length === 0 ? <Box><Muted>ما في عمليات هون لسا</Muted></Box> : groups.map(([d, list]) => (
+      {!rows ? <ActivityIndicator color={C.accent} /> : rows.length === 0 ? <Box><Muted>ما في عمليات هون لسا</Muted></Box> : groups.map(([d, list]) => (
         <View key={d} style={{ gap: 8 }}>
           <T weight="semibold" style={{ fontSize: 13, color: C.muted }}>{d}</T>
           <Box style={{ gap: 0, paddingVertical: 4 }}>
@@ -300,7 +300,7 @@ export function Export({ close }) {
       // اللي إله ألوان ومقاسات بيطلع كل واحد بسطر
       const rows = products.flatMap((p) => (p.has_variants && (p.variants || []).length ? p.variants.map((v) => ({ ...p, name: `${p.name} - ${v.name}`, barcode: v.barcode, qty: v.qty, sell_price: v.price != null ? v.price : p.sell_price })) : [p]));
       const M = { cash: 'كاش', transfer: 'تحويل', debt: 'دين' };
-      const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#EAF0FF" ss:Pattern="Solid"/></Style></Styles>`
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#ECECF8" ss:Pattern="Solid"/></Style></Styles>`
         + sheet('البضاعة', ['الصنف', 'القسم', 'الباركود', 'الكمية', 'سعر الشراء', 'سعر البيع', 'قيمة البضاعة'], rows.map((p) => [p.name, cat[p.category_id] || '', p.barcode || '', Number(p.qty), Number(p.buy_price), Number(p.sell_price), Math.round(Number(p.qty) * Number(p.buy_price) * 100) / 100]))
         + sheet('الفواتير', ['رقم', 'التاريخ', 'قبل الخصم', 'الخصم', 'المجموع', 'الدفع', 'ملغية؟'], d.sales.map((s) => [Number(s.invoice_no), day(s.created_at), Number(s.subtotal), Number(s.discount), Number(s.total), Number(s.credit_used) > 0 && Number(s.credit_used) >= Number(s.total) ? 'من الرصيد' : M[s.method] || s.method, s.voided_at ? 'آه' : '']))
         + sheet('تفاصيل البيع', ['رقم الفاتورة', 'الصنف', 'الكمية', 'السعر', 'التكلفة', 'الربح'], d.sales.filter((s) => !s.voided_at).flatMap((s) => (s.sale_items || []).map((i) => [Number(s.invoice_no), i.name, Number(i.qty), Number(i.price), Number(i.cost || 0), Math.round(Number(i.qty) * (Number(i.price) - Number(i.cost || 0)) * 100) / 100])))
@@ -308,7 +308,7 @@ export function Export({ close }) {
         + sheet('الموردين', ['المورد', 'الجوال', 'إله عليك'], d.sups.map((c) => [c.name, c.phone || '', Number(c.balance)]))
         + sheet('المصاريف', ['التاريخ', 'النوع', 'المبلغ', 'ملاحظة'], d.exps.map((x) => [x.spent_on || day(x.created_at), x.kind, Number(x.amount), x.note || '']))
         + '</Workbook>';
-      download(`دفتري-${shop.name}-${iso(new Date())}.xls`, xml, 'application/vnd.ms-excel');
+      download(`معلم-${shop.name}-${iso(new Date())}.xls`, xml, 'application/vnd.ms-excel');
       setMsg(['ok', 'نزل ملف الإكسل ✓ تلاقيه بالتنزيلات']);
     } catch (e) { setMsg(['error', niceError(e)]); }
     setBusy('');
@@ -318,7 +318,7 @@ export function Export({ close }) {
     try {
       const d = await fetchAll();
       const json = JSON.stringify({ app: 'daftari', at: new Date().toISOString(), shop: { name: shop.name, currency: shop.currency }, categories, products, ...d }, null, 1);
-      download(`نسخة-دفتري-${iso(new Date())}.json`, json, 'application/json');
+      download(`نسخة-معلم-${iso(new Date())}.json`, json, 'application/json');
       setMsg(['ok', 'نزلت النسخة ✓ احفظها بمكان آمن']);
     } catch (e) { setMsg(['error', niceError(e)]); }
     setBusy('');

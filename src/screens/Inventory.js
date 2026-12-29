@@ -8,7 +8,7 @@ import { feat } from '../features';
 import { TextInput } from '../Input';
 import { has, latin, parseDate, showDate, longDate, DATE_HINT } from '../text';
 
-const I = ({ d, size = 20, color = C.blue, w = 1.8 }) => (
+const I = ({ d, size = 20, color = C.accent, w = 1.8 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
 );
 const SEARCH = 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-3.5-3.5';
@@ -96,16 +96,16 @@ export function Inventory({ openItem, openReceive, initialFilter, openOffers }) 
           return (
             <Pressable key={p.id} onPress={() => can('stock') && openItem(p)} accessibilityRole="button"
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < list.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
-              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <T weight="semibold" style={{ color: C.blue, fontSize: 15 }}>{p.name.slice(0, 1)}</T>
+              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <T weight="semibold" style={{ color: C.accent, fontSize: 15 }}>{p.name.slice(0, 1)}</T>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <T weight="medium" style={{ fontSize: 14 }}>{p.name}</T>
                 <T style={{ fontSize: 12, color: C.muted }}>سعر البيع {money(p.sell_price, cur)}{isWeight(p) ? ' للكيلو' : ''}{p.pack_size ? ` · كرتونة ${Number(p.pack_size)}` : ''}</T>
                 {p.has_variants && (p.variants || []).length ? <T style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>{'المقاسات: ' + p.variants.map((v) => `\u2066${v.name} (${Number(v.qty)})\u2069`).join('، ')}</T> : null}
               </View>
-              <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                <View style={{ backgroundColor: TAG[st][0], borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <View style={{ alignItems: 'flex-end', gap: 4, maxWidth: '42%' }}>
+                <View style={{ backgroundColor: TAG[st][0], borderRadius: 13, paddingHorizontal: 10, paddingVertical: 4 }}>
                   <T weight="semibold" style={{ fontSize: 12, color: TAG[st][1] }}>{st === 'out' ? 'خلص' : `باقي ${fmtQty(p, p.qty)}`}</T>
                 </View>
                 {expiringSoon(p) ? <T style={{ fontSize: 11, color: C.red }}>{daysLeft(p) < 0 ? 'انتهت صلاحيته' : daysLeft(p) === 0 ? 'بتنتهي اليوم' : `بتنتهي بعد ${daysLeft(p)} ${daysLeft(p) <= 10 ? 'أيام' : 'يوم'}`}</T> : null}
@@ -128,9 +128,9 @@ export function Inventory({ openItem, openReceive, initialFilter, openOffers }) 
 
 function Stat({ label, value, warn }) {
   return (
-    <View style={{ flex: 1, backgroundColor: warn ? '#FFF7ED' : '#fff', borderRadius: 16, padding: 12, gap: 4 }}>
+    <View style={{ flex: 1, backgroundColor: warn ? '#FFF7ED' : '#fff', borderRadius: 16, paddingVertical: 12, paddingHorizontal: 10, gap: 4 }}>
       <T style={{ fontSize: 12, color: warn ? '#9A3412' : C.muted }}>{label}</T>
-      <T weight="semibold" style={{ fontSize: 16, color: warn ? '#C2410C' : C.ink }}>{value}</T>
+      <T weight="semibold" style={{ fontSize: value.length > 9 ? 13 : value.length > 7 ? 14 : 16, lineHeight: 24, color: warn ? '#C2410C' : C.ink }}>{value}</T>
     </View>
   );
 }
@@ -269,8 +269,8 @@ export function ItemEditor({ item, close }) {
           {categories.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {categories.map((c) => (
-                <Pressable key={c.id} onPress={() => setCat(c.name)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 99, justifyContent: 'center', backgroundColor: cat === c.name ? C.blue : C.blueSoft }}>
-                  <T style={{ fontSize: 12, color: cat === c.name ? '#fff' : C.blue }}>{c.name}</T>
+                <Pressable key={c.id} onPress={() => setCat(c.name)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 99, justifyContent: 'center', backgroundColor: cat === c.name ? C.brand : C.accentSoft }}>
+                  <T style={{ fontSize: 12, color: cat === c.name ? '#fff' : C.accent }}>{c.name}</T>
                 </Pressable>
               ))}
             </View>
@@ -284,8 +284,8 @@ export function ItemEditor({ item, close }) {
             return (
               <Pressable key={k} onPress={() => { setHasSizes(k === 'sizes'); setByWeight(k === 'weight'); if (k === 'sizes' && !sizes.length) setSizes(range(36, 50, 2).map((n) => ({ name: n, qty: 0, series: 1, barcode: '' }))); }}
                 accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t}
-                style={{ flex: 1, borderRadius: 14, borderWidth: 1.5, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff', padding: 10, gap: 2, alignItems: 'center' }}>
-                <T weight="semibold" style={{ fontSize: 14, color: on ? C.blue : C.ink }}>{t}</T>
+                style={{ flex: 1, borderRadius: 14, borderWidth: 1.5, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentTint : '#fff', padding: 10, gap: 2, alignItems: 'center' }}>
+                <T weight="semibold" style={{ fontSize: 14, color: on ? C.accent : C.ink }}>{t}</T>
                 <T style={{ fontSize: 11, color: C.muted, textAlign: 'center' }}>{d}</T>
               </Pressable>
             );
@@ -419,8 +419,8 @@ function SizesEditor({ sizes, setSizes, onScan }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {PRESETS.map(([t, list]) => (
           <Pressable key={t} onPress={() => setSizes(list.map((n) => ({ name: n, qty: 0, series: 1, barcode: '' })))} accessibilityRole="button"
-            style={{ paddingHorizontal: 12, height: 32, borderRadius: 99, justifyContent: 'center', backgroundColor: C.blueSoft }}>
-            <T style={{ fontSize: 12, color: C.blue }}>{t}</T>
+            style={{ paddingHorizontal: 12, height: 32, borderRadius: 99, justifyContent: 'center', backgroundColor: C.accentSoft }}>
+            <T style={{ fontSize: 12, color: C.accent }}>{t}</T>
           </Pressable>
         ))}
       </View>
@@ -446,7 +446,7 @@ function SizesEditor({ sizes, setSizes, onScan }) {
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <TextInput value={extra} onChangeText={setExtra} onSubmitEditing={addExtra} placeholder="ضيف مقاسات تانية: 52 54 أو XXL أو 10/12" accessibilityLabel="مقاسات إضافية"
           style={[box, { flex: 1, width: undefined, textAlign: 'right', paddingHorizontal: 12, fontSize: 13 }]} />
-        <Pressable onPress={addExtra} accessibilityRole="button" accessibilityLabel="ضيف المقاسات" style={{ height: 40, paddingHorizontal: 16, borderRadius: 10, backgroundColor: C.blue, justifyContent: 'center' }}>
+        <Pressable onPress={addExtra} accessibilityRole="button" accessibilityLabel="ضيف المقاسات" style={{ height: 40, paddingHorizontal: 16, borderRadius: 10, backgroundColor: C.brand, justifyContent: 'center' }}>
           <T weight="semibold" style={{ color: '#fff', fontSize: 13 }}>ضيف</T>
         </Pressable>
       </View>
@@ -470,7 +470,7 @@ export function Stepper({ value, onChange, min = 0 }) {
   const b = { width: 40, height: 40, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.page, borderRadius: 14, padding: 4 }}>
-      <Pressable onPress={() => onChange(value + 1)} accessibilityLabel="زيد" style={b}><T weight="semibold" style={{ fontSize: 20, color: C.blue }}>+</T></Pressable>
+      <Pressable onPress={() => onChange(value + 1)} accessibilityLabel="زيد" style={b}><T weight="semibold" style={{ fontSize: 20, color: C.accent }}>+</T></Pressable>
       <TextInput value={text} keyboardType="decimal-pad" accessibilityLabel="الكمية" selectTextOnFocus
         onChangeText={(t) => { setText(t); const v = num(t); if (t.trim() !== '') onChange(Math.max(min, v)); }}
         onBlur={() => setText(String(value))}
@@ -483,7 +483,7 @@ export function Stepper({ value, onChange, min = 0 }) {
 export function Toggle({ on, onPress, label }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }}
-      style={{ width: 52, height: 32, borderRadius: 99, backgroundColor: on ? C.blue : '#D6DDEA', padding: 3, alignItems: 'flex-start', transitionProperty: 'background-color', transitionDuration: '220ms' }}>
+      style={{ width: 52, height: 32, borderRadius: 99, backgroundColor: on ? C.brand : '#D6DDEA', padding: 3, alignItems: 'flex-start', transitionProperty: 'background-color', transitionDuration: '220ms' }}>
       <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff', transform: [{ translateX: on ? 0 : -20 }], transitionProperty: 'transform', transitionDuration: '260ms', transitionTimingFunction: 'cubic-bezier(.2,.8,.2,1)', shadowColor: '#0F172A', shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }} />
     </Pressable>
   );

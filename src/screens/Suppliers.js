@@ -27,7 +27,7 @@ export function DebtSwitch({ value, onChange }) {
       {[['customers', 'الزبائن (إلك)'], ['suppliers', 'الموردين (عليك)']].map(([id, l]) => (
         <Pressable key={id} onPress={() => onChange(id)} accessibilityRole="tab" accessibilityState={{ selected: value === id }} accessibilityLabel={l}
           style={{ flex: 1, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: value === id ? '#fff' : 'transparent' }}>
-          <T weight={value === id ? 'semibold' : 'regular'} style={{ fontSize: 14, color: value === id ? C.blue : C.muted }}>{l}</T>
+          <T weight={value === id ? 'semibold' : 'regular'} style={{ fontSize: 14, color: value === id ? C.accent : C.muted }}>{l}</T>
         </Pressable>
       ))}
     </View>
@@ -67,8 +67,8 @@ export function SuppliersList({ openSupplier, newSupplier, toCustomers }) {
             return (
               <Pressable key={s.supplier_id} onPress={() => openSupplier(s.supplier_id)} accessibilityRole="button" accessibilityLabel={`${s.name} ${b}`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < shown.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
-                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: b > 0 ? '#FFEDD5' : C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <T weight="semibold" style={{ color: b > 0 ? '#C2410C' : C.blue }}>{s.name.slice(0, 1)}</T>
+                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: b > 0 ? '#FFEDD5' : C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <T weight="semibold" style={{ color: b > 0 ? '#C2410C' : C.accent }}>{s.name.slice(0, 1)}</T>
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{s.name}</T>
@@ -179,7 +179,7 @@ export function SupplierPage({ id, close }) {
         </View>
         {s.phone ? (
           <Pressable onPress={() => Linking.openURL(`tel:${s.phone}`)} accessibilityLabel="اتصل فيه" style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={C.blue} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2" /></Svg>
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2" /></Svg>
           </Pressable>
         ) : null}
       </View>
@@ -192,7 +192,7 @@ export function SupplierPage({ id, close }) {
       {mode ? (
         <Card title={mode === 'pay' ? 'دفعتله' : 'حساب قديم عليك إله'}>
           <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={mode === 'pay' && bal > 0 ? String(bal) : '0'} autoFocus accessibilityLabel="المبلغ"
-            style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.blue, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
+            style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.accent, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
           {mode === 'pay' ? (
             <>
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -201,7 +201,7 @@ export function SupplierPage({ id, close }) {
                 <Pill on={method === 'cash'} label="كاش" onPress={() => setMethod('cash')} />
               </View>
               <Pressable onPress={() => setAsExp(!asExp)} accessibilityRole="checkbox" accessibilityState={{ checked: asExp }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: C.blue, backgroundColor: asExp ? C.blue : '#fff', alignItems: 'center', justifyContent: 'center' }}>{asExp ? <T style={{ color: '#fff', fontSize: 13 }}>✓</T> : null}</View>
+                <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: C.accent, backgroundColor: asExp ? C.brand : '#fff', alignItems: 'center', justifyContent: 'center' }}>{asExp ? <T style={{ color: '#fff', fontSize: 13 }}>✓</T> : null}</View>
                 <T style={{ fontSize: 13, flex: 1 }}>سجّلها بالمصاريف (بتنخصم من الكاش اللي معك)</T>
               </Pressable>
             </>
@@ -273,7 +273,7 @@ export function SupplierPage({ id, close }) {
 
 const UNIT = { pack: 'كرتونة', weight: 'كغ', series: 'سيري', piece: 'حبة' };
 const Pill = ({ on, label, onPress }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff', alignItems: 'center', justifyContent: 'center' }}>
-    <T weight="medium" style={{ fontSize: 13, color: on ? C.blue : C.ink }}>{label}</T>
+  <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentTint : '#fff', alignItems: 'center', justifyContent: 'center' }}>
+    <T weight="medium" style={{ fontSize: 13, color: on ? C.accent : C.ink }}>{label}</T>
   </Pressable>
 );

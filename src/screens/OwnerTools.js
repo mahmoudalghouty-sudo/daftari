@@ -100,7 +100,7 @@ function ProductFind({ onPick, placeholder = 'امسح أو اكتب اسم ال
         <TextInput value={q} onChangeText={(t) => { const h = all.find((p) => t.trim().length >= 6 && ((p.barcode || '') === t.trim() || (p.pack_barcode || '') === t.trim())); if (h) pick(h); else setQ(t); }}
           placeholder={placeholder} placeholderTextColor="#94A3B8" accessibilityLabel={placeholder}
           style={{ flex: 1, height: 50, borderRadius: 14, borderWidth: 1, borderColor: C.line, paddingHorizontal: 14, fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', outlineStyle: 'none' }} />
-        <Pressable onPress={() => setScan(true)} accessibilityRole="button" accessibilityLabel="امسح بالكاميرا" style={{ width: 50, height: 50, borderRadius: 14, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}><I d={ICONS.scan} color={C.blue} /></Pressable>
+        <Pressable onPress={() => setScan(true)} accessibilityRole="button" accessibilityLabel="امسح بالكاميرا" style={{ width: 50, height: 50, borderRadius: 14, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}><I d={ICONS.scan} color={C.accent} /></Pressable>
       </View>
       {hits.map((p) => (
         <Pressable key={p.id} onPress={() => pick(p)} accessibilityRole="button" style={{ flexDirection: 'row', gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
@@ -128,12 +128,12 @@ export function More({ open, clothes }) {
   const sec = (t) => <T weight="semibold" style={{ fontSize: 14, marginTop: 4 }}>{t}</T>;
   const grid = (...k) => { const x = k.filter(Boolean); return x.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{x}</View> : null; };
   const stock = can('stock'); const rep = can('reports');
-  const g0 = clothes ? grid(tile('exchange', 'تبديل ومرتجع', 'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7', C.blue, C.blueSoft), tile('reserve', 'الحجوزات', 'M6 3h12v18l-6-4-6 4z', '#B45309', '#FFF4E5'),
-    tile('markdown', 'تنزيلات الموسم', ICONS.pct, C.red, C.redSoft, stock), tile('tags', 'التيكيتات', ICONS.tag, '#7C3AED', '#F5F3FF', stock), tile('clnumbers', 'أرقام الملابس', ICONS.chart, C.blue, C.blueSoft, rep),
+  const g0 = clothes ? grid(tile('exchange', 'تبديل ومرتجع', 'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7', C.accent, C.accentSoft), tile('reserve', 'الحجوزات', 'M6 3h12v18l-6-4-6 4z', '#B45309', '#FFF4E5'),
+    tile('markdown', 'تنزيلات الموسم', ICONS.pct, C.red, C.redSoft, stock), tile('tags', 'التيكيتات', ICONS.tag, '#7C3AED', '#F5F3FF', stock), tile('clnumbers', 'أرقام الملابس', ICONS.chart, C.accent, C.accentSoft, rep),
     tile('arrivals', 'وصل جديد', ICONS.star, C.green, C.greenSoft, isOwner || stock)) : null;
-  const g1 = grid(tile('stocktake', 'الجرد', ICONS.count, C.blue, C.blueSoft, stock), tile('damage', 'التالف', ICONS.trash, C.red, C.redSoft, stock), tile('reorder', 'طلبية للمورد', ICONS.truck, '#B45309', '#FFF4E5', stock),
+  const g1 = grid(tile('stocktake', 'الجرد', ICONS.count, C.accent, C.accentSoft, stock), tile('damage', 'التالف', ICONS.trash, C.red, C.redSoft, stock), tile('reorder', 'طلبية للمورد', ICONS.truck, '#B45309', '#FFF4E5', stock),
     tile('sreturn', 'ترجيع للمورد', ICONS.back, '#475569', '#EEF1F6', stock), tile('prices', 'الأسعار والملصقات', ICONS.tag, '#7C3AED', '#F5F3FF', isOwner && !clothes), tile('offers', 'العروض', ICONS.pct, C.green, C.greenSoft, stock || isOwner));
-  const g2 = grid(tile('closeday', 'تسكير اليوم', 'M3 7h18v12H3zM3 11h18M8 15h3', C.blue, C.blueSoft), tile('reports', 'التقارير', ICONS.chart, C.blue, C.blueSoft, rep), tile('catprofit', 'ربح الأقسام', ICONS.pie, C.green, C.greenSoft, rep), tile('slow', 'الأصناف الراكدة', ICONS.slow, '#B45309', '#FFF4E5', rep));
+  const g2 = grid(tile('closeday', 'تسكير اليوم', 'M3 7h18v12H3zM3 11h18M8 15h3', C.accent, C.accentSoft), tile('reports', 'التقارير', ICONS.chart, C.accent, C.accentSoft, rep), tile('catprofit', 'ربح الأقسام', ICONS.pie, C.green, C.greenSoft, rep), tile('slow', 'الأصناف الراكدة', ICONS.slow, '#B45309', '#FFF4E5', rep));
   const g3 = grid(tile('loyalty', 'نقاط الزباين', ICONS.star, '#A16207', '#FFF8DB', isOwner), tile('expenses', 'المصاريف', ICONS.money, '#B45309', '#FFF4E5', can('expense') || rep),
     tile('activity', 'سجل العمليات', ICONS.log, '#475569', '#EEF1F6', isOwner), tile('export', 'تصدير ونسخة', ICONS.down, C.green, C.greenSoft, isOwner), tile('settings', 'الإعدادات', ICONS.gear, '#475569', '#EEF1F6'));
   return (
@@ -207,7 +207,7 @@ export function Stocktake({ close }) {
         {scope === 'cat' && categories.length ? <Pills items={categories.map((c) => [c.id, c.name])} value={cat} onChange={setCat} /> : null}
         <Muted>عدّيت {counted} صنف من {pool.length}{scope === 'cat' ? ' بهالقسم' : ''}</Muted>
         <View style={{ height: 8, borderRadius: 99, backgroundColor: '#E7EBF3', overflow: 'hidden' }}>
-          <View style={{ width: `${pool.length ? Math.round((counted / pool.length) * 100) : 0}%`, height: '100%', backgroundColor: C.blue }} />
+          <View style={{ width: `${pool.length ? Math.round((counted / pool.length) * 100) : 0}%`, height: '100%', backgroundColor: C.brand }} />
         </View>
       </Box>
       <Box>
@@ -220,7 +220,7 @@ export function Stocktake({ close }) {
                 <Muted>بالتطبيق: {fmtQty(cur1, cur1.qty)}</Muted>
               </View>
               <TextInput value={val} onChangeText={setVal} onSubmitEditing={add} autoFocus keyboardType="decimal-pad" accessibilityLabel="العدد الفعلي"
-                style={{ width: 96, height: 62, borderRadius: 14, borderWidth: 2, borderColor: C.blue, textAlign: 'center', fontFamily: F.bold, fontSize: 22, color: C.ink, outlineStyle: 'none' }} />
+                style={{ width: 96, height: 62, borderRadius: 14, borderWidth: 2, borderColor: C.accent, textAlign: 'center', fontFamily: F.bold, fontSize: 22, color: C.ink, outlineStyle: 'none' }} />
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}><Button title="سجّل وكمّل" onPress={add} disabled={val.trim() === ''} /></View>
@@ -290,7 +290,7 @@ export function Damaged({ close }) {
         {p ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.page, borderRadius: 14, padding: 12, gap: 10 }}>
             <View style={{ flex: 1 }}><T weight="semibold">{p.name}</T><Muted>ضايل {fmtQty(p, p.qty)}</Muted></View>
-            <Pressable onPress={() => setP(null)} accessibilityRole="button"><T style={{ color: C.blue, fontSize: 13 }}>غيّر</T></Pressable>
+            <Pressable onPress={() => setP(null)} accessibilityRole="button"><T style={{ color: C.accent, fontSize: 13 }}>غيّر</T></Pressable>
           </View>
         ) : <ProductFind onPick={setP} />}
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -312,7 +312,7 @@ export function Damaged({ close }) {
       </Box>
       <Box style={{ gap: 0 }}>
         <H>آخر التالف</H>
-        {!list ? <ActivityIndicator color={C.blue} /> : list.length === 0 ? <Muted style={{ paddingVertical: 8 }}>ما في إشي تالف لسا</Muted> : list.map((x) => (
+        {!list ? <ActivityIndicator color={C.accent} /> : list.length === 0 ? <Muted style={{ paddingVertical: 8 }}>ما في إشي تالف لسا</Muted> : list.map((x) => (
           <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
             <View style={{ flex: 1 }}>
               <T weight="medium" style={{ fontSize: 14 }}>{x.name} × {Math.abs(Number(x.qty_change))}{(products.find((p) => p.id === x.product_id) || {}).sell_by === 'weight' ? ' كغ' : ''}</T>
@@ -371,7 +371,7 @@ export function Reorder({ close }) {
   return (
     <Screen bg={C.page}>
       <Head title="طلبية للمورد" close={close} />
-      {err ? <Notice text={err} /> : !rows ? <ActivityIndicator color={C.blue} /> : rows.length === 0 ? (
+      {err ? <Notice text={err} /> : !rows ? <ActivityIndicator color={C.accent} /> : rows.length === 0 ? (
         <Box><T style={{ textAlign: 'center', color: C.muted }}>ما في إشي لازمك هلأ. البضاعة بتكفيك أسبوعين حسب بيعك.</T></Box>
       ) : (
         <>
@@ -386,7 +386,7 @@ export function Reorder({ close }) {
               return (
                 <View key={r.product_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
                   <Pressable onPress={() => setPick((x) => ({ ...x, [r.product_id]: { ...st, on: !st.on } }))} accessibilityRole="checkbox" accessibilityState={{ checked: st.on }} accessibilityLabel={r.name}
-                    style={{ width: 26, height: 26, borderRadius: 8, borderWidth: st.on ? 0 : 1.5, borderColor: C.line, backgroundColor: st.on ? C.blue : '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                    style={{ width: 26, height: 26, borderRadius: 8, borderWidth: st.on ? 0 : 1.5, borderColor: C.line, backgroundColor: st.on ? C.brand : '#fff', alignItems: 'center', justifyContent: 'center' }}>
                     {st.on ? <I d="M5 12l5 5 9-10" size={14} color="#fff" w={3} /> : null}
                   </Pressable>
                   <View style={{ flex: 1 }}>
@@ -455,7 +455,7 @@ export function SupplierReturn({ close }) {
       <Head title="ترجيع للمورد" close={close} />
       <Box>
         <T weight="medium" style={{ fontSize: 13 }}>لمين بترجّع؟</T>
-        {!sups ? <ActivityIndicator color={C.blue} /> : sups.length === 0 ? <Muted>ما في موردين. ضيفهم من الديون ← الموردين.</Muted> : <Pills items={sups.map((x) => [x.supplier_id, x.name])} value={sup} onChange={setSup} />}
+        {!sups ? <ActivityIndicator color={C.accent} /> : sups.length === 0 ? <Muted>ما في موردين. ضيفهم من الديون ← الموردين.</Muted> : <Pills items={sups.map((x) => [x.supplier_id, x.name])} value={sup} onChange={setSup} />}
         {s ? <T style={{ fontSize: 13, color: Number(s.balance) > 0 ? C.red : C.muted }}>عليك إله هلأ {money(s.balance, cur)}</T> : null}
       </Box>
       <Box>
@@ -552,7 +552,7 @@ export function Prices({ close }) {
             {affected.length > 4 ? <Muted style={{ paddingVertical: 8 }}>و{affected.length - 4} كمان</Muted> : null}
           </View>
           <Pressable onPress={() => setRnd(!rnd)} accessibilityRole="checkbox" accessibilityState={{ checked: rnd }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: rnd ? C.blue : '#fff', borderWidth: rnd ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>{rnd ? <I d="M5 12l5 5 9-10" size={14} color="#fff" w={3} /> : null}</View>
+            <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: rnd ? C.brand : '#fff', borderWidth: rnd ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>{rnd ? <I d="M5 12l5 5 9-10" size={14} color="#fff" w={3} /> : null}</View>
             <T style={{ fontSize: 14 }}>دوّر السعر (زي 7.5 أو 8 بدل 7.7)</T>
           </Pressable>
           <Notice text={err} /><Notice kind="ok" text={ok} />

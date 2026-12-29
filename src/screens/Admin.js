@@ -11,7 +11,7 @@ import { Stage } from '../stage';
 
 const APP_LINK = 'https://mahmoudalghouty-sudo.github.io/daftari/';
 const STATUS = {
-  trial: ['تجربة', C.blue, C.blueSoft],
+  trial: ['تجربة', C.accent, C.accentSoft],
   active: ['شغّال', C.green, C.greenSoft],
   late: ['متأخر', '#9A3412', '#FFF7ED'],
   off: ['موقوف', C.red, C.redSoft],
@@ -36,7 +36,7 @@ const seenAgo = (t) => {
 const nInv = (n) => (Number(n) === 0 ? 'ولا فاتورة' : Number(n) === 1 ? 'فاتورة وحدة' : Number(n) === 2 ? 'فاتورتين' : Number(n) <= 10 ? `${n} فواتير` : `${n} فاتورة`);
 const openWa = (phone, text) => Linking.openURL(`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`);
 
-const I = ({ d, size = 20, color = C.blue }) => (
+const I = ({ d, size = 20, color = C.accent }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
 );
 const Card = ({ children, style }) => <View style={[{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 12 }, style]}>{children}</View>;
@@ -68,12 +68,12 @@ const Chips = ({ items, value, onChange }) => (
   </View>
 );
 const Mini = ({ label, value }) => (
-  <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, padding: 10, gap: 2 }}>
-    <T style={{ fontSize: 12, color: '#DCE6FF' }}>{label}</T>
+  <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 6, gap: 2 }}>
+    <T style={{ fontSize: 11, color: '#D9D9EC' }}>{label}</T>
     <T weight="semibold" style={{ fontSize: 17, color: '#fff' }}>{value}</T>
   </View>
 );
-const Small = ({ title, onPress, color = C.blue, bg = C.blueSoft, label }) => (
+const Small = ({ title, onPress, color = C.accent, bg = C.accentSoft, label }) => (
   <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label || title}
     style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
     <T weight="semibold" style={{ fontSize: 13, color, textAlign: 'center' }}>{title}</T>
@@ -114,16 +114,16 @@ function AdminHome({ close, shops, err, go, standalone }) {
 
   return (
     <Screen bg={C.page}>
-      <Head title="لوحة التحكم" sub="دفتري · إلك إنت بس" onBack={standalone ? null : close}
+      <Head title="لوحة التحكم" sub="معلّم · إلك إنت بس" onBack={standalone ? null : close}
         right={standalone ? <Small title="خروج" color={C.red} bg={C.redSoft} onPress={close} label="تسجيل الخروج" /> : null} />
       {err ? <Notice text={err} /> : null}
-      {!shops && !err ? <ActivityIndicator color={C.blue} /> : null}
+      {!shops && !err ? <ActivityIndicator color={C.accent} /> : null}
 
-      <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 14 }}>
+      <View style={{ backgroundColor: C.brand, borderRadius: 24, padding: 20, gap: 14 }}>
         <View style={{ gap: 4 }}>
-          <T style={{ fontSize: 14, color: '#DCE6FF' }}>إلك عند التجار (مش مدفوع)</T>
+          <T style={{ fontSize: 14, color: '#D9D9EC' }}>إلك عند التجار (مش مدفوع)</T>
           <T weight="bold" style={{ fontSize: 32, color: '#fff' }}>{money(owed)}</T>
-          <T style={{ fontSize: 13, color: '#DCE6FF' }}>هالأسبوع لحد هلأ: {money(weekMoney)}</T>
+          <T style={{ fontSize: 13, color: '#D9D9EC' }}>هالأسبوع لحد هلأ: {money(weekMoney)}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Mini label="شغّالين" value={String(by('active'))} />
@@ -141,8 +141,8 @@ function AdminHome({ close, shops, err, go, standalone }) {
         ].map(([id, label, d], i) => (
           <Pressable key={id} onPress={() => go(id)} accessibilityRole="button" accessibilityLabel={label}
             style={{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: i === 0 ? C.blue : C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <I d={d} color={i === 0 ? '#fff' : C.blue} />
+            <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: i === 0 ? C.brand : C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <I d={d} color={i === 0 ? '#fff' : C.accent} />
             </View>
             <T weight="medium" style={{ fontSize: 13, textAlign: 'center' }}>{label}</T>
           </Pressable>
@@ -175,7 +175,7 @@ function AdminHome({ close, shops, err, go, standalone }) {
 
 // ───────────────────────── الأكواد
 const CODE_TYPES = [
-  ['market', 'سوبرماركت', 'M3 4h2l2.4 11h11l2-8H6.2M9 20.5a1 1 0 100-2 1 1 0 000 2zM18 20.5a1 1 0 100-2 1 1 0 000 2z', '#1D4ED8', '#EAF0FF'],
+  ['market', 'سوبرماركت', 'M3 4h2l2.4 11h11l2-8H6.2M9 20.5a1 1 0 100-2 1 1 0 000 2zM18 20.5a1 1 0 100-2 1 1 0 000 2z', '#33337F', '#ECECF8'],
   ['clothes', 'ملابس وأحذية', 'M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 01-8 0z', '#BE185D', '#FDF2F8'],
   ['food', 'مطعم أو كافيه', 'M7 3v8a2 2 0 002 2v8M5 3v5M9 3v5M17 21V3c-2 0-3 3-3 7h3', '#B45309', '#FFF4E5'],
   ['pharma', 'صيدلية', 'M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z', '#15803D', '#ECFDF3'],
@@ -214,10 +214,10 @@ function Codes({ back }) {
     if (error) return setErr(niceError(error));
     setMade({ code: data, phone: phone.trim(), admin: forAdmin, type, trial }); setCopied(false); setPhone(''); setForAdmin(false); load();
   };
-  const msg = (c) => `أهلاً فيك بدفتري 👋\nهاد كود التفعيل تبعك: ${c.code}\nافتح الرابط وسجّل برقم جوالك نفسه:\n${APP_LINK}`;
+  const msg = (c) => `أهلاً فيك بمعلّم 👋\nهاد كود التفعيل تبعك: ${c.code}\nافتح الرابط وسجّل برقم جوالك نفسه:\n${APP_LINK}`;
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch (e) {} };
   const cancel = async (id, code) => { await supabase.from('activation_codes').update({ cancelled: true }).eq('id', id); if (made && made.code === code) setMade(null); load(); };
-  const state = (c) => (c.used_at ? ['انستعمل', C.green, C.greenSoft] : c.cancelled ? ['ملغي', C.muted, '#F1F4F9'] : new Date(c.expires_at) < new Date() ? ['انتهى', C.red, C.redSoft] : ['بستنى', C.blue, C.blueSoft]);
+  const state = (c) => (c.used_at ? ['انستعمل', C.green, C.greenSoft] : c.cancelled ? ['ملغي', C.muted, '#F1F4F9'] : new Date(c.expires_at) < new Date() ? ['انتهى', C.red, C.redSoft] : ['بستنى', C.accent, C.accentSoft]);
 
   return (
     <Screen bg={C.page}>
@@ -233,9 +233,9 @@ function Codes({ back }) {
                 const on = type === id;
                 return (
                   <Pressable key={id} onPress={() => setType(id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label}
-                    style={{ width: '48%', flexGrow: 1, minHeight: 84, borderRadius: 18, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueSoft : '#fff', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                    <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: on ? '#fff' : bg, alignItems: 'center', justifyContent: 'center' }}><I d={d} color={on ? C.blue : fg} /></View>
-                    <T weight="semibold" style={{ fontSize: 14, color: on ? C.blue : C.ink, textAlign: 'center' }}>{label}</T>
+                    style={{ width: '48%', flexGrow: 1, minHeight: 84, borderRadius: 18, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentSoft : '#fff', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                    <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: on ? '#fff' : bg, alignItems: 'center', justifyContent: 'center' }}><I d={d} color={on ? C.accent : fg} /></View>
+                    <T weight="semibold" style={{ fontSize: 14, color: on ? C.accent : C.ink, textAlign: 'center' }}>{label}</T>
                   </Pressable>
                 );
               })}
@@ -251,7 +251,7 @@ function Codes({ back }) {
       </Card>
 
       {made ? (
-        <Card style={{ alignItems: 'center', borderWidth: 1.5, borderColor: C.blue }}>
+        <Card style={{ alignItems: 'center', borderWidth: 1.5, borderColor: C.accent }}>
           <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>{made.admin ? 'كود حساب إدارة لـ ' : 'الكود الجديد لـ '}{'\u2066' + made.phone + '\u2069'}{made.admin ? '' : ` · ${CODE_TYPE_NAME[made.type]} · ${made.trial === '0' ? 'بدون تجربة' : `تجربة ${{ 7: 'أسبوع', 14: 'أسبوعين', 30: 'شهر' }[made.trial]}`}`}</T>
           {made.admin ? null : <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>بيشتغل مرة وحدة بس، لتاجر واحد، خلال يومين</T>}
           <T weight="bold" selectable style={{ fontSize: 34, letterSpacing: 3, textAlign: 'center', writingDirection: 'ltr' }}>{made.code}</T>
@@ -264,7 +264,7 @@ function Codes({ back }) {
 
       <Card>
         <T weight="semibold" style={{ fontSize: 16 }}>آخر الأكواد</T>
-        {!list ? <ActivityIndicator color={C.blue} /> : null}
+        {!list ? <ActivityIndicator color={C.accent} /> : null}
         {list && list.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>لسا ما طلّعت ولا كود.</T> : null}
         {(list || []).map((c) => {
           const [label, fg, bg] = state(c);
@@ -298,14 +298,14 @@ function Shops({ back, shops, open }) {
           style={{ flex: 1, minWidth: 0, paddingVertical: 13, fontFamily: F.regular, fontSize: 15, textAlign: 'right', color: C.ink, outlineStyle: 'none' }} />
       </View>
       <Chips items={[['all', 'الكل'], ['trial', 'تجربة'], ['active', 'شغّالين'], ['late', 'متأخرين'], ['off', 'موقوفين']]} value={f} onChange={setF} />
-      {!shops ? <ActivityIndicator color={C.blue} /> : null}
+      {!shops ? <ActivityIndicator color={C.accent} /> : null}
       <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
         {shops && list.length === 0 ? <T style={{ fontSize: 13, color: C.muted, paddingVertical: 18 }}>ما في تجار هون.</T> : null}
         {list.map((s, i) => (
           <Pressable key={s.id} onPress={() => open(s.id)} accessibilityRole="button" accessibilityLabel={s.name}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: '#F1F4F9' }}>
-            <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <T weight="semibold" style={{ color: C.blue, fontSize: 16, textAlign: 'center' }}>{s.name.trim()[0]}</T>
+            <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <T weight="semibold" style={{ color: C.accent, fontSize: 16, textAlign: 'center' }}>{s.name.trim()[0]}</T>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <T weight="medium" style={{ fontSize: 15 }}>{s.name}</T>
@@ -343,8 +343,8 @@ function Activity({ s }) {
           return (
             <View key={i} style={{ flex: 1, alignItems: 'center', gap: 4, justifyContent: 'flex-end', height: '100%' }}>
               <T style={{ fontSize: 10, color: C.muted }}>{Number(c) || ''}</T>
-              <View style={{ width: '70%', height: Math.max(3, (Number(c) / max) * 52), borderRadius: 5, backgroundColor: i === 6 ? C.blue : Number(c) ? '#93B0F5' : '#E6EBF4' }} />
-              <T style={{ fontSize: 10, color: i === 6 ? C.blue : C.muted }}>{i === 6 ? 'اليوم' : names[d.getDay()]}</T>
+              <View style={{ width: '70%', height: Math.max(3, (Number(c) / max) * 52), borderRadius: 5, backgroundColor: i === 6 ? C.brand : Number(c) ? '#A9A9D6' : '#E6EBF4' }} />
+              <T style={{ fontSize: 10, color: i === 6 ? C.accent : C.muted }}>{i === 6 ? 'اليوم' : names[d.getDay()]}</T>
             </View>
           );
         })}
@@ -416,7 +416,7 @@ function ShopPage({ shop: s, back, reload }) {
       <Head title={s.name} sub={s.owner_name} onBack={back} right={<Badge status={s.status} />} />
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}><Button title="واتساب" onPress={() => openWa(s.phone, `مرحبا ${s.owner_name || ''}، معك إدارة دفتري.`)} /></View>
+        <View style={{ flex: 1 }}><Button title="واتساب" onPress={() => openWa(s.phone, `مرحبا ${s.owner_name || ''}، معك إدارة معلّم.`)} /></View>
         <View style={{ flex: 1 }}><Button title="اتصال" kind="secondary" onPress={() => Linking.openURL(`tel:${s.phone}`)} /></View>
       </View>
 
@@ -475,11 +475,11 @@ function ShopPage({ shop: s, back, reload }) {
 
       <TempPassword title="نسي كلمة السر؟" sub="لما التاجر يحكيلك إنه نسي كلمة السر، تأكد إنه هو، وبعدين اعمله كلمة سر جديدة وابعتله إياها." phone={s.phone}
         run={() => supabase.rpc('admin_reset_password', { p_shop: s.id })}
-        msg={(pw) => `مرحبا ${s.owner_name || ''}، معك إدارة دفتري. كلمة السر الجديدة لحسابك: ${pw}\nادخل فيها وغيّرها من الإعدادات ← غيّر كلمة المرور.`} />
+        msg={(pw) => `مرحبا ${s.owner_name || ''}، معك إدارة معلّم. كلمة السر الجديدة لحسابك: ${pw}\nادخل فيها وغيّرها من الإعدادات ← غيّر كلمة المرور.`} />
 
       <Card>
         <T weight="semibold" style={{ fontSize: 16 }}>دفعاته الأسبوعية</T>
-        {!bills ? <ActivityIndicator color={C.blue} /> : null}
+        {!bills ? <ActivityIndicator color={C.accent} /> : null}
         {bills && bills.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>لسا ما في فواتير إله.</T> : null}
         {(bills || []).map((b) => <BillRow key={b.id} b={b} busy={busy === b.id} mark={mark} />)}
       </Card>
@@ -489,7 +489,7 @@ function ShopPage({ shop: s, back, reload }) {
 
 function BillRow({ b, busy, mark, name }) {
   const end = new Date(b.week_start + 'T12:00:00'); end.setDate(end.getDate() + 6);
-  const st = { paid: ['مدفوعة', C.green, C.greenSoft], pending: ['بعت إنه دفع', C.blue, C.blueSoft], unpaid: ['مش مدفوعة', '#9A3412', '#FFF7ED'], rejected: ['مرفوضة', C.red, C.redSoft] }[b.status];
+  const st = { paid: ['مدفوعة', C.green, C.greenSoft], pending: ['بعت إنه دفع', C.accent, C.accentSoft], unpaid: ['مش مدفوعة', '#9A3412', '#FFF7ED'], rejected: ['مرفوضة', C.red, C.redSoft] }[b.status];
   return (
     <View style={{ gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#F1F4F9' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -502,7 +502,7 @@ function BillRow({ b, busy, mark, name }) {
           <T weight="medium" style={{ fontSize: 11, color: st[1], backgroundColor: st[2], paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, overflow: 'hidden' }}>{st[0]}</T>
         </View>
       </View>
-      {busy ? <ActivityIndicator color={C.blue} /> : b.status === 'paid'
+      {busy ? <ActivityIndicator color={C.accent} /> : b.status === 'paid'
         ? <Small title="رجّعها مش مدفوعة" color={C.muted} bg="#F1F4F9" onPress={() => mark(b, false)} />
         : <Small title="وصلني المبلغ ✓" color={C.green} bg={C.greenSoft} onPress={() => mark(b, true)} />}
     </View>
@@ -559,7 +559,7 @@ function Bills({ back, shops }) {
           <T weight="semibold" style={{ fontSize: 16 }}>{f === 'open' ? 'لسا ما وصلت' : 'وصلت'}</T>
           <T weight="semibold" style={{ fontSize: 16, color: f === 'open' ? C.red : C.green }}>{money(total)}</T>
         </View>
-        {!list ? <ActivityIndicator color={C.blue} /> : null}
+        {!list ? <ActivityIndicator color={C.accent} /> : null}
         {list && list.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>ما في إشي هون.</T> : null}
         {(list || []).map((b) => <BillRow key={b.id} b={b} name={names[b.shop_id] || 'محل'} busy={busy === b.id} mark={mark} />)}
       </Card>
@@ -579,7 +579,7 @@ export function Blocked({ shop, onSignOut, adminWa }) {
         <T style={{ fontSize: 14, color: C.muted, textAlign: 'center', lineHeight: 22 }}>حساب {shop.name} موقوف هلأ. بياناتك كلها محفوظة وما راح إشي.{'\n'}تواصل معنا عشان نرجّعه.</T>
       </View>
       <View style={{ gap: 10 }}>
-        <Button title="تواصل معنا واتساب" onPress={() => Linking.openURL(`https://wa.me/${adminWa}?text=${encodeURIComponent(`مرحبا، أنا صاحب ${shop.name} وحسابي بدفتري موقوف.`)}`)} />
+        <Button title="تواصل معنا واتساب" onPress={() => Linking.openURL(`https://wa.me/${adminWa}?text=${encodeURIComponent(`مرحبا، أنا صاحب ${shop.name} وحسابي بمعلّم موقوف.`)}`)} />
         <Button title="تسجيل الخروج" kind="secondary" onPress={onSignOut} />
       </View>
     </Screen>

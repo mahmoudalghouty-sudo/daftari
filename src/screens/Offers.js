@@ -102,7 +102,7 @@ export function Offers({ close }) {
 
       <Box>
         <T weight="semibold" style={{ fontSize: 16 }}>شغّالة هلأ</T>
-        {!list ? <ActivityIndicator color={C.blue} /> : list.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>ما في عروض شغّالة.</T> : list.map((o) => {
+        {!list ? <ActivityIndicator color={C.accent} /> : list.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>ما في عروض شغّالة.</T> : list.map((o) => {
           const st = stats[o.id];
           const old = o.ends_on && new Date(o.ends_on + 'T23:59:59') < new Date();
           return (
@@ -128,9 +128,9 @@ export function Offers({ close }) {
               const on = kind === id;
               return (
                 <Pressable key={id} onPress={() => { setKind(id); if (id !== 'percent' && target && target.type === 'category') setTarget(null); if (id === 'second') setPct('50'); if (id === 'percent') setPct('10'); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
-                  style={{ flex: 1, minHeight: 72, borderRadius: 16, borderWidth: 1.5, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueSoft : '#fff', alignItems: 'center', justifyContent: 'center', gap: 2, padding: 6 }}>
-                  <T weight="semibold" style={{ fontSize: 14, color: on ? C.blue : C.ink, textAlign: 'center' }}>{label}</T>
-                  <T style={{ fontSize: 11, color: on ? C.blue : C.muted, textAlign: 'center' }}>{sub}</T>
+                  style={{ flex: 1, minHeight: 72, borderRadius: 16, borderWidth: 1.5, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentSoft : '#fff', alignItems: 'center', justifyContent: 'center', gap: 2, padding: 6 }}>
+                  <T weight="semibold" style={{ fontSize: 14, color: on ? C.accent : C.ink, textAlign: 'center' }}>{label}</T>
+                  <T style={{ fontSize: 11, color: on ? C.accent : C.muted, textAlign: 'center' }}>{sub}</T>
                 </Pressable>
               );
             })}
@@ -138,9 +138,9 @@ export function Offers({ close }) {
 
           <T weight="medium" style={{ fontSize: 13 }}>{kind === 'percent' ? 'على أي صنف أو قسم؟' : 'على أي صنف؟'}</T>
           {target ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.blueSoft, borderRadius: 14, padding: 12 }}>
-              <T weight="semibold" style={{ flex: 1, fontSize: 15, color: C.blue }}>{target.type === 'category' ? `قسم ${target.name}` : target.name}{prod ? ` · ${money(sp, cur)}` : ''}</T>
-              <Pressable onPress={() => setTarget(null)} accessibilityRole="button"><T style={{ fontSize: 13, color: C.blue }}>غيّر</T></Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.accentSoft, borderRadius: 14, padding: 12 }}>
+              <T weight="semibold" style={{ flex: 1, fontSize: 15, color: C.accent }}>{target.type === 'category' ? `قسم ${target.name}` : target.name}{prod ? ` · ${money(sp, cur)}` : ''}</T>
+              <Pressable onPress={() => setTarget(null)} accessibilityRole="button"><T style={{ fontSize: 13, color: C.accent }}>غيّر</T></Pressable>
             </View>
           ) : (
             <>

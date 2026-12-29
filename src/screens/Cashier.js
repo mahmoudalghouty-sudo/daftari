@@ -165,15 +165,15 @@ export function Cashier({ goInventory }) {
             const tag = p.has_variants ? `${(p.variants || []).length} مقاسات` : isWeight(p) ? 'للكيلو' : '';
             return (
               <Pressable key={p.id} onPress={() => tap(p)} accessibilityRole="button" accessibilityLabel={`${p.name} ${money(p.sell_price, cur)}${tag ? ' ' + tag : ''}`}
-                style={{ width: '31%', flexGrow: 1, maxWidth: '33%', backgroundColor: '#fff', borderRadius: 16, padding: 10, gap: 6, borderWidth: n ? 2 : 1, borderColor: n ? C.blue : C.lineSoft, opacity: out ? 0.55 : 1 }}>
+                style={{ width: '31%', flexGrow: 1, maxWidth: '33%', backgroundColor: '#fff', borderRadius: 16, padding: 10, gap: 6, borderWidth: n ? 2 : 1, borderColor: n ? C.accent : C.lineSoft, opacity: out ? 0.55 : 1 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <T weight="semibold" style={{ color: C.blue }}>{p.name.slice(0, 1)}</T>
+                  <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                    <T weight="semibold" style={{ color: C.accent }}>{p.name.slice(0, 1)}</T>
                   </View>
-                  {n ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T weight="semibold" style={{ color: '#fff', fontSize: 12 }}>{n}</T></View> : null}
+                  {n ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T weight="semibold" style={{ color: '#fff', fontSize: 12 }}>{n}</T></View> : null}
                 </View>
                 <T weight="medium" style={{ fontSize: 13 }} numberOfLines={2}>{p.name}</T>
-                <T weight="semibold" style={{ fontSize: 14, color: C.blue }}>{money(p.sell_price, cur)}{isWeight(p) ? <T style={{ fontSize: 11, color: C.muted }}> /كغ</T> : null}</T>
+                <T weight="semibold" style={{ fontSize: 14, color: C.accent }}>{money(p.sell_price, cur)}{isWeight(p) ? <T style={{ fontSize: 11, color: C.muted }}> /كغ</T> : null}</T>
                 {tag && !isWeight(p) ? <T style={{ fontSize: 11, color: C.muted }}>{tag}</T> : null}
                 {out ? <T style={{ fontSize: 11, color: C.red }}>خلص</T> : null}
               </Pressable>
@@ -199,7 +199,7 @@ export function Cashier({ goInventory }) {
                     <T style={{ fontSize: 12, color: C.muted }}>{money(l.price, cur)} {w ? 'للكيلو' : l.unit === 'pack' ? 'للكرتونة' : l.v ? 'للقطعة' : 'للحبة'}{w ? ` · ${kg(l.n)}` : ''}</T>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.page, borderRadius: 12, padding: 3 }}>
-                    <Pressable onPress={() => addLine(l.pid, l.vid, l.unit, w ? 0.25 : 1)} accessibilityLabel={`زيد ${l.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>
+                    <Pressable onPress={() => addLine(l.pid, l.vid, l.unit, w ? 0.25 : 1)} accessibilityLabel={`زيد ${l.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.accent }}>+</T></Pressable>
                     <TextInput value={String(l.n)} keyboardType="decimal-pad" selectTextOnFocus accessibilityLabel={`كمية ${l.name}`} onChangeText={(t) => setLineN(l, num(t))}
                       style={{ width: 52, height: 32, textAlign: 'center', fontFamily: F.semibold, fontSize: 15, color: C.ink, outlineStyle: 'none' }} />
                     <Pressable onPress={() => addLine(l.pid, l.vid, l.unit, w ? -0.25 : -1)} accessibilityLabel={`نقّص ${l.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.muted }}>−</T></Pressable>
@@ -210,8 +210,8 @@ export function Cashier({ goInventory }) {
                   {l.p.pack_size && !l.v && feat(shop).packSell ? (
                     <Pressable onPress={() => switchUnit(l)} accessibilityRole="button" accessibilityLabel={l.unit === 'pack' ? 'خليها بالحبة' : 'خليها بالكرتونة'}
                       style={{ flexDirection: 'row', borderRadius: 10, borderWidth: 1, borderColor: C.lineSoft, overflow: 'hidden' }}>
-                      <T weight="medium" style={{ fontSize: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: l.unit !== 'pack' ? C.blue : '#fff', color: l.unit !== 'pack' ? '#fff' : C.muted }}>حبة</T>
-                      <T weight="medium" style={{ fontSize: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: l.unit === 'pack' ? C.blue : '#fff', color: l.unit === 'pack' ? '#fff' : C.muted }}>كرتونة {Number(l.p.pack_size)}</T>
+                      <T weight="medium" style={{ fontSize: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: l.unit !== 'pack' ? C.brand : '#fff', color: l.unit !== 'pack' ? '#fff' : C.muted }}>حبة</T>
+                      <T weight="medium" style={{ fontSize: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: l.unit === 'pack' ? C.brand : '#fff', color: l.unit === 'pack' ? '#fff' : C.muted }}>كرتونة {Number(l.p.pack_size)}</T>
                     </Pressable>
                   ) : null}
                   {need > l.stock ? <T style={{ fontSize: 11, color: '#B45309' }}>{l.stock > 0 ? `الموجود ${fmtQty(l.p, l.stock)} بس، تأكد من البضاعة` : 'مسجّل إنه خالص، تأكد من البضاعة'}</T> : null}
@@ -229,14 +229,14 @@ export function Cashier({ goInventory }) {
                     style={{ width: 90, height: 36, borderRadius: 10, borderWidth: 1, borderColor: C.line, textAlign: 'center', fontFamily: F.medium, color: C.ink, outlineStyle: 'none' }} />
                 </View>
               ) : (
-                <Pressable onPress={() => setShowDiscount(true)}><T weight="medium" style={{ fontSize: 13, color: C.blue, textAlign: 'left' }}>+ أضف خصم</T></Pressable>
+                <Pressable onPress={() => setShowDiscount(true)}><T weight="medium" style={{ fontSize: 13, color: C.accent, textAlign: 'left' }}>+ أضف خصم</T></Pressable>
               )
             ) : null}
           </View>
           <Pressable onPress={() => pieces > 0 && total >= 0 && setPaying(true)} accessibilityRole="button"
-            style={{ height: 56, borderRadius: 18, backgroundColor: C.blue, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginTop: 4 }}>
-            <T weight="semibold" style={{ fontSize: 17, color: '#fff' }}>ادفع</T>
-            <View testID="bill-total"><T weight="bold" style={{ fontSize: 19, color: '#fff' }}>{money(total, cur)}</T></View>
+            style={{ height: 56, borderRadius: 18, backgroundColor: C.gold, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginTop: 4 }}>
+            <T weight="semibold" style={{ fontSize: 17, color: C.brand }}>ادفع</T>
+            <View testID="bill-total"><T weight="bold" style={{ fontSize: 19, color: C.brand }}>{money(total, cur)}</T></View>
           </Pressable>
         </View>
       ) : null}
@@ -271,8 +271,8 @@ export function PickSheet({ pick, cur, close, onAdd }) {
               const out = Number(v.qty) <= 0;
               return (
                 <Pressable key={v.id} onPress={() => onAdd(v.id, 'piece', 1)} accessibilityRole="button" accessibilityLabel={`مقاس ${v.name}، باقي ${Number(v.qty)}`}
-                  style={{ minWidth: 76, flexGrow: 1, paddingVertical: 14, borderRadius: 16, borderWidth: 1.5, borderColor: out ? C.lineSoft : C.blue, backgroundColor: out ? C.page : C.blueTint, alignItems: 'center', gap: 2, opacity: out ? 0.6 : 1 }}>
-                  <T weight="bold" style={{ fontSize: 18, color: out ? C.muted : C.blue }}>{v.name}</T>
+                  style={{ minWidth: 76, flexGrow: 1, paddingVertical: 14, borderRadius: 16, borderWidth: 1.5, borderColor: out ? C.lineSoft : C.accent, backgroundColor: out ? C.page : C.accentTint, alignItems: 'center', gap: 2, opacity: out ? 0.6 : 1 }}>
+                  <T weight="bold" style={{ fontSize: 18, color: out ? C.muted : C.accent }}>{v.name}</T>
                   <T style={{ fontSize: 11, color: out ? C.red : C.muted }}>{out ? 'خلص' : `باقي ${Number(v.qty)}`}</T>
                 </Pressable>
               );
@@ -284,8 +284,8 @@ export function PickSheet({ pick, cur, close, onAdd }) {
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {[[0.25, 'ربع كيلو'], [0.5, 'نص كيلو'], [1, 'كيلو']].map(([v, label]) => (
                 <Pressable key={v} onPress={() => onAdd(null, 'weight', v)} accessibilityRole="button"
-                  style={{ flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: C.blueTint, borderWidth: 1.5, borderColor: C.blue, alignItems: 'center', gap: 2 }}>
-                  <T weight="semibold" style={{ fontSize: 15, color: C.blue }}>{label}</T>
+                  style={{ flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: C.accentTint, borderWidth: 1.5, borderColor: C.accent, alignItems: 'center', gap: 2 }}>
+                  <T weight="semibold" style={{ fontSize: 15, color: C.accent }}>{label}</T>
                   <T style={{ fontSize: 12, color: C.muted }}>{money(v * price, cur)}</T>
                 </Pressable>
               ))}
@@ -297,7 +297,7 @@ export function PickSheet({ pick, cur, close, onAdd }) {
             {weight > 0 ? (
               <View style={{ backgroundColor: C.page, borderRadius: 14, padding: 12, flexDirection: 'row', justifyContent: 'space-between' }}>
                 <T weight="semibold" style={{ fontSize: 15 }}>{kg(weight)}</T>
-                <T weight="semibold" style={{ fontSize: 15, color: C.blue }}>{money(Math.round(weight * price * 100) / 100, cur)}</T>
+                <T weight="semibold" style={{ fontSize: 15, color: C.accent }}>{money(Math.round(weight * price * 100) / 100, cur)}</T>
               </View>
             ) : null}
             {kgFromAmt > 0 ? <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>وزّن للزبون {kg(kgFromAmt)} بالضبط</T> : null}
@@ -372,7 +372,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
     return (
       <Pressable key={id} onPress={() => setMethod(id)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }}
         style={{ flex: 1, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#fff' : 'transparent' }}>
-        <T weight={on ? 'semibold' : 'regular'} style={{ fontSize: 14, color: on ? C.blue : C.muted }}>{label}</T>
+        <T weight={on ? 'semibold' : 'regular'} style={{ fontSize: 14, color: on ? C.accent : C.muted }}>{label}</T>
       </Pressable>
     );
   };
@@ -394,10 +394,10 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -8 }}>
             <T style={{ flex: 1, fontSize: 14, color: C.muted }}>خصم على الفاتورة</T>
             <TextInput value={discTxt} onChangeText={setDiscTxt} keyboardType="decimal-pad" placeholder="0" autoFocus accessibilityLabel="الخصم"
-              style={{ width: 110, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: C.blue, textAlign: 'center', fontFamily: F.semibold, fontSize: 16, color: C.ink, outlineStyle: 'none' }} />
+              style={{ width: 110, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: C.accent, textAlign: 'center', fontFamily: F.semibold, fontSize: 16, color: C.ink, outlineStyle: 'none' }} />
           </View>
         ) : (
-          <Pressable onPress={() => setShowDisc(true)} accessibilityRole="button" style={{ marginTop: -8 }}><T weight="medium" style={{ fontSize: 14, color: C.blue }}>+ خصم على الفاتورة</T></Pressable>
+          <Pressable onPress={() => setShowDisc(true)} accessibilityRole="button" style={{ marginTop: -8 }}><T weight="medium" style={{ fontSize: 14, color: C.accent }}>+ خصم على الفاتورة</T></Pressable>
         )
       ) : null}
       {withDiscount && (disc > 0 || offerSaved > 0) ? <T style={{ fontSize: 13, color: C.green, marginTop: -8 }}>{offerSaved > 0 ? `وفّر ${money(offerSaved, cur)} من العروض` : ''}{offerSaved > 0 && disc > 0 ? ' · ' : ''}{disc > 0 ? `خصم ${money(disc, cur)}` : ''}</T> : null}
@@ -417,7 +417,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
               <T weight="semibold" style={{ fontSize: 14 }}>وصل على أي حساب؟</T>
               {accounts.map((a) => (
                 <Pressable key={a.id} onPress={() => setAccount(a.id)}
-                  style={{ borderRadius: 16, padding: 14, borderWidth: account === a.id ? 2 : 1, borderColor: account === a.id ? C.blue : C.lineSoft, backgroundColor: account === a.id ? C.blueTint : '#fff' }}>
+                  style={{ borderRadius: 16, padding: 14, borderWidth: account === a.id ? 2 : 1, borderColor: account === a.id ? C.accent : C.lineSoft, backgroundColor: account === a.id ? C.accentTint : '#fff' }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{a.label}</T>
                   {a.number ? <T style={{ fontSize: 12, color: C.muted }}>{a.number}</T> : null}
                 </Pressable>
@@ -434,7 +434,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
         <View style={{ gap: 12 }}>
           <T weight="semibold" style={{ fontSize: 14 }}>الزبون دفع قديش؟</T>
           <TextInput value={given} onChangeText={setGiven} keyboardType="decimal-pad" placeholder={String(total)} placeholderTextColor="#B4BFD0" accessibilityLabel="المبلغ اللي دفعه الزبون"
-            style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.blue, paddingHorizontal: 16, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
+            style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.accent, paddingHorizontal: 16, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {cashChips(total).map(([l, v]) => (
               <Pressable key={l} onPress={() => setGiven(String(v))} style={{ flex: 1, height: 44, borderRadius: 12, borderWidth: 1, borderColor: C.lineSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -453,7 +453,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
       {shop.loyalty_on && method !== 'debt' ? (
         <View style={{ gap: 10 }}>
           <Pressable onPress={() => setPointsOn(!pointsOn)} accessibilityRole="checkbox" accessibilityState={{ checked: pointsOn }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: pointsOn ? C.blue : '#fff', borderWidth: pointsOn ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: pointsOn ? C.brand : '#fff', borderWidth: pointsOn ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
               {pointsOn ? <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round"><Path d="M5 12l5 5 9-10" /></Svg> : null}
             </View>
             <T style={{ fontSize: 14 }}>سجّل النقاط لزبون ({Math.floor(total / Number(shop.loyalty_every || 10))} نقطة)</T>
@@ -462,7 +462,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
         </View>
       ) : null}
       <Notice text={err} />
-      <View style={{ marginTop: 'auto' }}><Button title="تأكيد البيع" onPress={confirm} loading={busy} /></View>
+      <View style={{ marginTop: 'auto' }}><Button title="تأكيد البيع" kind="gold" onPress={confirm} loading={busy} /></View>
     </Screen>
   );
 }

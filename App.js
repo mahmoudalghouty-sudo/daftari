@@ -16,7 +16,7 @@ installTouchFx();
 const ORDER = ['welcome', 'login', 'signup', 'terms', 'shopInfo', 'shopType', 'currency', 'ready', 'home', 'admin'];
 
 if (Platform.OS === 'web') {
-  if (typeof document !== 'undefined') { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; document.title = 'دفتري'; }
+  if (typeof document !== 'undefined') { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; document.title = 'معلّم'; }
 } else if (!I18nManager.isRTL) {
   I18nManager.allowRTL(true);
   I18nManager.forceRTL(true);
@@ -114,16 +114,15 @@ export default function App() {
     const b = document.getElementById('boot');
     if (!b) return;
     b.style.pointerEvents = 'none';
-    // التطبيق بينفتح زي غلاف دفتر
+    // التطبيق بينفتح زي باب المحل: بيطلع لفوق وتحته مظلة
     if (motionOn()) {
-      b.style.transformOrigin = 'right center'; b.style.backfaceVisibility = 'hidden';
-      b.animate([{ transform: 'perspective(1500px) rotateY(0deg)' }, { transform: 'perspective(1500px) rotateY(96deg)' }], { duration: 620, delay: 80, easing: 'cubic-bezier(.6,0,.35,1)', fill: 'forwards' });
-      setTimeout(() => b.remove(), 720);
+      b.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(4px)', offset: 0.14 }, { transform: 'translateY(calc(-100% - 40px))' }], { duration: 700, delay: 60, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' });
+      setTimeout(() => b.remove(), 790);
     } else { b.style.transition = 'opacity .2s'; b.style.opacity = '0'; setTimeout(() => b.remove(), 220); }
   }, [booted]);
 
   if (!fontsOk || session === undefined) {
-    return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}><ActivityIndicator color={C.blue} /></View>;
+    return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}><ActivityIndicator color={C.accent} /></View>;
   }
 
   const p = { go: setScreen, draft, setDraft, shop, member };

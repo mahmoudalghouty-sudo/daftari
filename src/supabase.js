@@ -7,7 +7,7 @@ import { latin } from './text';
 export const SUPABASE_URL = 'https://vltjazmhuegrynpgdeip.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_OEPr5HkWP-J25r8hXGnyhA_q6OXRNo0';
 
-// رقم واتساب إدارة دفتري (لـ «نسيت كلمة المرور» و«ما عندك كود؟»)
+// رقم واتساب إدارة معلّم (لـ «نسيت كلمة المرور» و«ما عندك كود؟»)
 export const ADMIN_WHATSAPP = '972592093692';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -34,7 +34,7 @@ export function niceError(e) {
   if (/Invalid login credentials/i.test(m)) return 'رقم الجوال أو كلمة المرور غلط';
   if (/already registered|already exists/i.test(m)) return 'هاد الرقم إله حساب من قبل، جرّب تسجيل الدخول';
   if (/Password should be at least/i.test(m)) return 'كلمة المرور لازم تكون 6 أحرف أو أكتر';
-  if (/Email not confirmed/i.test(m)) return 'الحساب لسا مش مفعّل، تواصل مع إدارة دفتري';
+  if (/Email not confirmed/i.test(m)) return 'الحساب لسا مش مفعّل، تواصل مع إدارة معلّم';
   if (/network|fetch/i.test(m)) return 'في مشكلة بالنت، جرّب كمان مرة';
   if (/[\u0600-\u06FF]/.test(m)) return m;
   return 'صار خطأ، جرّب كمان مرة';

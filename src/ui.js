@@ -7,8 +7,8 @@ import { TextInput } from './Input';
 import { useBack } from './back';
 
 export const C = {
-  blue: '#1D4ED8', blueSoft: '#EAF0FF', blueTint: '#F8FAFF', ink: '#0F172A', muted: '#5B6478',
-  line: '#D6DDEA', lineSoft: '#E3E8F1', bg: '#FFFFFF', page: '#F4F6FB',
+  brand: '#1B1B3A', accent: '#33337F', accentSoft: '#ECECF8', accentTint: '#F8F8FD', gold: '#F2B134', goldSoft: '#FDF1D6', ink: '#0F172A', muted: '#5B6478',
+  line: '#D6DDEA', lineSoft: '#E3E8F1', bg: '#FFFFFF', page: '#F5F5FA',
   green: '#15803D', greenSoft: '#F0FDF4', red: '#B42318', redSoft: '#FEF2F2',
 };
 export const F = {
@@ -88,7 +88,7 @@ export function Steps({ n, onBack }) {
       <View style={{ flex: 1, gap: 6, marginEnd: 14 }}>
         <T style={{ fontSize: 12, color: C.muted }}>خطوة {n} من 3</T>
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          {[1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 99, backgroundColor: i <= n ? C.blue : C.lineSoft }} />)}
+          {[1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 99, backgroundColor: i <= n ? C.brand : C.lineSoft }} />)}
         </View>
       </View>
     </View>
@@ -101,7 +101,7 @@ export function Field({ label, value, onChangeText, placeholder, secure, prefix,
   return (
     <View style={{ gap: 6 }}>
       <T weight="medium" style={{ fontSize: 13 }}>{label}</T>
-      <View style={[s.field, { borderColor: error ? C.red : focus ? C.blue : C.line, borderWidth: focus || error ? 2 : 1 }]}>
+      <View style={[s.field, { borderColor: error ? C.red : focus ? C.accent : C.line, borderWidth: focus || error ? 2 : 1 }]}>
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -128,22 +128,22 @@ export function Field({ label, value, onChangeText, placeholder, secure, prefix,
 }
 
 export function Button({ title, onPress, kind = 'primary', loading, disabled }) {
-  const primary = kind === 'primary';
+  const primary = kind === 'primary'; const gold = kind === 'gold'; // الذهبي لخطوات البيع بس
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
-      style={({ pressed }) => [s.btn, primary ? { backgroundColor: C.blue } : { borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+      style={({ pressed }) => [s.btn, primary || gold ? { backgroundColor: gold ? C.gold : C.brand } : { borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
         (disabled || loading) && { opacity: 0.55 }, pressed && { opacity: 0.85 }]}
     >
-      {loading ? <ActivityIndicator color={primary ? '#fff' : C.blue} /> :
-        <T weight={primary ? 'bold' : 'medium'} style={{ fontSize: 17, color: primary ? '#fff' : C.ink, textAlign: 'center' }}>{title}</T>}
+      {loading ? <ActivityIndicator color={primary ? '#fff' : C.accent} /> :
+        <T weight={primary || gold ? 'bold' : 'medium'} style={{ fontSize: 17, color: primary ? '#fff' : gold ? C.brand : C.ink, textAlign: 'center' }}>{title}</T>}
     </Pressable>
   );
 }
 
-export function LinkText({ title, onPress, color = C.blue }) {
+export function LinkText({ title, onPress, color = C.accent }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="link" style={{ paddingVertical: 6 }}>
       <T weight="semibold" style={{ fontSize: 14, color }}>{title}</T>
@@ -154,7 +154,7 @@ export function LinkText({ title, onPress, color = C.blue }) {
 export function Notice({ text, kind = 'error' }) {
   useEffect(() => { if (text && kind === 'error') play('error'); if (text && kind === 'ok') play('success'); }, [text, kind]);
   if (!text) return null;
-  const map = { error: [C.redSoft, C.red], ok: [C.greenSoft, C.green], info: [C.blueTint, '#334155'] };
+  const map = { error: [C.redSoft, C.red], ok: [C.greenSoft, C.green], info: [C.accentTint, '#334155'] };
   return (
     <View key={text} style={[{ backgroundColor: map[kind][0], borderRadius: 14, padding: 12 }, kind === 'error' ? anim.shake : anim.enter]}>
       <T style={{ fontSize: 13, lineHeight: 21, color: map[kind][1] }}>{text}</T>

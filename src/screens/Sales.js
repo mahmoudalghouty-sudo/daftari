@@ -83,10 +83,10 @@ export function SalesList({ close, openSale, initial = 'all' }) {
   return (
     <Screen bg={C.page}>
       <Head title="المبيعات" sub="كل الفواتير" onBack={close} />
-      <View style={{ backgroundColor: C.blue, borderRadius: 22, padding: 18, gap: 6 }}>
-        <T style={{ fontSize: 13, color: '#DCE6FF' }}>{{ day: 'مبيعات اليوم', yesterday: 'مبيعات مبارح', week: 'مبيعات هالأسبوع', month: 'مبيعات هالشهر' }[range]}</T>
+      <View style={{ backgroundColor: C.brand, borderRadius: 22, padding: 18, gap: 6 }}>
+        <T style={{ fontSize: 13, color: '#D9D9EC' }}>{{ day: 'مبيعات اليوم', yesterday: 'مبيعات مبارح', week: 'مبيعات هالأسبوع', month: 'مبيعات هالشهر' }[range]}</T>
         <T weight="bold" style={{ fontSize: 30, color: '#fff' }}>{money(sum ? sum.sales : 0, cur)}</T>
-        <T style={{ fontSize: 13, color: '#DCE6FF' }}>
+        <T style={{ fontSize: 13, color: '#D9D9EC' }}>
           {sum ? count(sum.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة') : '…'}
           {sum && sum.pending ? ` · ${count(sum.pending, 'تحويل واحد', 'تحويلين', 'تحويلات', 'تحويل')} بستنى تأكيد` : ''}
           {sum && sum.voided ? ` · ${count(sum.voided, 'وحدة ملغية', 'تنتين ملغيات', 'ملغيات', 'ملغية')}` : ''}
@@ -100,7 +100,7 @@ export function SalesList({ close, openSale, initial = 'all' }) {
           style={{ flex: 1, minWidth: 0, paddingVertical: 13, fontFamily: F.regular, fontSize: 15, textAlign: 'right', color: C.ink, outlineStyle: 'none' }} />
       </View>
       <Notice text={err} kind="info" />
-      {!rows ? <ActivityIndicator color={C.blue} /> : null}
+      {!rows ? <ActivityIndicator color={C.accent} /> : null}
       {rows && !shown.length && !err ? <T style={{ textAlign: 'center', color: C.muted, paddingVertical: 20 }}>ما في فواتير هون.</T> : null}
       {groups.map((g) => (
         <View key={g.k} style={{ gap: 6 }}>
@@ -154,7 +154,7 @@ export function SaleDetail({ id, close, onExchange }) {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (!s) return <Screen bg={C.page}><Head title="فاتورة" onBack={close} />{err ? <Notice text={err} /> : <ActivityIndicator color={C.blue} />}</Screen>;
+  if (!s) return <Screen bg={C.page}><Head title="فاتورة" onBack={close} />{err ? <Notice text={err} /> : <ActivityIndicator color={C.accent} />}</Screen>;
 
   const returns = (s.sale_returns || []).slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   const returnedOf = (itemId) => returns.reduce((a, r) => a + (r.sale_return_items || []).filter((x) => x.sale_item_id === itemId).reduce((b, x) => b + Number(x.qty), 0), 0);
@@ -277,7 +277,7 @@ export function SaleDetail({ id, close, onExchange }) {
               <T style={{ fontSize: 13, color: C.muted }}>على أي حساب وصل؟</T>
               {accounts.map((a) => (
                 <Pressable key={a.id} onPress={() => setAcc(a.id)} accessibilityRole="button" accessibilityState={{ selected: acc === a.id }}
-                  style={{ borderRadius: 14, padding: 12, borderWidth: acc === a.id ? 2 : 1, borderColor: acc === a.id ? C.blue : C.lineSoft, backgroundColor: acc === a.id ? C.blueTint : '#fff' }}>
+                  style={{ borderRadius: 14, padding: 12, borderWidth: acc === a.id ? 2 : 1, borderColor: acc === a.id ? C.accent : C.lineSoft, backgroundColor: acc === a.id ? C.accentTint : '#fff' }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{a.label}</T>
                 </Pressable>
               ))}
@@ -306,7 +306,7 @@ export function SaleDetail({ id, close, onExchange }) {
                   <T style={{ fontSize: 12, color: C.muted }}>اشترى {it.unit === 'weight' ? kg(left) : it.unit === 'pack' && step > 1 ? (left / step === 1 ? `كرتونة (${left} حبة)` : `${Number((left / step).toFixed(2))} كرتونة (${left} حبة)`) : count(left, 'حبة وحدة', 'حبتين', 'حبات', 'حبة')}{returnedOf(it.id) ? ' (بعد اللي رجع)' : ''}</T>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.page, borderRadius: 12, padding: 3 }}>
-                  <Pressable onPress={() => setRet((r) => ({ ...r, [it.id]: Math.max(0, Math.min(left, Math.round(((r[it.id] || 0) + step) * 1000) / 1000)) }))} accessibilityLabel={`زيد ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.blue }}>+</T></Pressable>
+                  <Pressable onPress={() => setRet((r) => ({ ...r, [it.id]: Math.max(0, Math.min(left, Math.round(((r[it.id] || 0) + step) * 1000) / 1000)) }))} accessibilityLabel={`زيد ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.accent }}>+</T></Pressable>
                   <T weight="semibold" style={{ minWidth: 34, textAlign: 'center', fontSize: 15 }}>{it.unit === 'weight' ? (q ? kg(q) : '0') : it.unit === 'pack' && step > 1 && q ? `${Number((q / step).toFixed(2))} كرتونة` : q}</T>
                   <Pressable onPress={() => setRet((r) => ({ ...r, [it.id]: Math.max(0, Math.min(left, Math.round(((r[it.id] || 0) - step) * 1000) / 1000)) }))} accessibilityLabel={`نقّص ${it.name}`} style={qb}><T weight="semibold" style={{ fontSize: 18, color: C.muted }}>−</T></Pressable>
                 </View>
@@ -316,8 +316,8 @@ export function SaleDetail({ id, close, onExchange }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {[...((s.sale_items || []).some((it) => / - /.test(it.name)) ? ['المقاس مش مناسب'] : []), 'البضاعة فيها عيب', 'الزبون غيّر رأيه', 'انتهت صلاحيتها', 'غير هيك'].map((r) => (
               <Pressable key={r} onPress={() => { setReason(r); setErr(''); }} accessibilityRole="button" accessibilityState={{ selected: reason === r }}
-                style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1.5, borderColor: reason === r ? C.blue : C.lineSoft, backgroundColor: reason === r ? C.blueTint : '#fff' }}>
-                <T weight="medium" style={{ fontSize: 13, color: reason === r ? C.blue : C.ink }}>{r}</T>
+                style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1.5, borderColor: reason === r ? C.accent : C.lineSoft, backgroundColor: reason === r ? C.accentTint : '#fff' }}>
+                <T weight="medium" style={{ fontSize: 13, color: reason === r ? C.accent : C.ink }}>{r}</T>
               </Pressable>
             ))}
           </View>

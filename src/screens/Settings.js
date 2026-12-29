@@ -22,12 +22,12 @@ const PERMS = [
   ['expense', 'يسجّل مصاريف', 'يضيف مصروف للمحل'],
   ['reports', 'يشوف الأرباح', 'يشوف الربح والمصاريف بالرئيسية'],
 ];
-const STATUS = { trial: ['تجربة', C.blue, C.blueSoft], active: ['شغّال', C.green, C.greenSoft], late: ['متأخر', '#9A3412', '#FFF7ED'], off: ['موقوف', C.red, C.redSoft] };
+const STATUS = { trial: ['تجربة', C.accent, C.accentSoft], active: ['شغّال', C.green, C.greenSoft], late: ['متأخر', '#9A3412', '#FFF7ED'], off: ['موقوف', C.red, C.redSoft] };
 
 const ltr = (s) => '\u2066' + (s || '') + '\u2069';
 const dateAr = (s) => (s ? new Date(String(s).length === 10 ? s + 'T12:00:00' : s).toLocaleDateString('ar-JO-u-nu-latn', { day: 'numeric', month: 'long' }) : '');
 const nDays = (n) => (Number(n) === 0 ? 'ولا يوم' : Number(n) === 1 ? 'يوم واحد' : Number(n) === 2 ? 'يومين' : Number(n) <= 10 ? `${n} أيام` : `${n} يوم`);
-const I = ({ d, color = C.blue, size = 20 }) => (
+const I = ({ d, color = C.accent, size = 20 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
 );
 const Head = ({ title, sub, onBack }) => (
@@ -45,8 +45,8 @@ const Badge = ({ label, fg, bg }) => (
 const Row = ({ icon, title, sub, right, onPress, danger }) => (
   <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
     style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
-    <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: danger ? C.redSoft : C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <I d={icon} color={danger ? C.red : C.blue} />
+    <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: danger ? C.redSoft : C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <I d={icon} color={danger ? C.red : C.accent} />
     </View>
     <View style={{ flex: 1, gap: 2 }}>
       <T weight="medium" style={{ fontSize: 15, color: danger ? C.red : C.ink }}>{title}</T>
@@ -92,7 +92,7 @@ function SettingsView({ close, onSignOut, view, setView }) {
       <Head title="الإعدادات" onBack={close} />
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
             <T weight="bold" style={{ color: '#fff', fontSize: 22, textAlign: 'center' }}>{shop.name.trim()[0]}</T>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
@@ -110,7 +110,7 @@ function SettingsView({ close, onSignOut, view, setView }) {
           <Line />
           <Row icon="M3 6h18v13H3zM3 10h18M7 15h4" title="حسابات التحويل" sub={counts.accounts ? `${counts.accounts} حساب بنك أو محفظة` : 'البنوك والمحافظ اللي بتستقبل عليها'} onPress={() => setView('accounts')} />
           <Line />
-          <Row icon="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" title="حسابي مع دفتري" sub="الدفعات الأسبوعية" right={<Badge label={st[0]} fg={st[1]} bg={st[2]} />} onPress={() => setView('billing')} />
+          <Row icon="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" title="حسابي مع معلّم" sub="الدفعات الأسبوعية" right={<Badge label={st[0]} fg={st[1]} bg={st[2]} />} onPress={() => setView('billing')} />
         </View>
       ) : null}
 
@@ -120,7 +120,7 @@ function SettingsView({ close, onSignOut, view, setView }) {
         <Row icon="M5 11h14v10H5zM8 11V7a4 4 0 018 0v4" title="غيّر كلمة المرور" onPress={() => setView('password')} />
         <Line />
         <Row icon="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8M8 17h5" title="شروط الاستخدام" onPress={() => setView('terms')} />
-        <Row icon="M21 12a8 8 0 01-11.6 7.1L3 21l1.9-6.4A8 8 0 1121 12z" title="تواصل مع إدارة دفتري" sub="واتساب" onPress={() => Linking.openURL(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`مرحبا، أنا من ${shop.name}.`)}`)} />
+        <Row icon="M21 12a8 8 0 01-11.6 7.1L3 21l1.9-6.4A8 8 0 1121 12z" title="تواصل مع إدارة معلّم" sub="واتساب" onPress={() => Linking.openURL(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`مرحبا، أنا من ${shop.name}.`)}`)} />
         <Line />
         <Row icon="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11" title="تسجيل الخروج" danger onPress={onSignOut} />
       </View>
@@ -176,7 +176,7 @@ function ShopEdit({ back }) {
               <T style={{ fontSize: 14 }}>بتبيع كراتين كاملة كمان؟</T>
               <T style={{ fontSize: 12, color: C.muted }}>شغّلها لو بتبيع جملة، بيطلعلك سعر الكرتونة وزرها بالكاشير</T>
             </View>
-            <View style={{ width: 50, height: 30, borderRadius: 99, backgroundColor: sellPack ? C.blue : '#CBD3E1', justifyContent: 'center', paddingHorizontal: 3, alignItems: sellPack ? 'flex-start' : 'flex-end' }}><View style={{ width: 24, height: 24, borderRadius: 99, backgroundColor: '#fff' }} /></View>
+            <View style={{ width: 50, height: 30, borderRadius: 99, backgroundColor: sellPack ? C.brand : '#CBD3E1', justifyContent: 'center', paddingHorizontal: 3, alignItems: sellPack ? 'flex-start' : 'flex-end' }}><View style={{ width: 24, height: 24, borderRadius: 99, backgroundColor: '#fff' }} /></View>
           </Pressable>
         ) : null}
       </Card>
@@ -228,7 +228,7 @@ function Staff({ back }) {
     <Screen bg={C.page}>
       <Head title="الكاشيرية" sub="اللي بيبيعوا معك بالمحل" onBack={back} />
       <Notice kind="info" text="كل كاشير بيدخل من جواله برقمه وكلمة مرور خاصة فيه. إنت بتحدد شو بقدر يعمل." />
-      {!list ? <ActivityIndicator color={C.blue} /> : null}
+      {!list ? <ActivityIndicator color={C.accent} /> : null}
       {list && list.length === 0 && invites.length === 0 ? <T style={{ fontSize: 14, color: C.muted, textAlign: 'center', paddingVertical: 16 }}>لسا ما في كاشيرية.</T> : null}
 
       {list && list.length ? (
@@ -236,8 +236,8 @@ function Staff({ back }) {
           {list.map((m, i) => (
             <Pressable key={m.id} onPress={() => setEdit(m)} accessibilityRole="button" accessibilityLabel={m.name}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: '#F1F4F9', opacity: m.active ? 1 : 0.6 }}>
-              <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <T weight="semibold" style={{ color: C.blue, fontSize: 16, textAlign: 'center' }}>{(m.name || '؟').trim()[0]}</T>
+              <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <T weight="semibold" style={{ color: C.accent, fontSize: 16, textAlign: 'center' }}>{(m.name || '؟').trim()[0]}</T>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <T weight="medium" style={{ fontSize: 15 }}>{m.name}</T>
@@ -275,7 +275,7 @@ function Staff({ back }) {
   );
 }
 
-const codeMsg = (v, shop) => `أهلاً ${v.name} 👋\nصاحب محل ${shop.name} ضافك كاشير على دفتري.\nكود التسجيل تبعك: ${v.code}\n\n1) افتح الرابط: ${APP_LINK}\n2) اكبس "حساب جديد"\n3) اكتب رقم جوالك نفسه والكود، واختار كلمة مرور\nالكود بيضل شغّال 3 أيام.`;
+const codeMsg = (v, shop) => `أهلاً ${v.name} 👋\nصاحب محل ${shop.name} ضافك كاشير على تطبيق معلّم.\nكود التسجيل تبعك: ${v.code}\n\n1) افتح الرابط: ${APP_LINK}\n2) اكبس "حساب جديد"\n3) اكتب رقم جوالك نفسه والكود، واختار كلمة مرور\nالكود بيضل شغّال 3 أيام.`;
 const sendCode = (v, shop) => Linking.openURL(`https://wa.me/${waNumber(v.phone)}?text=${encodeURIComponent(codeMsg(v, shop))}`);
 
 function StaffEditor({ member, back }) {
@@ -361,7 +361,7 @@ function StaffEditor({ member, back }) {
           {member.active ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>لما توقفه ما بقدر يدخل على المحل، بس كل اللي باعه بيضل محفوظ.</T> : null}
           {member.active ? <TempPassword title="نسي كلمة السر؟" sub="بنعمله كلمة سر جديدة من 6 أرقام وبتبعتله إياها." phone={member.phone}
             run={() => supabase.rpc('reset_staff_password', { p_member: member.id })}
-            msg={(pw) => `مرحبا ${member.name}، كلمة السر الجديدة لدفتري (${shop.name}): ${pw}\nادخل فيها وغيّرها من الإعدادات.`} /> : null}
+            msg={(pw) => `مرحبا ${member.name}، كلمة السر الجديدة لتطبيق معلّم (${shop.name}): ${pw}\nادخل فيها وغيّرها من الإعدادات.`} /> : null}
         </>
       )}
     </Screen>
@@ -418,7 +418,7 @@ function Accounts({ back }) {
   return (
     <Screen bg={C.page}>
       <Head title="حسابات التحويل" sub="بتطلع بالكاشير لما الزبون يدفع تحويل" onBack={back} />
-      {!list ? <ActivityIndicator color={C.blue} /> : null}
+      {!list ? <ActivityIndicator color={C.accent} /> : null}
       {list && list.length === 0 ? <T style={{ fontSize: 14, color: C.muted, textAlign: 'center', paddingVertical: 16 }}>لسا ما ضفت ولا حساب.</T> : null}
       {list && list.length ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 22, paddingHorizontal: 16 }}>
@@ -480,7 +480,7 @@ function AccountEditor({ acc, back }) {
   );
 }
 
-// ───────────────────────── حسابي مع دفتري
+// ───────────────────────── حسابي مع معلّم
 function Billing({ back }) {
   const { shop } = useShop();
   const [bills, setBills] = useState(null);
@@ -506,16 +506,16 @@ function Billing({ back }) {
     const { error } = await supabase.from('weekly_bills').update({ status: 'pending' }).eq('id', b.id);
     setBusy('');
     if (error) return setErr(niceError(error));
-    Linking.openURL(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`مرحبا، أنا صاحب ${shop.name}. دفعت فاتورة دفتري ${money(b.amount)} عن أسبوع ${dateAr(b.week_start)}.`)}`);
+    Linking.openURL(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`مرحبا، أنا صاحب ${shop.name}. دفعت فاتورة تطبيق معلّم ${money(b.amount)} عن أسبوع ${dateAr(b.week_start)}.`)}`);
     load();
   }
 
   return (
     <Screen bg={C.page}>
-      <Head title="حسابي مع دفتري" sub="بتدفع بس عن الأيام اللي بعت فيها" onBack={back} />
-      <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 10 }}>
+      <Head title="حسابي مع معلّم" sub="بتدفع بس عن الأيام اللي بعت فيها" onBack={back} />
+      <View style={{ backgroundColor: C.brand, borderRadius: 24, padding: 20, gap: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T style={{ fontSize: 14, color: '#DCE6FF' }}>حالة الحساب</T>
+          <T style={{ fontSize: 14, color: '#D9D9EC' }}>حالة الحساب</T>
           <Badge label={st[0]} fg={st[1]} bg={st[2]} />
         </View>
         {shop.status === 'trial' ? (
@@ -523,19 +523,19 @@ function Billing({ back }) {
         ) : (
           <T weight="semibold" style={{ fontSize: 20, color: '#fff' }}>{owed > 0 ? `عليك ${money(owed)}` : 'ما عليك إشي ✓'}</T>
         )}
-        <T style={{ fontSize: 13, color: '#DCE6FF' }}>
-          {price > 0 ? `السعر ${money(price)} عن كل يوم بتبيع فيه` : 'السعر اليومي بتتفق عليه مع إدارة دفتري'}
+        <T style={{ fontSize: 13, color: '#D9D9EC' }}>
+          {price > 0 ? `السعر ${money(price)} عن كل يوم بتبيع فيه` : 'السعر اليومي بتتفق عليه مع إدارة معلّم'}
           {week ? ` · هالأسبوع بعت ${nDays(week.days)}` : ''}
           {week && price > 0 && shop.status !== 'trial' ? ` = ${money(week.days * price)}` : ''}
         </T>
       </View>
 
       <Card title="الفواتير الأسبوعية">
-        {!bills ? <ActivityIndicator color={C.blue} /> : null}
+        {!bills ? <ActivityIndicator color={C.accent} /> : null}
         {bills && bills.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>لسا ما في فواتير. أول فاتورة بتطلع بعد ما تخلص التجربة.</T> : null}
         {(bills || []).map((b) => {
           const end = new Date(b.week_start + 'T12:00:00'); end.setDate(end.getDate() + 6);
-          const s = { paid: ['مدفوعة ✓', C.green, C.greenSoft], pending: ['بستنى تأكيد الإدارة', C.blue, C.blueSoft], unpaid: ['مش مدفوعة', '#9A3412', '#FFF7ED'], rejected: ['ما وصلت، تواصل معنا', C.red, C.redSoft] }[b.status];
+          const s = { paid: ['مدفوعة ✓', C.green, C.greenSoft], pending: ['بستنى تأكيد الإدارة', C.accent, C.accentSoft], unpaid: ['مش مدفوعة', '#9A3412', '#FFF7ED'], rejected: ['ما وصلت، تواصل معنا', C.red, C.redSoft] }[b.status];
           return (
             <View key={b.id} style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F1F4F9' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -549,7 +549,7 @@ function Billing({ back }) {
                 </View>
               </View>
               {b.status === 'unpaid' || b.status === 'rejected' ? (
-                busy === b.id ? <ActivityIndicator color={C.blue} /> : (
+                busy === b.id ? <ActivityIndicator color={C.accent} /> : (
                   <Pressable onPress={() => paid(b)} accessibilityRole="button" style={{ paddingVertical: 10, borderRadius: 12, backgroundColor: C.greenSoft, alignItems: 'center' }}>
                     <T weight="semibold" style={{ fontSize: 13, color: C.green }}>دفعتها، بلّغ الإدارة</T>
                   </Pressable>
@@ -560,7 +560,7 @@ function Billing({ back }) {
         })}
       </Card>
       <Notice text={err} />
-      <Notice kind="info" text="بتحوّل المبلغ لإدارة دفتري، وبعدها بتكبس «دفعتها». الإدارة بتأكد لما توصلها المصاري." />
+      <Notice kind="info" text="بتحوّل المبلغ لإدارة معلّم، وبعدها بتكبس «دفعتها». الإدارة بتأكد لما توصلها المصاري." />
     </Screen>
   );
 }

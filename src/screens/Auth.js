@@ -2,6 +2,7 @@ import { CurrencyPicker } from '../CurrencyPicker';
 import React, { useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
 import { C, T, Screen, BackButton, Title, Steps, Field, Button, LinkText, Notice, Svg, Path } from '../ui';
+import { Logo } from '../Logo';
 import { supabase, phoneKey, phoneToLogin, niceError, ADMIN_WHATSAPP } from '../supabase';
 import { AgreeBox } from './Terms';
 import { fixCode, latin } from '../text';
@@ -11,7 +12,7 @@ function openWhatsApp(text) {
   Linking.openURL(`${base}?text=${encodeURIComponent(text)}`);
 }
 
-const Icon = ({ d, size = 20, color = C.blue }) => (
+const Icon = ({ d, size = 20, color = C.accent }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
 );
 
@@ -24,16 +25,17 @@ export function Welcome({ go }) {
   return (
     <Screen>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 24 }}>
-        <View style={{ width: 88, height: 88, borderRadius: 28, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11M9 8h6" size={46} color="#fff" />
+        <Logo size={104} />
+        <View style={{ gap: 8 }}>
+          <T weight="bold" style={{ fontSize: 40, lineHeight: 62, textAlign: 'center' }}>معلّم</T>
+          <T weight="semibold" style={{ fontSize: 15, color: C.accent, textAlign: 'center' }}>كاشير ومحاسب محلك</T>
         </View>
-        <T weight="bold" style={{ fontSize: 34, textAlign: 'center' }}>دفتري</T>
         <T style={{ fontSize: 16, color: C.muted, textAlign: 'center', lineHeight: 26 }}>حسابات محلك كلها بمكان واحد،{'\n'}سهلة وواضحة</T>
       </View>
       <View style={{ backgroundColor: C.page, borderRadius: 22, padding: 18, gap: 14 }}>
         {feats.map(([d, t]) => (
           <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}><Icon d={d} /></View>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Icon d={d} /></View>
             <T style={{ fontSize: 15, flex: 1 }}>{t}</T>
           </View>
         ))}
@@ -77,7 +79,7 @@ export function Login({ go }) {
         <Field label="رقم الجوال" value={phone} onChangeText={setPhone} placeholder="059x xxx xxx" ltr keyboardType="phone-pad" />
         <Field label="كلمة المرور" value={pass} onChangeText={setPass} secure />
         <View style={{ alignItems: 'flex-start' }}>
-          <LinkText title="نسيت كلمة المرور؟" onPress={() => openWhatsApp(`مرحبا، نسيت كلمة المرور تبعت دفتري. رقمي: ${phone}`)} />
+          <LinkText title="نسيت كلمة المرور؟" onPress={() => openWhatsApp(`مرحبا، نسيت كلمة المرور تبعت تطبيق معلّم. رقمي: ${phone}`)} />
         </View>
         <Notice text={err} />
       </View>
@@ -164,14 +166,14 @@ export function Signup({ go, draft, setDraft, onRegistered }) {
   return (
     <Screen>
       <View style={{ flexDirection: 'row' }}><BackButton onPress={() => go('welcome')} /></View>
-      <Title title="حساب جديد" sub="بتحتاج كود من إدارة دفتري، أو من صاحب المحل لو إنت كاشير" />
+      <Title title="حساب جديد" sub="بتحتاج كود من إدارة معلّم، أو من صاحب المحل لو إنت كاشير" />
       <View style={{ gap: 14 }}>
         <Field label="رقم الجوال" value={draft.phone} onChangeText={set('phone')} placeholder="059x xxx xxx" ltr keyboardType="phone-pad" />
         <View style={{ gap: 4 }}>
           <Field label="كود التفعيل" value={draft.code} onChangeText={(v) => set('code')(latin(v).toUpperCase())} placeholder="K4R-82M" ltr autoCapitalize="characters" />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <T style={{ fontSize: 13, color: C.muted }}>ما عندك كود؟</T>
-            <LinkText title="تواصل معنا" color={C.green} onPress={() => openWhatsApp(`مرحبا، بدي كود تفعيل لدفتري. رقمي: ${draft.phone || ''}`)} />
+            <LinkText title="تواصل معنا" color={C.green} onPress={() => openWhatsApp(`مرحبا، بدي كود تفعيل لتطبيق معلّم. رقمي: ${draft.phone || ''}`)} />
           </View>
         </View>
         <Field label="كلمة المرور" value={draft.password} onChangeText={set('password')} secure />
@@ -242,8 +244,8 @@ export function ShopType({ go, draft, setDraft }) {
           const on = id === pick;
           return (
             <Pressable key={id} onPress={() => setDraft({ ...draft, shopType: id })} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }}
-              style={{ width: '48%', flexGrow: 1, height: 104, borderRadius: 18, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : C.bg, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: on ? C.blue : C.blueSoft, alignItems: 'center', justifyContent: 'center' }}><Icon d={d} size={22} color={on ? '#fff' : C.blue} /></View>
+              style={{ width: '48%', flexGrow: 1, height: 104, borderRadius: 18, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentTint : C.bg, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: on ? C.brand : C.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Icon d={d} size={22} color={on ? '#fff' : C.accent} /></View>
               <T weight="medium" style={{ fontSize: 14, textAlign: 'center' }}>{label}</T>
             </Pressable>
           );
@@ -310,7 +312,7 @@ export function Ready({ go, shop, member }) {
           </View>
         </View>
         <T weight="bold" style={{ fontSize: 28, textAlign: 'center' }}>{cashier ? 'أهلاً فيك!' : 'محلك جاهز!'}</T>
-        <T style={{ fontSize: 15, color: C.muted, textAlign: 'center', lineHeight: 26 }}>{cashier ? `صرت كاشير في ${shop ? shop.name : 'المحل'}.\nبتقدر تبلش بيع.` : `${shop ? shop.name : 'محلك'} صار على دفتري.\nضيف بضاعتك وابلش بيع.`}</T>
+        <T style={{ fontSize: 15, color: C.muted, textAlign: 'center', lineHeight: 26 }}>{cashier ? `صرت كاشير في ${shop ? shop.name : 'المحل'}.\nبتقدر تبلش بيع.` : `${shop ? shop.name : 'محلك'} صار على معلّم.\nضيف بضاعتك وابلش بيع.`}</T>
       </View>
       <Button title="روح للرئيسية" onPress={() => go('home')} />
     </Screen>

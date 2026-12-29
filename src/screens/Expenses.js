@@ -8,7 +8,7 @@ import { Card, Toggle } from './Inventory';
 import { TextInput } from '../Input';
 
 export const KINDS = {
-  goods: ['بضاعة', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8', '#1D4ED8', '#EAF0FF'],
+  goods: ['بضاعة', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8', '#33337F', '#ECECF8'],
   rent: ['إيجار', 'M3 10l9-7 9 7v10a1 1 0 01-1 1H4a1 1 0 01-1-1zM9 21v-6h6v6', '#B45309', '#FFFBEB'],
   power: ['كهربا', 'M13 2L4 14h7l-1 8 9-12h-7z', '#15803D', '#F0FDF4'],
   water: ['مي', 'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z', '#0369A1', '#F0F9FF'],
@@ -116,7 +116,7 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 4 }}>
                   <T weight="semibold" style={{ fontSize: 15 }}>{money(e.amount, cur)}</T>
-                  {e.recurring ? <T weight="semibold" style={{ fontSize: 11, color: C.blue, backgroundColor: C.blueSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, overflow: 'hidden' }}>كل شهر</T> : null}
+                  {e.recurring ? <T weight="semibold" style={{ fontSize: 11, color: C.accent, backgroundColor: C.accentSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, overflow: 'hidden' }}>كل شهر</T> : null}
                 </View>
               </Pressable>
             );
@@ -177,15 +177,15 @@ export function AddExpense({ close, item }) {
         <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">{item ? 'تعديل المصروف' : 'مصروف جديد'}</T>
       </View>
       <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={cur === 'ILS' ? '₪ 0' : '0'} autoFocus={!item} accessibilityLabel="المبلغ"
-        style={{ height: 72, borderRadius: 18, borderWidth: 2, borderColor: C.blue, backgroundColor: '#fff', fontFamily: F.bold, fontSize: 32, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
+        style={{ height: 72, borderRadius: 18, borderWidth: 2, borderColor: C.accent, backgroundColor: '#fff', fontFamily: F.bold, fontSize: 32, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
       <Card title="شو نوعه؟">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {Object.entries(KINDS).map(([id, [label, d, color]]) => {
             const on = id === kind;
             return (
               <Pressable key={id} onPress={() => setKind(id)} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }}
-                style={{ width: '23%', flexGrow: 1, height: 76, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={on ? C.blue : C.muted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
+                style={{ width: '23%', flexGrow: 1, height: 76, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentTint : '#fff', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={on ? C.accent : C.muted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
                 <T style={{ fontSize: 12, textAlign: 'center' }}>{label}</T>
               </Pressable>
             );
@@ -196,12 +196,12 @@ export function AddExpense({ close, item }) {
         <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.page, borderRadius: 14, padding: 4 }}>
           {[['transfer', 'تحويل'], ['cash', 'كاش']].map(([id, l]) => (
             <Pressable key={id} onPress={() => setMethod(id)} accessibilityRole="radio" accessibilityState={{ checked: id === method }} accessibilityLabel={l} style={{ flex: 1, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: id === method ? '#fff' : 'transparent' }}>
-              <T weight={id === method ? 'semibold' : 'regular'} style={{ fontSize: 14, color: id === method ? C.blue : C.muted }}>{l}</T>
+              <T weight={id === method ? 'semibold' : 'regular'} style={{ fontSize: 14, color: id === method ? C.accent : C.muted }}>{l}</T>
             </Pressable>
           ))}
         </View>
         <Field label="ملاحظة (اختياري)" value={note} onChangeText={setNote} placeholder="مثلاً: فاتورة كهربا كانون الأول" autoCapitalize="sentences" />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: C.blueTint, borderRadius: 16, padding: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: C.accentTint, borderRadius: 16, padding: 14 }}>
           <View style={{ flex: 1 }}>
             <T weight="medium" style={{ fontSize: 14 }}>بيتكرر كل شهر؟</T>
             <T style={{ fontSize: 12, color: C.muted }}>بنسجله لحاله كل شهر بنفس اليوم</T>

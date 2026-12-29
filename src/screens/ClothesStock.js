@@ -203,7 +203,7 @@ export function ModelEditor({ item, close }) {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>{img ? <Image source={{ uri: img }} style={{ width: '100%', height: 220, borderRadius: 14 }} resizeMode="cover" accessibilityLabel="صورة الموديل" /> : <Photo p={{ id: name }} h={img ? 220 : 110} />}</View>
         <Pressable onPress={photo} accessibilityRole="button" style={{ flex: 1, height: img ? 220 : 110, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B8C4DA', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#fff' }}>
-          <I d={IC.cam} color={C.blue} /><T weight="medium" style={{ fontSize: 13, color: C.blue }}>{up ? 'بنرفعها…' : img ? 'غيّر الصورة' : 'صوّر أو اختار صورة'}</T>
+          <I d={IC.cam} color={C.accent} /><T weight="medium" style={{ fontSize: 13, color: C.accent }}>{up ? 'بنرفعها…' : img ? 'غيّر الصورة' : 'صوّر أو اختار صورة'}</T>
         </Pressable>
       </View>
       <View style={box}>
@@ -224,11 +224,11 @@ export function ModelEditor({ item, close }) {
         <Lbl>الألوان</Lbl>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {colors.map(([n, h]) => (
-            <Pressable key={n} onPress={() => toggleColor(n, h)} accessibilityRole="button" accessibilityLabel={`شيل ${n}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: C.blue, backgroundColor: C.blueTint }}>
+            <Pressable key={n} onPress={() => toggleColor(n, h)} accessibilityRole="button" accessibilityLabel={`شيل ${n}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: C.accent, backgroundColor: C.accentTint }}>
               <Dot hex={h} /><T weight="medium" style={{ fontSize: 14 }}>{n}</T><T style={{ color: C.muted }}>×</T>
             </Pressable>
           ))}
-          <Pressable onPress={() => setMoreColors(!moreColors)} accessibilityRole="button" style={{ height: 38, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#B8C4DA', justifyContent: 'center' }}><T weight="medium" style={{ color: C.blue, fontSize: 14 }}>+ لون</T></Pressable>
+          <Pressable onPress={() => setMoreColors(!moreColors)} accessibilityRole="button" style={{ height: 38, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#B8C4DA', justifyContent: 'center' }}><T weight="medium" style={{ color: C.accent, fontSize: 14 }}>+ لون</T></Pressable>
         </View>
         {moreColors ? (
           <View style={{ gap: 8 }}>
@@ -240,7 +240,7 @@ export function ModelEditor({ item, close }) {
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TextInput value={newColor} onChangeText={setNewColor} placeholder="لون تاني باسمه" placeholderTextColor="#94A3B8" accessibilityLabel="اسم لون" onSubmitEditing={addColor}
                 style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, fontFamily: F.regular, fontSize: 14, textAlign: 'right', outlineStyle: 'none' }} />
-              <Pressable onPress={addColor} style={{ height: 42, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.blueSoft, justifyContent: 'center' }}><T weight="semibold" style={{ color: C.blue }}>ضيف</T></Pressable>
+              <Pressable onPress={addColor} style={{ height: 42, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.accentSoft, justifyContent: 'center' }}><T weight="semibold" style={{ color: C.accent }}>ضيف</T></Pressable>
             </View>
           </View>
         ) : null}
@@ -253,7 +253,7 @@ export function ModelEditor({ item, close }) {
               <T weight="semibold" style={{ fontSize: 13 }}>{s}</T><T style={{ color: C.muted, fontSize: 12 }}>×</T>
             </Pressable>
           ))}
-          <TextInput value={newSize} onChangeText={setNewSize} placeholder="+ مقاس" placeholderTextColor={C.blue} accessibilityLabel="مقاس جديد" onSubmitEditing={addSize} onBlur={addSize}
+          <TextInput value={newSize} onChangeText={setNewSize} placeholder="+ مقاس" placeholderTextColor={C.accent} accessibilityLabel="مقاس جديد" onSubmitEditing={addSize} onBlur={addSize}
             style={{ width: 80, height: 32, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: '#B8C4DA', textAlign: 'center', fontFamily: F.medium, fontSize: 13, outlineStyle: 'none' }} />
         </View>
       </View>
@@ -445,7 +445,7 @@ export function Markdown({ close, preset }) {
             {products.map((p) => {
               const on = picked.includes(p.id);
               return <Pressable key={p.id} onPress={() => setPicked(on ? picked.filter((x) => x !== p.id) : [...picked, p.id])} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-                style={{ height: 36, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff', justifyContent: 'center' }}><T style={{ fontSize: 13, color: on ? C.blue : C.ink }}>{p.name}</T></Pressable>;
+                style={{ height: 36, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentTint : '#fff', justifyContent: 'center' }}><T style={{ fontSize: 13, color: on ? C.accent : C.ink }}>{p.name}</T></Pressable>;
             })}
           </View>
         ) : null}
@@ -515,7 +515,7 @@ export function Tags({ close, preset }) {
           {products.map((p) => {
             const on = sel.includes(p.id);
             return <Pressable key={p.id} onPress={() => setSel(on ? sel.filter((x) => x !== p.id) : [...sel, p.id])} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-              style={{ height: 36, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff', justifyContent: 'center' }}><T style={{ fontSize: 13, color: on ? C.blue : C.ink }}>{p.name}</T></Pressable>;
+              style={{ height: 36, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentTint : '#fff', justifyContent: 'center' }}><T style={{ fontSize: 13, color: on ? C.accent : C.ink }}>{p.name}</T></Pressable>;
           })}
         </View>
         <Lbl>الحجم</Lbl>

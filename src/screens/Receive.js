@@ -137,7 +137,7 @@ export function Receive({ close }) {
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 {units.map(([u, l]) => (
                   <Pressable key={u} onPress={() => set(r.key, 'unit', u)} accessibilityRole="radio" accessibilityState={{ checked: r.unit === u }}
-                    style={{ flex: 1, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: r.unit === u ? C.blue : C.page }}>
+                    style={{ flex: 1, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: r.unit === u ? C.brand : C.page }}>
                     <T weight="medium" style={{ fontSize: 13, color: r.unit === u ? '#fff' : C.muted }}>{l}{u === 'pack' ? ` (${Number(r.p.pack_size)})` : u === 'series' ? ` (${baseOf(r.p, 'series', r.color)} قطع)` : ''}</T>
                   </Pressable>
                 ))}
@@ -147,13 +147,13 @@ export function Receive({ close }) {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {[['', 'كل الألوان'], ...cols.map((c) => [c, c])].map(([c, l]) => (
                   <Pressable key={c || 'all'} onPress={() => set(r.key, 'color', c)} accessibilityRole="radio" accessibilityState={{ checked: r.color === c }}
-                    style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: r.color === c ? C.blue : C.lineSoft }}>
-                    <T weight="semibold" style={{ fontSize: 13, color: r.color === c ? C.blue : C.ink }}>{l}</T>
+                    style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: r.color === c ? C.accent : C.lineSoft }}>
+                    <T weight="semibold" style={{ fontSize: 13, color: r.color === c ? C.accent : C.ink }}>{l}</T>
                   </Pressable>
                 ))}
                 <Pressable onPress={() => { const next = cols.find((c) => !rows.some((x) => x.p.id === r.p.id && x.color === c)); if (next) setRows((x) => [...x, { ...r, key: Date.now() + Math.random(), color: next, qty: '1' }]); }} accessibilityRole="button"
                   style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', borderWidth: 1, borderStyle: 'dashed', borderColor: '#B8C4DA' }}>
-                  <T style={{ fontSize: 13, color: C.blue }}>+ لون تاني</T>
+                  <T style={{ fontSize: 13, color: C.accent }}>+ لون تاني</T>
                 </Pressable>
               </View>
             ) : null}
@@ -161,8 +161,8 @@ export function Receive({ close }) {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {(r.p.variants || []).map((v) => (
                   <Pressable key={v.id} onPress={() => set(r.key, 'vid', v.id)} accessibilityRole="radio" accessibilityState={{ checked: r.vid === v.id }}
-                    style={{ minWidth: 48, height: 36, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: r.vid === v.id ? C.blue : C.lineSoft }}>
-                    <T weight="semibold" style={{ color: r.vid === v.id ? C.blue : C.ink }}>{v.name}</T>
+                    style={{ minWidth: 48, height: 36, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: r.vid === v.id ? C.accent : C.lineSoft }}>
+                    <T weight="semibold" style={{ color: r.vid === v.id ? C.accent : C.ink }}>{v.name}</T>
                   </Pressable>
                 ))}
               </View>
@@ -188,8 +188,8 @@ export function Receive({ close }) {
           {supHits.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -6 }}>
               {supHits.map((x) => (
-                <Pressable key={x.supplier_id} onPress={() => setSupplier(x.name)} accessibilityRole="button" style={{ paddingHorizontal: 12, height: 32, borderRadius: 99, justifyContent: 'center', backgroundColor: C.blueSoft }}>
-                  <T style={{ fontSize: 12, color: C.blue }}>{x.name}</T>
+                <Pressable key={x.supplier_id} onPress={() => setSupplier(x.name)} accessibilityRole="button" style={{ paddingHorizontal: 12, height: 32, borderRadius: 99, justifyContent: 'center', backgroundColor: C.accentSoft }}>
+                  <T style={{ fontSize: 12, color: C.accent }}>{x.name}</T>
                 </Pressable>
               ))}
             </View>
@@ -199,7 +199,7 @@ export function Receive({ close }) {
             {[['cash', 'دفعت كاش'], ['transfer', 'دفعت تحويل'], ['later', 'لسا ما دفعت']].map(([id, l]) => (
               <Pressable key={id} onPress={() => setMethod(id)} accessibilityRole="radio" accessibilityState={{ checked: method === id }} accessibilityLabel={l}
                 style={{ flex: 1, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: id === method ? '#fff' : 'transparent' }}>
-                <T weight={id === method ? 'semibold' : 'regular'} style={{ fontSize: 13, color: id === method ? C.blue : C.muted }}>{l}</T>
+                <T weight={id === method ? 'semibold' : 'regular'} style={{ fontSize: 13, color: id === method ? C.accent : C.muted }}>{l}</T>
               </Pressable>
             ))}
           </View>
@@ -210,7 +210,7 @@ export function Receive({ close }) {
           {method === 'later' ? <T style={{ fontSize: 12, color: '#C2410C', marginTop: -6 }}>كل المبلغ بينسجل دين عليك للمورد</T> : null}
           {method !== 'later' ? (
             <Pressable onPress={() => setAsExpense(!asExpense)} accessibilityRole="checkbox" accessibilityState={{ checked: asExpense }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: C.blue, backgroundColor: asExpense ? C.blue : '#fff', alignItems: 'center', justifyContent: 'center' }}>{asExpense ? <T style={{ color: '#fff', fontSize: 13 }}>✓</T> : null}</View>
+              <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: C.accent, backgroundColor: asExpense ? C.brand : '#fff', alignItems: 'center', justifyContent: 'center' }}>{asExpense ? <T style={{ color: '#fff', fontSize: 13 }}>✓</T> : null}</View>
               <T style={{ fontSize: 13, flex: 1 }}>سجّلها بالمصاريف (بتنخصم من الكاش اللي معك)</T>
             </Pressable>
           ) : null}

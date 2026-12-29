@@ -165,7 +165,7 @@ export function BarcodeScanner({ onCode, onClose, continuous = false, title = '�
         {state === 'error' ? (
           <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 16, gap: 10, alignSelf: 'stretch' }}>
             <T style={{ fontSize: 14, color: C.red, lineHeight: 22 }}>{err}</T>
-            <Pressable onPress={close} accessibilityRole="button" style={{ height: 46, borderRadius: 14, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={close} accessibilityRole="button" style={{ height: 46, borderRadius: 14, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
               <T weight="semibold" style={{ color: '#fff', fontSize: 15 }}>رجوع</T>
             </Pressable>
           </View>
@@ -194,7 +194,7 @@ export function ScanButton({ onPress, label = 'امسح بالكاميرا', siz
   if (!canScan()) return null;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={{ width: size, height: size, borderRadius: 16, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: size, height: size, borderRadius: 16, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <Path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8" />
       </Svg>

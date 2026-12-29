@@ -4,7 +4,7 @@ import { C, F, T, Screen, BackButton, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count } from '../store';
 import { Stage } from '../stage';
-import { ClosingBook } from '../Paper';
+import { ClosingShop } from '../Paper';
 import { isOnline } from '../offline';
 import { TextInput } from '../Input';
 
@@ -71,7 +71,7 @@ export function CloseDay({ close }) {
     return show('done', (
       <Screen bg={C.page}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-          <View style={{ marginBottom: 10 }}><ClosingBook exact={done.diff === 0} /></View>
+          <View style={{ marginBottom: 10 }}><ClosingShop exact={done.diff === 0} /></View>
           <T weight="bold" style={{ fontSize: 24, textAlign: 'center' }}>سكّرت اليوم</T>
           <T weight="semibold" style={{ fontSize: 17, textAlign: 'center', color: done.diff === 0 ? C.green : done.diff < 0 ? C.red : C.green }}>
             {done.diff === 0 ? 'الدرج مزبوط' : done.diff < 0 ? `ناقص ${money(-done.diff, cur)}` : `زايد ${money(done.diff, cur)}`}
@@ -87,12 +87,12 @@ export function CloseDay({ close }) {
   return show('count', (
     <Screen bg={C.page}>
       <Head close={close} member={member} />
-      {!st ? (err ? <Notice text={err} /> : <ActivityIndicator color={C.blue} />) : (
+      {!st ? (err ? <Notice text={err} /> : <ActivityIndicator color={C.accent} />) : (
         <>
           <Box>
             <T weight="semibold" style={{ fontSize: 16 }}>البيع من آخر تسكير</T>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Chip label="تحويل" value={money(st.transfer_sales, cur)} fg={C.blue} bg={C.blueSoft} />
+              <Chip label="تحويل" value={money(st.transfer_sales, cur)} fg={C.accent} bg={C.accentSoft} />
               <Chip label="كاش" value={money(st.cash_sales, cur)} fg={C.green} bg={C.greenSoft} />
               <Chip label="دين" value={money(st.debt_sales, cur)} fg="#B45309" bg="#FFF4E5" />
             </View>
@@ -113,7 +113,7 @@ export function CloseDay({ close }) {
           <Box>
             <T weight="semibold" style={{ fontSize: 16 }}>كم عدّيت بالدرج؟</T>
             <TextInput value={counted} onChangeText={setCounted} keyboardType="decimal-pad" placeholder="0" placeholderTextColor="#B4BFD0" accessibilityLabel="كم عدّيت بالدرج"
-              style={{ height: 60, borderRadius: 16, borderWidth: 2, borderColor: C.blue, paddingHorizontal: 16, fontFamily: F.bold, fontSize: 26, color: C.ink, textAlign: 'right', outlineStyle: 'none', writingDirection: 'ltr' }} />
+              style={{ height: 60, borderRadius: 16, borderWidth: 2, borderColor: C.accent, paddingHorizontal: 16, fontFamily: F.bold, fontSize: 26, color: C.ink, textAlign: 'right', outlineStyle: 'none', writingDirection: 'ltr' }} />
             {diff !== null ? (
               <View style={{ backgroundColor: diff === 0 ? C.greenSoft : diff < 0 ? C.redSoft : C.greenSoft, borderRadius: 14, padding: 12, gap: 2 }}>
                 <T weight="bold" style={{ fontSize: 16, color: diff < 0 ? C.red : C.green }}>{diff === 0 ? 'الدرج مزبوط' : diff < 0 ? `ناقص ${money(-diff, cur)}` : `زايد ${money(diff, cur)}`}</T>

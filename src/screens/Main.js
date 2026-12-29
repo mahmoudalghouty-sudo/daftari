@@ -29,12 +29,12 @@ function SyncBar() {
     ? (n ? `ما في نت · ${n === 1 ? 'عملية وحدة محفوظة' : `${n} عمليات محفوظة`} على الجهاز ورح تنبعت لحالها` : 'ما في نت · بتقدر تكمل بيع عادي، كل إشي بينحفظ على الجهاز')
     : syncing ? `رجع النت · عم نبعت ${n === 1 ? 'العملية' : `${n} عمليات`}…` : `في ${n} عمليات بستنو يِنبعتو`;
   return (
-    <View style={{ backgroundColor: online ? C.blueSoft : '#FFF7ED', paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: online ? C.blue : '#D97706' }} />
-      <T style={{ flex: 1, fontSize: 13, color: online ? C.blue : '#9A3412' }}>{text}</T>
+    <View style={{ backgroundColor: online ? C.accentSoft : '#FFF7ED', paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: online ? C.brand : '#D97706' }} />
+      <T style={{ flex: 1, fontSize: 13, color: online ? C.accent : '#9A3412' }}>{text}</T>
       {online && n && !syncing ? (
         <Pressable onPress={flush} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: '#fff' }}>
-          <T weight="semibold" style={{ fontSize: 12, color: C.blue }}>ابعت هلأ</T>
+          <T weight="semibold" style={{ fontSize: 12, color: C.accent }}>ابعت هلأ</T>
         </Pressable>
       ) : null}
     </View>
@@ -88,7 +88,7 @@ class Catch extends React.Component {
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }}>
         <T weight="bold" style={{ fontSize: 19, textAlign: 'center' }}>صار خطأ بهاي الشاشة</T>
         <T style={{ color: C.muted, textAlign: 'center' }}>شغلك محفوظ. ارجع وجرّب كمان مرة.</T>
-        <Pressable onPress={() => { this.setState({ err: null }); this.props.onBack(); }} accessibilityRole="button" style={{ height: 50, paddingHorizontal: 26, borderRadius: 16, backgroundColor: C.blue, justifyContent: 'center' }}>
+        <Pressable onPress={() => { this.setState({ err: null }); this.props.onBack(); }} accessibilityRole="button" style={{ height: 50, paddingHorizontal: 26, borderRadius: 16, backgroundColor: C.brand, justifyContent: 'center' }}>
           <T weight="semibold" style={{ color: '#fff' }}>ارجع</T>
         </Pressable>
       </View>
@@ -232,16 +232,16 @@ function Tabs({ onSignOut, openAdmin }) {
       <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8, paddingBottom: 18, flexDirection: 'row' }}>
         <View style={{ flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center', marginHorizontal: 'auto' }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 4, right: 0, width: `${100 / bar.length}%`, alignItems: 'center', transform: [{ translateX: `${-100 * at}%` }], transitionProperty: 'transform', transitionDuration: '360ms', transitionTimingFunction: 'cubic-bezier(.3,1.35,.5,1)' }}>
-            <View style={{ width: 48, height: 30, borderRadius: 99, backgroundColor: C.blueSoft }} />
+            <View style={{ width: 48, height: 30, borderRadius: 99, backgroundColor: C.goldSoft }} />
           </View>
           {bar.map(([id, label, d], i) => {
             const on = id === tab;
             return (
               <Pressable key={id} onPress={() => { play('tab', i); go(id); }} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 4 }}>
                 <View key={on ? 'on' : 'off'} style={[{ width: 48, height: 30, borderRadius: 99, alignItems: 'center', justifyContent: 'center' }, on ? anim.pop : null]}>
-                  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={on ? C.blue : C.muted} strokeWidth={on ? 2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
+                  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={on ? C.accent : C.muted} strokeWidth={on ? 2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
                 </View>
-                <T weight={on ? 'semibold' : 'regular'} style={{ fontSize: 11, color: on ? C.blue : C.muted, textAlign: 'center' }}>{label}</T>
+                <T weight={on ? 'semibold' : 'regular'} style={{ fontSize: 11, color: on ? C.accent : C.muted, textAlign: 'center' }}>{label}</T>
               </Pressable>
             );
           })}

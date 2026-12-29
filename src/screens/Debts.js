@@ -93,9 +93,9 @@ export function Debts({ openCustomer, newDebt, toSuppliers }) {
         <T style={{ fontSize: 13, color: C.muted }}>مين عليه وقديش</T>
       </View>
       {toSuppliers && canSuppliers(can) ? <DebtSwitch value="customers" onChange={(v) => v === 'suppliers' && toSuppliers()} /> : null}
-      <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 14 }}>
+      <View style={{ backgroundColor: C.brand, borderRadius: 24, padding: 20, gap: 14 }}>
         <View style={{ gap: 6 }}>
-          <T style={{ fontSize: 14, color: '#DCE6FF' }}>مجموع الديون اللي إلك</T>
+          <T style={{ fontSize: 14, color: '#D9D9EC' }}>مجموع الديون اللي إلك</T>
           <T weight="bold" style={{ fontSize: 32, color: '#fff' }}>{money(total, cur)}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -114,8 +114,8 @@ export function Debts({ openCustomer, newDebt, toSuppliers }) {
             return (
               <Pressable key={c.customer_id} onPress={() => openCustomer(c.customer_id)} accessibilityRole="button"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < shown.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: late ? C.redSoft : C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <T weight="semibold" style={{ color: late ? C.red : C.blue }}>{c.name.slice(0, 1)}</T>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: late ? C.redSoft : C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <T weight="semibold" style={{ color: late ? C.red : C.accent }}>{c.name.slice(0, 1)}</T>
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{c.name}</T>
@@ -134,8 +134,8 @@ export function Debts({ openCustomer, newDebt, toSuppliers }) {
 }
 
 const Mini = ({ label, value }) => (
-  <View style={{ flex: 1, backgroundColor: '#2D5BE3', borderRadius: 14, padding: 12, gap: 2 }}>
-    <T style={{ fontSize: 12, color: '#DCE6FF' }}>{label}</T>
+  <View style={{ flex: 1, backgroundColor: '#2E2E57', borderRadius: 14, padding: 12, gap: 2 }}>
+    <T style={{ fontSize: 12, color: '#D9D9EC' }}>{label}</T>
     <T weight="semibold" style={{ fontSize: 16, color: '#fff' }}>{value}</T>
   </View>
 );
@@ -197,9 +197,9 @@ export function CustomerPicker({ value, onChange }) {
         const on = value && value.customer_id === c.customer_id;
         return (
           <Pressable key={c.customer_id} onPress={() => onChange(c)} accessibilityRole="radio" accessibilityState={{ checked: !!on }}
-            style={{ borderRadius: 14, padding: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff' }}>
+            style={{ borderRadius: 14, padding: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentTint : '#fff' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {on ? <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' }}><T weight="bold" style={{ color: '#fff', fontSize: 13 }}>✓</T></View> : null}
+              {on ? <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}><T weight="bold" style={{ color: '#fff', fontSize: 13 }}>✓</T></View> : null}
               <T weight={on ? 'semibold' : 'medium'} style={{ fontSize: 14 }}>{c.name}</T>
             </View>
             {Number(c.balance) > 0 ? <T style={{ fontSize: 12, color: C.red }}>عليه {money(c.balance)}</T> : null}
@@ -207,7 +207,7 @@ export function CustomerPicker({ value, onChange }) {
         );
       })}
       <Pressable onPress={() => { setAdding(true); setName(s); }} style={{ paddingVertical: 6 }}>
-        <T weight="medium" style={{ fontSize: 14, color: C.blue }}>+ زبون جديد</T>
+        <T weight="medium" style={{ fontSize: 14, color: C.accent }}>+ زبون جديد</T>
       </Pressable>
     </View>
   );
@@ -318,7 +318,7 @@ export function CustomerPage({ id, close }) {
         </View>
         {c.phone ? (
           <Pressable onPress={() => Linking.openURL(`tel:${c.phone}`)} accessibilityLabel="اتصل فيه" style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={C.blue} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2" /></Svg>
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={C.accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2" /></Svg>
           </Pressable>
         ) : null}
       </View>
@@ -331,7 +331,7 @@ export function CustomerPage({ id, close }) {
       {paying ? (
         <Card title="سجّل دفعة">
           <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={String(bal > 0 ? bal : 0)} autoFocus accessibilityLabel="المبلغ اللي دفعه"
-            style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.blue, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
+            style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.accent, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pill on={amount === String(bal)} label="كل الدين" onPress={() => setAmount(String(bal))} />
             <Pill on={method === 'transfer'} label="تحويل" onPress={() => setMethod('transfer')} />
@@ -400,7 +400,7 @@ export function CustomerPage({ id, close }) {
 }
 
 const Pill = ({ on, label, onPress }) => (
-  <Pressable onPress={onPress} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: on ? 2 : 1, borderColor: on ? C.blue : C.lineSoft, backgroundColor: on ? C.blueTint : '#fff', alignItems: 'center', justifyContent: 'center' }}>
-    <T weight="medium" style={{ fontSize: 13, color: on ? C.blue : C.ink }}>{label}</T>
+  <Pressable onPress={onPress} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentTint : '#fff', alignItems: 'center', justifyContent: 'center' }}>
+    <T weight="medium" style={{ fontSize: 13, color: on ? C.accent : C.ink }}>{label}</T>
   </Pressable>
 );

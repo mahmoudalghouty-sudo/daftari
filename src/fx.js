@@ -70,6 +70,8 @@ export const SOUNDS = {
   success: (a) => { [0, 2, 3, 5].forEach((i, k) => wood(a, SCALE[i], 0.12, k * 0.075, 0.5)); wood(a, SCALE[7], 0.08, 0.32, 0.8); },
   cash: (a) => { [2093, 2637, 3322, 4186].forEach((f, i) => tone(a, f, 0.5 - i * 0.07, 'sine', 0.07, i * 0.012, 0, true)); [2349, 2960].forEach((f) => tone(a, f, 0.55, 'sine', 0.05, 0.1, 0, true)); air(a, 0.09, 500, 260, 0.12, 0.02, 0.7); },
   print: (a) => { for (let i = 0; i < 9; i++) air(a, 0.032, 1500 + (i % 3) * 260, 1200, 0.13, i * 0.058, 3); },
+  // باب المحل بينزل: دقّات حديد ورا بعض
+  shutter: (a) => { for (let i = 0; i < 9; i++) { air(a, 0.05, 1100 - i * 70, 520, 0.16, i * 0.066, 1.6); tone(a, 150 - i * 6, 0.05, 'triangle', 0.05, i * 0.066); } },
   stamp: (a) => { tone(a, 130, 0.2, 'sine', 0.34, 0, 0.42); air(a, 0.07, 900, 300, 0.2, 0, 0.6); air(a, 0.16, 2400, 900, 0.03, 0.09); },
   error: (a) => { tone(a, 247, 0.13, 'triangle', 0.13, 0, 0.92); tone(a, 185, 0.2, 'triangle', 0.13, 0.12, 0.9); },
 };
@@ -97,11 +99,10 @@ const A = web ? StyleSheet.create({
   print: kf({ '0%': { transform: 'translateY(-101%)' }, '100%': { transform: 'translateY(0)' } }, '560ms', { animationTimingFunction: 'steps(9, end)' }),
   stamp: kf({ '0%': { opacity: 0, transform: 'rotate(-24deg) scale(2.6)' }, '55%': { opacity: 1, transform: 'rotate(-11deg) scale(.93)' }, '100%': { opacity: 1, transform: 'rotate(-11deg) scale(1)' } }, '420ms', { animationTimingFunction: 'cubic-bezier(.5,0,.3,1)' }),
   beam: kf({ '0%': { transform: 'translateY(-13px)' }, '50%': { transform: 'translateY(13px)' }, '100%': { transform: 'translateY(-13px)' } }, '2400ms', { animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }),
-  cover: kf({ '0%': { transform: 'perspective(900px) rotateY(155deg)' }, '100%': { transform: 'perspective(900px) rotateY(0deg)' } }, '620ms', { animationDelay: '150ms', animationTimingFunction: 'cubic-bezier(.6,0,.5,1)' }),
-  bookIn: kf({ '0%': { transform: 'translateX(-50%)' }, '100%': { transform: 'translateX(0)' } }, '620ms', { animationDelay: '150ms' }),
+  shut: kf({ '0%': { transform: 'translateY(-100%)' }, '100%': { transform: 'translateY(0)' } }, '640ms', { animationDelay: '200ms', animationTimingFunction: 'steps(9, end)' }),
   sheen: kf({ '0%': { transform: 'translateX(-160%) skewX(-18deg)' }, '100%': { transform: 'translateX(520%) skewX(-18deg)' } }, '1300ms', { animationDelay: '500ms', animationTimingFunction: 'ease-in-out' }),
 }) : {};
-const NAMES = ['enter', 'line', 'pop', 'ring', 'shake', 'slideUp', 'bump', 'print', 'stamp', 'beam', 'cover', 'bookIn', 'sheen'];
+const NAMES = ['enter', 'line', 'pop', 'ring', 'shake', 'slideUp', 'bump', 'print', 'stamp', 'beam', 'shut', 'sheen'];
 export const anim = { ...Object.fromEntries(NAMES.map((n) => [n, A[n] || null])), delay: (ms) => (web ? { animationDelay: `${ms}ms` } : null) };
 
 // آخر كبسة: من وين الشاشة الجديدة لازم تنفتح
@@ -119,7 +120,7 @@ function ink(p) {
   const r = p.rect; if (r.width < 8 || r.height < 8) return;
   const box = layer(`z-index:2147483000;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${p.radius};overflow:hidden`); box.setAttribute('data-ink', '');
   const R = Math.min(420, Math.hypot(r.width, r.height)); const c = document.createElement('div');
-  c.style.cssText = `position:absolute;left:${p.x - r.left - R}px;top:${p.y - r.top - R}px;width:${R * 2}px;height:${R * 2}px;border-radius:50%;background:${light(p.bg) ? 'rgba(29,78,216,.13)' : 'rgba(255,255,255,.28)'}`;
+  c.style.cssText = `position:absolute;left:${p.x - r.left - R}px;top:${p.y - r.top - R}px;width:${R * 2}px;height:${R * 2}px;border-radius:50%;background:${light(p.bg) ? 'rgba(51,51,127,.13)' : 'rgba(255,255,255,.28)'}`;
   box.appendChild(c);
   c.animate([{ transform: 'scale(.08)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], { duration: 460, easing: 'cubic-bezier(.2,.6,.3,1)' }).onfinish = () => box.remove();
 }
@@ -130,7 +131,7 @@ export function fly(text, toId = 'bill-total') {
   const to = document.querySelector(`[data-testid="${toId}"]`); if (!to) return;
   const src = press && Date.now() - press.t < 700 ? press.rect : (document.querySelector('[data-testid="bill-scan"]') || to).getBoundingClientRect();
   const b = to.getBoundingClientRect(); const x0 = src.left + src.width / 2; const y0 = src.top + src.height / 2; const x1 = b.left + b.width / 2; const y1 = b.top + b.height / 2;
-  const d = layer('z-index:800;left:0;top:0;background:#1D4ED8;color:#fff;border-radius:99px;padding:5px 12px;font:14px ReadexPro_600SemiBold,sans-serif;direction:rtl;white-space:nowrap;box-shadow:0 6px 18px rgba(29,78,216,.35)');
+  const d = layer('z-index:800;left:0;top:0;background:#F2B134;color:#1B1B3A;border-radius:99px;padding:5px 12px;font:14px ReadexPro_600SemiBold,sans-serif;direction:rtl;white-space:nowrap;box-shadow:0 6px 18px rgba(27,27,58,.28)');
   d.textContent = text; const w = d.offsetWidth / 2; const h = d.offsetHeight / 2;
   const at = (x, y, s) => `translate(${x - w}px,${y - h}px) scale(${s})`;
   d.animate([{ transform: at(x0, y0, 0.6), opacity: 0 }, { transform: at(x0, y0 - 16, 1), opacity: 1, offset: 0.22, easing: 'cubic-bezier(.5,0,.7,.4)' }, { transform: at(x1, y1, 0.45), opacity: 0.25 }], { duration: 430, easing: 'ease-out' }).onfinish = () => {
