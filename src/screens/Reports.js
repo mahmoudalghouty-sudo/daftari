@@ -55,7 +55,11 @@ export function Reports({ close }) {
   const maxDay = Math.max(1, ...days.map((d) => Number(d.sales)));
   const methods = r ? Object.entries(r.methods || {}) : [];
   const mTotal = methods.reduce((a, [, v]) => a + Math.max(0, Number(v)), 0) || 1;
-  const kinds = r ? Object.entries(r.expense_kinds || {}).sort((a, b) => b[1] - a[1]) : [];
+  // ثمن البضاعة محسوب جوّا ربح البيع (سعر البيع − سعر الشراء)، فما بينخصم مرة تانية من الصافي
+  const goods = r ? Number((r.expense_kinds || {}).goods || 0) : 0;
+  const running = r ? Math.round((Number(r.expenses) - goods) * 100) / 100 : 0;
+  const net = r ? Math.round((Number(r.profit) - running) * 100) / 100 : 0;
+  const kinds = r ? Object.entries(r.expense_kinds || {}).filter(([k]) => k !== 'goods').sort((a, b) => b[1] - a[1]) : [];
 
   return (
     <Screen bg={C.page}>
@@ -70,8 +74,8 @@ export function Reports({ close }) {
         <>
           <View style={{ backgroundColor: C.blue, borderRadius: 24, padding: 20, gap: 6 }}>
             <T style={{ fontSize: 14, color: '#DCE6FF' }}>صافي الربح (بعد المصاريف)</T>
-            <T weight="bold" style={{ fontSize: 32, color: Number(r.net) < 0 ? '#FECACA' : '#fff' }}>{money(r.net, cur)}</T>
-            <T style={{ fontSize: 13, color: '#DCE6FF' }}>ربح البيع {money(r.profit, cur)} − المصاريف {money(r.expenses, cur)}</T>
+            <T weight="bold" style={{ fontSize: 32, color: net < 0 ? '#FECACA' : '#fff' }}>{money(net, cur)}</T>
+            <T style={{ fontSize: 13, color: '#DCE6FF' }}>ربح البيع {money(r.profit, cur)} − المصاريف {money(running, cur)}</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Big label="المبيعات" value={money(r.sales, cur)} sub={count(r.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')} />
@@ -125,7 +129,13 @@ export function Reports({ close }) {
 
           <Card title="المصاريف">
             {kinds.length === 0 ? <T style={{ fontSize: 13, color: C.muted }}>ما في مصاريف بهالفترة.</T> : kinds.map(([k, v]) => <Line key={k} k={KINDS[k] || k} v={money(v, cur)} />)}
-            {kinds.length ? <Line k="المجموع" v={money(r.expenses, cur)} color={C.red} /> : null}
+            {kinds.length ? <Line k="المجموع" v={money(running, cur)} color={C.red} /> : null}
+            {goods > 0 ? (
+              <View style={{ backgroundColor: C.page, borderRadius: 14, padding: 12, gap: 4 }}>
+                <Line k="دفعت على بضاعة" v={money(goods, cur)} />
+                <T style={{ fontSize: 12, color: C.muted, lineHeight: 20 }}>مش مخصومة من الصافي، لأن سعر الشراء محسوب بربح كل قطعة بتنباع.</T>
+              </View>
+            ) : null}
           </Card>
 
           <Card title="الديون">

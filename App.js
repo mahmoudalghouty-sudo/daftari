@@ -10,6 +10,7 @@ import { Main } from './src/screens/Main';
 import { TermsScreen } from './src/screens/Terms';
 import { AdminPanel } from './src/screens/Admin';
 import { installTouchFx } from './src/fx';
+import { useBack } from './src/back';
 installTouchFx();
 
 if (Platform.OS === 'web') {
@@ -137,6 +138,7 @@ export default function App() {
 
 // تأكيد قبل الخروج: شاشة كبيرة بالنص
 function SignOutConfirm({ ok, cancel, busy }) {
+  useBack(busy ? () => {} : cancel, 3);
   return (
     <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, backgroundColor: 'rgba(15,23,42,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 }} accessibilityViewIsModal>
       <Pressable onPress={busy ? undefined : cancel} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityLabel="رجوع" />

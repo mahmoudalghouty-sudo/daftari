@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { anim, play } from '../fx';
-import { View, Pressable, TextInput, Platform } from 'react-native';
+import { View, Pressable, Platform } from 'react-native';
 import { Overlay, C, F, T, Screen, Button, Notice, Field, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { feat } from '../features';
@@ -10,12 +10,17 @@ import { CustomerPicker, bumpCustomer } from './Debts';
 import { sendSale, isOnline } from '../offline';
 import { shareReceipt, printReceipt } from '../receipt';
 import { BarcodeScanner, ScanButton } from '../Scanner';
+import { TextInput } from '../Input';
+import { has, latin } from '../text';
+import { useBack } from '../back';
+import { useKept } from '../kept';
 
+const EMPTY = {};
 export function Cashier({ goInventory }) {
-  const { shop, products, categories, accounts, can, cur, refresh } = useShop();
+  const { shop, member, products, categories, accounts, can, cur, refresh } = useShop();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
-  const [cart, setCart] = useState({}); // key -> { pid, vid, unit, n }
+  const [cart, setCart] = useKept(`cart:${shop.id}:${member ? member.id : ''}`, EMPTY); // key -> { pid, vid, unit, n }
   const [discount, setDiscount] = useState('');
   const [showDiscount, setShowDiscount] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -27,7 +32,7 @@ export function Cashier({ goInventory }) {
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const shown = useMemo(() => {
     const s = q.trim();
-    return products.filter((p) => (cat === 'all' || p.category_id === cat) && (!s || p.name.includes(s) || (p.barcode || '') === s || (p.pack_barcode || '') === s));
+    return products.filter((p) => (cat === 'all' || p.category_id === cat) && (!s || has(p.name, s) || (p.barcode || '') === s || (p.pack_barcode || '') === s));
   }, [products, q, cat]);
 
   const lines = Object.entries(cart).map(([key, l]) => {
@@ -98,7 +103,7 @@ export function Cashier({ goInventory }) {
   }
   function onSearch(v) {
     setNotFound('');
-    const code = v.trim();
+    const code = latin(v).trim();
     if (code.length >= 6 && /^[0-9A-Za-z-]+$/.test(code) && addByCode(code)) { setQ(''); return; }
     setQ(v);
   }
@@ -120,7 +125,7 @@ export function Cashier({ goInventory }) {
   if (done) return <Done sale={done} onNew={reset} />;
   if (paying) {
     return <Payment total={total} lines={lines} disc={disc} close={() => setPaying(false)}
-      onPaid={async (sale) => { if (!sale.offline) refresh(); setDone(sale); }} />;
+      onPaid={async (sale) => { setCart({}); if (!sale.offline) refresh(); setDone(sale); }} />;
   }
 
   return (
@@ -245,7 +250,7 @@ export function PickSheet({ pick, cur, close, onAdd }) {
   const kgFromAmt = num(amt) > 0 && price > 0 ? Math.round((num(amt) / price) * 1000) / 1000 : 0;
   const weight = num(w) > 0 ? num(w) : kgFromAmt;
   return (
-    <Overlay>
+    <Overlay onBack={close}>
       <Pressable onPress={close} style={{ flex: 1 }} accessibilityLabel="سكّر" />
       <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 26, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' }, anim.slideUp]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -323,12 +328,15 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const change = num(given) - total;
+  const leave = busy ? () => {} : close;
+  useBack(leave);
 
   async function confirm() {
     setErr('');
     if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
     if (method === 'debt' && !cust) return setErr('اختار الزبون اللي رح ينسجل عليه الدين');
     if (method !== 'debt' && shop.loyalty_on && pointsOn && !cust) return setErr('اختار الزبون اللي بدك تسجّله النقاط');
+    if (!lines.length) return setErr('الفاتورة فاضية');
     setBusy(true);
     const items = lines.filter((l) => l.n > 0).map((l) => (l.custom ? { product_id: null, name: l.name, price: l.price, qty: l.n } : { product_id: l.p.id, qty: l.n, ...(l.vid ? { variant_id: l.vid } : {}), ...(l.unit === 'pack' ? { unit: 'pack' } : {}) }));
     const res = await sendSale({
@@ -370,7 +378,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <T weight="semibold" style={{ fontSize: 20 }} accessibilityRole="header">الدفع</T>
-        <Pressable onPress={close} accessibilityLabel="سكّر" style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: C.page, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={leave} accessibilityLabel="سكّر" style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: C.page, alignItems: 'center', justifyContent: 'center' }}>
           <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={C.ink} strokeWidth={2} strokeLinecap="round"><Path d="M6 6l12 12M18 6L6 18" /></Svg>
         </Pressable>
       </View>
@@ -477,6 +485,7 @@ function Choice({ on, onPress, label, color, soft }) {
 
 export function Done({ sale, onNew }) {
   const { cur, shop } = useShop();
+  useBack(onNew);
   const items = sale.items || [];
   const rs = { ...sale, discount: sale.discount != null ? sale.discount : 0, cash_given: sale.change != null ? Number(sale.total) + Number(sale.change) : sale.cash_given };
   useEffect(() => { play('success'); if (sale.method === 'cash') { const t = setTimeout(() => play('cash'), 420); return () => clearTimeout(t); } return undefined; }, []);

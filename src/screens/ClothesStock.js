@@ -1,6 +1,6 @@
 // نسخة الملابس: البضاعة، موديل جديد بالألوان والمقاسات، المخزون، التنزيلات، التيكيتات
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Pressable, TextInput, Image, Linking, Platform } from 'react-native';
+import { View, Pressable, Image, Linking, Platform } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count } from '../store';
@@ -8,6 +8,8 @@ import { Head } from './OwnerTools';
 import { code128Svg } from '../barcode';
 import { uuid } from '../offline';
 import { anim, play } from '../fx';
+import { TextInput } from '../Input';
+import { has } from '../text';
 import {
   I, IC, Photo, Dot, COLORS, hexOf, SIZE_SETS, vName, colorsOf, sizesOf, sizeOf, findVar, missingOf, saleOn, effPrice, basePrice, markdownPrice,
   Pills, Check, Sheet, CloseX, PriceTag,
@@ -46,7 +48,7 @@ export function ClothesProducts({ openModel, openNew, openReceive, initialFilter
   const pieces = products.reduce((a, p) => a + Math.max(0, Number(p.qty)), 0);
   const gaps = products.filter((p) => p.has_variants && Number(p.qty) > 0 && missingOf(p).length);
   const list = products.filter((p) => (cat === 'all' || p.category_id === cat)
-    && (!s || p.name.includes(s) || (p.model_no || '') === s || (p.variants || []).some((v) => v.barcode === s))
+    && (!s || has(p.name, s) || (p.model_no || '') === s || (p.variants || []).some((v) => v.barcode === s))
     && (f === 'all' || (f === 'gaps' && gaps.includes(p)) || (f === 'new' && Date.now() - new Date(p.created_at) < 14 * DAY) || (f === 'sale' && saleOn(p)) || (f === 'out' && Number(p.qty) <= 0)));
   return (
     <Screen bg={C.page}>

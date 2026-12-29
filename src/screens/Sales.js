@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Pressable, TextInput, ActivityIndicator, Platform } from 'react-native';
+import { View, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, kg, count } from '../store';
 import { Chips, Card } from './Inventory';
 import { isOnline } from '../offline';
 import { shareReceipt, printReceipt } from '../receipt';
+import { TextInput } from '../Input';
+import { has } from '../text';
 
 const METHOD = { cash: 'كاش', transfer: 'تحويل', debt: 'دين' };
 const methodOf = (s) => (Number(s.credit_used) > 0 && Number(s.credit_used) >= Number(s.total) ? 'من الرصيد' : METHOD[s.method]);
@@ -64,7 +66,7 @@ export function SalesList({ close, openSale, initial = 'all' }) {
 
   const shown = useMemo(() => {
     const s = q.trim();
-    return (rows || []).filter((r) => !s || String(r.invoice_no) === s || (r.customers && r.customers.name.includes(s)));
+    return (rows || []).filter((r) => !s || String(r.invoice_no) === s || (r.customers && has(r.customers.name, s)));
   }, [rows, q]);
 
   // نقسمهم حسب اليوم

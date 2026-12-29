@@ -5,6 +5,7 @@ import { ShopProvider, useShop } from '../store';
 import { supabase, ADMIN_WHATSAPP } from '../supabase';
 import { AdminPanel, Blocked } from './Admin';
 import { useSync, flush, dismissFailed } from '../offline';
+import { useBack } from '../back';
 
 const JOB = { customers: 'زبون جديد', debt_moves: 'حركة دين', expenses: 'مصروف' };
 function SyncBar() {
@@ -161,6 +162,7 @@ function Tabs({ onSignOut, openAdmin }) {
     setTool(k);
   };
   const back = () => setTool(null);
+  useBack(() => go('home'), 0, tab !== 'home');
   const byId = (id) => products.find((p) => p.id === id);
   const tk = typeof tool === 'string' ? tool.split(':') : [];
   let body;

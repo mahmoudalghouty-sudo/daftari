@@ -1,6 +1,6 @@
 // نسخة الملابس: البيع بالصور، اللون والمقاس، الدفع
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Pressable, TextInput, Image, Linking, Platform } from 'react-native';
+import { View, Pressable, Image, Linking, Platform } from 'react-native';
 import { Overlay, C, F, T, Screen, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count, offerSavings } from '../store';
@@ -10,6 +10,10 @@ import { sendSale, isOnline } from '../offline';
 import { BarcodeScanner } from '../Scanner';
 import { Done, cashChips } from './Cashier';
 import { anim, play } from '../fx';
+import { TextInput } from '../Input';
+import { has, latin } from '../text';
+import { useBack } from '../back';
+import { useKept } from '../kept';
 
 export const I = ({ d, size = 20, color = C.ink, w = 2 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -123,7 +127,7 @@ export function Photo({ p, h = 110, radius = 14, style }) {
 
 export function Sheet({ children, close, label }) {
   return (
-    <Overlay label={label}>
+    <Overlay label={label} onBack={close}>
       <Pressable onPress={close} style={{ flex: 1 }} accessibilityLabel="سكّر" />
       <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, paddingBottom: 26, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center', maxHeight: '92%', overflow: 'scroll' }, anim.slideUp]}>
         {children}
@@ -349,11 +353,12 @@ export function findTag(products, code) {
 }
 
 // ───────────────────────── شاشة البيع
+const NONE = [];
 export function ClothesSell({ goInventory, openTool }) {
-  const { shop, products, offers, categories, cur, refresh, can } = useShop();
+  const { shop, member, products, offers, categories, cur, refresh, can } = useShop();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
-  const [cart, setCart] = useState([]); // { key, pid, vid, n }
+  const [cart, setCart] = useKept(`cart:${shop.id}:${member ? member.id : ''}`, NONE); // { key, pid, vid, n }
   const [pick, setPick] = useState(null);
   const [scan, setScan] = useState(false);
   const [mode, setMode] = useState('sell'); // sell | pay | done | reserve
@@ -362,7 +367,7 @@ export function ClothesSell({ goInventory, openTool }) {
   const [miss, setMiss] = useState('');
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const s = q.trim();
-  const shown = products.filter((p) => (cat === 'all' || p.category_id === cat) && (!s || p.name.includes(s) || (p.model_no || '') === s));
+  const shown = products.filter((p) => (cat === 'all' || p.category_id === cat) && (!s || has(p.name, s) || (p.model_no || '') === s));
 
   const lines = cart.map((l) => {
     const p = byId[l.pid]; if (!p) return null;
@@ -395,13 +400,13 @@ export function ClothesSell({ goInventory, openTool }) {
   }
   function onSearch(t) {
     setHint(''); setMiss('');
-    const c = t.trim();
+    const c = latin(t).trim();
     if (c.length >= 5 && /^[0-9A-Za-z-]+$/.test(c) && byCode(c)) { setQ(''); return; }
     setQ(t);
   }
   // قارئ الباركود بيبعت Enter: لو التيكيت مش معروف منفضّي الخانة عشان اللي بعده ما يلزق فيه
   function onEnter() {
-    const c = q.trim();
+    const c = latin(q).trim();
     if (c.length < 5 || !/\d/.test(c) || !/^[0-9A-Za-z-]+$/.test(c)) return;
     if (!byCode(c)) { play('error'); setMiss(`ما في قطعة بهاد التيكيت (${c})`); }
     setQ('');
@@ -409,7 +414,7 @@ export function ClothesSell({ goInventory, openTool }) {
   function reset() { setCart([]); setMode('sell'); setDone(null); }
 
   if (mode === 'done' && done) return <Done sale={done} onNew={reset} />;
-  if (mode === 'pay') return <ClothesPay lines={lines} total={total} offerSaved={saved} close={() => setMode('sell')} onPaid={(sale) => { if (!sale.offline) refresh(); setDone(sale); setMode('done'); }} onReserve={() => setMode('reserve')} />;
+  if (mode === 'pay') return <ClothesPay lines={lines} total={total} offerSaved={saved} close={() => setMode('sell')} onPaid={(sale) => { setCart([]); if (!sale.offline) refresh(); setDone(sale); setMode('done'); }} onReserve={() => setMode('reserve')} />;
   if (mode === 'reserve') {
     const { ReserveNew } = require('./ClothesTools');
     return <ReserveNew lines={lines} close={() => setMode('pay')} onDone={() => { refresh(); setCart([]); setMode('sell'); setHint('تمام، انحجزت القطع. بتلاقيها بـ«الحجوزات».'); }} />;
@@ -537,6 +542,8 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
   const cr = useCredit ? Math.min(credit, total) : 0;
   const pay = Math.round((total - cr) * 100) / 100;
   const change = num(given) - pay;
+  const leave = busy ? () => {} : close;
+  useBack(leave);
   const online = isOnline();
 
   useEffect(() => {
@@ -548,6 +555,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
     setErr('');
     if (method === 'debt' && !cust) { setCustOpen(true); return setErr('اختار الزبون اللي رح ينسجل عليه الدين'); }
     if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
+    if (!lines.length) return setErr('الفاتورة فاضية');
     setBusy(true);
     const items = lines.map((l) => ({ product_id: l.p.id, qty: l.n, ...(l.vid ? { variant_id: l.vid } : {}) }));
     const m = pay <= 0 ? 'cash' : method;
@@ -582,7 +590,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
     <Screen bg={C.page}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <T weight="bold" style={{ fontSize: 21 }} accessibilityRole="header">الدفع</T>
-        <CloseX onPress={close} />
+        <CloseX onPress={leave} />
       </View>
       <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.lineSoft, padding: 16, gap: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

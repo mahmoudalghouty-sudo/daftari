@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Pressable, TextInput, ActivityIndicator, Linking } from 'react-native';
+import { View, Pressable, ActivityIndicator, Linking } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count } from '../store';
 import { anim, play } from '../fx';
 import { isOnline } from '../offline';
+import { TextInput } from '../Input';
 
 const Line = ({ label, value, strong }) => (
   <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: strong ? 10 : 0, borderTopWidth: strong ? 1 : 0, borderTopColor: '#EEF1F6' }}>

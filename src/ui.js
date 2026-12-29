@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { anim, play } from './fx';
-import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet, Platform } from 'react-native';
+import { View, Text, Pressable, ScrollView, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import Svg, { Path, Circle, Rect } from './svg';
+import { TextInput } from './Input';
+import { useBack } from './back';
 
 export const C = {
   blue: '#1D4ED8', blueSoft: '#EAF0FF', blueTint: '#F8FAFF', ink: '#0F172A', muted: '#5B6478',
@@ -29,7 +31,8 @@ export function Screen({ children, scroll = true, bg = C.bg }) {
 }
 
 // نافذة فوق كل الشاشة: بتطلع برّا الصفحة عشان ما تتأثر بطولها ولا بحركتها
-export function Overlay({ children, z = 900, bg = 'rgba(15,23,42,0.45)', label }) {
+export function Overlay({ children, z = 900, bg = 'rgba(15,23,42,0.45)', label, onBack }) {
+  useBack(onBack, 2, !!onBack);
   const ui = (
     <View style={{ position: Platform.OS === 'web' ? 'fixed' : 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: z, backgroundColor: bg, justifyContent: 'flex-end', direction: 'rtl' }} accessibilityViewIsModal accessibilityLabel={label}>
       {children}
@@ -40,6 +43,7 @@ export function Overlay({ children, z = 900, bg = 'rgba(15,23,42,0.45)', label }
 }
 
 export function BackButton({ onPress }) {
+  useBack(onPress);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="ارجع" style={s.back}>
       <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={C.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M9 6l6 6-6 6" /></Svg>

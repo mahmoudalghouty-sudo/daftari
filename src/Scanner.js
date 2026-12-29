@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, Platform, ActivityIndicator } from 'react-native';
 import { C, T, Svg, Path } from './ui';
 import { createPortal } from 'react-dom';
+import { useBack } from './back';
 
 let zxingPromise = null;
 function loadZXing() {
@@ -42,6 +43,7 @@ const ERR = {
 
 // continuous: الكاشير بيضل يمسح أصناف ورا بعض. onCode بيرجّع رسالة قصيرة بتطلع تحت.
 export function BarcodeScanner({ onCode, onClose, continuous = false, title = 'امسح الباركود' }) {
+  useBack(onClose, 3);
   const videoRef = useRef(null);
   const [state, setState] = useState('starting'); // starting | on | error
   const [err, setErr] = useState('');

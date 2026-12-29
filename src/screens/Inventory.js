@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { View, Pressable, TextInput, ScrollView } from 'react-native';
+import { View, Pressable, ScrollView } from 'react-native';
 import { C, F, T, Screen, BackButton, Title, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, stockState, expiringSoon, count, isWeight, fmtQty, kg, liveOffers, offerLabel } from '../store';
 import { BarcodeScanner, ScanButton } from '../Scanner';
 import { feat } from '../features';
+import { TextInput } from '../Input';
+import { has, latin, parseDate, showDate, longDate, DATE_HINT } from '../text';
 
 const I = ({ d, size = 20, color = C.blue, w = 1.8 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -55,7 +57,7 @@ export function Inventory({ openItem, openReceive, initialFilter, openOffers }) 
   const list = useMemo(() => {
     const s = q.trim();
     return products.filter((p) => {
-      if (s && !(p.name.includes(s) || (p.barcode || '') === s || (p.pack_barcode || '') === s || (p.variants || []).some((v) => v.barcode === s))) return false;
+      if (s && !(has(p.name, s) || (p.barcode || '') === s || (p.pack_barcode || '') === s || (p.variants || []).some((v) => v.barcode === s))) return false;
       if (f === 'low') return stockState(p) === 'low';
       if (f === 'out') return stockState(p) === 'out';
       if (f === 'exp') return expiringSoon(p);
@@ -164,7 +166,7 @@ export function ItemEditor({ item, close }) {
   const [scaleCode, setScaleCode] = useState(item ? item.scale_code || '' : '');
   const [alertQty, setAlertQty] = useState(item ? String(Number(item.alert_qty)) : '5');
   const [hasExp, setHasExp] = useState(!!(item && item.expiry_date));
-  const [exp, setExp] = useState(item && item.expiry_date ? item.expiry_date : '');
+  const [exp, setExp] = useState(item && item.expiry_date ? showDate(item.expiry_date) : '');
   const [err, setErr] = useState('');
   const [scan, setScan] = useState(false);
   const { products: allProducts } = useShop();
@@ -178,7 +180,7 @@ export function ItemEditor({ item, close }) {
     setErr('');
     if (!name.trim()) return setErr('اكتب اسم الصنف');
     if (num(sell) <= 0) return setErr('اكتب سعر البيع');
-    if (hasExp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) return setErr('اكتب تاريخ الانتهاء هيك: 2027-06-15');
+    if (hasExp && !hasSizes && !parseDate(exp)) return setErr(DATE_HINT);
     if (hasPack && !(num(packSize) > 1)) return setErr('اكتب كم حبة بالكرتونة (أكتر من 1)');
     const sz = sizes.map((z) => ({ ...z, name: z.name.trim() })).filter((z) => z.name);
     if (hasSizes && !sz.length) return setErr('ضيف مقاس واحد على الأقل');
@@ -197,12 +199,12 @@ export function ItemEditor({ item, close }) {
         }
       }
       const row = {
-        shop_id: shop.id, name: name.trim(), barcode: barcode.trim() || null, category_id,
-        buy_price: autoBuy && !hasSizes ? Math.round((num(packBuy) / num(packSize)) * 10000) / 10000 : num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? exp : null, quick, expiry_alert_days: Number(alertDays) || 7,
+        shop_id: shop.id, name: name.trim(), barcode: latin(barcode).trim() || null, category_id,
+        buy_price: autoBuy && !hasSizes ? Math.round((num(packBuy) / num(packSize)) * 10000) / 10000 : num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? parseDate(exp) : null, quick, expiry_alert_days: Number(alertDays) || 7,
         sell_by: byWeight && !hasSizes ? 'weight' : 'piece',
         pack_size: hasPack && !hasSizes ? num(packSize) : null,
         pack_price: hasPack && !hasSizes && F_.packSell && packPrice.trim() ? num(packPrice) : null,
-        pack_barcode: hasPack && !hasSizes ? packBarcode.trim() || null : null,
+        pack_barcode: hasPack && !hasSizes ? latin(packBarcode).trim() || null : null,
         has_variants: hasSizes,
         scale_code: byWeight && !hasSizes && scaleCode.trim() ? String(Number(scaleCode.trim())) : null,
       };
@@ -368,7 +370,8 @@ export function ItemEditor({ item, close }) {
           </View>
           <Toggle on={hasExp} onPress={() => setHasExp(!hasExp)} label="تاريخ انتهاء" />
         </View> : null}
-        {hasExp && !hasSizes ? <Field label="تاريخ الانتهاء" value={exp} onChangeText={setExp} placeholder="2027-06-15" ltr keyboardType="numbers-and-punctuation" /> : null}
+        {hasExp && !hasSizes ? <Field label="تاريخ الانتهاء" value={exp} onChangeText={setExp} placeholder="15/6/2027" ltr keyboardType="numbers-and-punctuation" /> : null}
+        {hasExp && !hasSizes && parseDate(exp) ? <T style={{ fontSize: 13, color: C.green, marginTop: -6 }}>بينتهي {longDate(parseDate(exp))}</T> : null}
         {hasExp && !hasSizes ? (
           <View style={{ gap: 6 }}>
             <T style={{ fontSize: 13 }}>نبّهني قبل</T>

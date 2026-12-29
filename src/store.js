@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { supabase } from './supabase';
 import { cacheGet, cacheSet, onSynced, isNetErr, markOffline, isOnline } from './offline';
 import { CUR, curSym } from './currencies';
+import { toNum } from './text';
 
 const Ctx = createContext(null);
 export const useShop = () => useContext(Ctx);
@@ -57,10 +58,7 @@ export function parseScale(code, shop) {
 }
 export const sameScaleCode = (a, b) => a != null && b != null && String(Number(a)) === String(Number(b));
 
-export function num(s) {
-  const v = parseFloat(String(s ?? '').replace(/[^\d.\-]/g, ''));
-  return Number.isFinite(v) ? v : 0;
-}
+export const num = toNum;
 
 export function ShopProvider({ shop: initialShop, member, children }) {
   const [shop, setShop] = useState(initialShop);

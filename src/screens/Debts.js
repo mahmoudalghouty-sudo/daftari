@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Pressable, Linking, TextInput } from 'react-native';
+import { View, Pressable, Linking } from 'react-native';
 import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num } from '../store';
 import { SearchBox, Chips, Card } from './Inventory';
 import { DebtSwitch, canSuppliers } from './Suppliers';
 import { cacheGet, cacheSet, saveRow, isNetErr, markOffline, onSynced, isOnline } from '../offline';
+import { TextInput } from '../Input';
+import { has, latin } from '../text';
 
 // تعديل رصيد زبون على الجهاز (لما نشتغل بدون نت)
 export async function bumpCustomer(shopId, cust, delta, isPay) {
@@ -35,7 +37,7 @@ export function ago(c) {
 export const isLate = (c) => Number(c.balance) > 0 && daysSince(c) > 30;
 
 export function waNumber(phone) {
-  let d = String(phone || '').replace(/\D/g, '');
+  let d = latin(phone).replace(/\D/g, '');
   if (d.startsWith('00')) d = d.slice(2);
   if (d.startsWith('0')) d = '970' + d.slice(1);
   if (d.length === 9) d = '970' + d;
@@ -78,7 +80,7 @@ export function Debts({ openCustomer, newDebt, toSuppliers }) {
   const total = owing.reduce((a, c) => a + Number(c.balance), 0);
   const shown = useMemo(() => {
     const s = q.trim();
-    let l = s ? (list || []).filter((c) => c.name.includes(s) || (c.phone || '').includes(s)) : (list || []).filter((c) => Number(c.balance) !== 0);
+    let l = s ? (list || []).filter((c) => has(c.name, s) || has(c.phone, s)) : (list || []).filter((c) => Number(c.balance) !== 0);
     if (f === 'late') l = l.filter(isLate);
     if (f === 'big') l = [...l].sort((a, b) => Number(b.balance) - Number(a.balance));
     return l;
@@ -150,7 +152,7 @@ export function CustomerPicker({ value, onChange }) {
   const [saving, setSaving] = useState(false);
   const s = q.trim();
   const all = value && !(list || []).some((c) => c.customer_id === value.customer_id) ? [value, ...(list || [])] : (list || []);
-  const shown = all.filter((c) => !s || c.name.includes(s) || (c.phone || '').includes(s)).slice(0, 6);
+  const shown = all.filter((c) => !s || has(c.name, s) || has(c.phone, s)).slice(0, 6);
 
   async function add() {
     if (!name.trim()) return setErr('اكتب اسم الزبون');

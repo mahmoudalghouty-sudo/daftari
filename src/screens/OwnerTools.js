@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Pressable, TextInput, ActivityIndicator, Linking, Platform, Image } from 'react-native';
+import { View, Pressable, ActivityIndicator, Linking, Platform, Image } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Field, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count, isWeight, fmtQty } from '../store';
@@ -7,6 +7,8 @@ import { BarcodeScanner } from '../Scanner';
 import { waNumber } from './Debts';
 import { code128Svg } from '../barcode';
 import { anim } from '../fx';
+import { TextInput } from '../Input';
+import { has, latin } from '../text';
 
 const I = ({ d, size = 20, color = C.ink, w = 2 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -89,8 +91,8 @@ function ProductFind({ onPick, placeholder = 'امسح أو اكتب اسم ال
   const [scan, setScan] = useState(false);
   const flat = useMemo(() => flatStock(products), [products]);
   const all = filter ? flat.filter(filter) : flat;
-  const s = q.trim();
-  const hits = s ? all.filter((p) => s.split(/\s+/).every((w) => p.name.includes(w)) || (p.barcode || '') === s || (p.pack_barcode || '') === s || (p.model_no || '') === s).slice(0, 24) : [];
+  const s = latin(q).trim();
+  const hits = s ? all.filter((p) => s.split(/\s+/).every((w) => has(p.name, w)) || (p.barcode || '') === s || (p.pack_barcode || '') === s || (p.model_no || '') === s).slice(0, 24) : [];
   const pick = (p) => { setQ(''); onPick(p); };
   return (
     <View style={{ gap: 6 }}>

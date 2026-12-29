@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Pressable, Linking, TextInput } from 'react-native';
+import { View, Pressable, Linking } from 'react-native';
 import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count } from '../store';
 import { SearchBox, Card } from './Inventory';
+import { TextInput } from '../Input';
+import { has } from '../text';
 
 export const canSuppliers = (can) => can('stock') || can('expense') || can('reports');
 
@@ -40,7 +42,7 @@ export function SuppliersList({ openSupplier, newSupplier, toCustomers }) {
   const total = owe.reduce((a, s) => a + Number(s.balance), 0);
   const shown = useMemo(() => {
     const s = q.trim();
-    const l = s ? (list || []).filter((x) => x.name.includes(s) || (x.phone || '').includes(s)) : (list || []);
+    const l = s ? (list || []).filter((x) => has(x.name, s) || has(x.phone, s)) : (list || []);
     return [...l].sort((a, b) => Number(b.balance) - Number(a.balance));
   }, [list, q]);
 

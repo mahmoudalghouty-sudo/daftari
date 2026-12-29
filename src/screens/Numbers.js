@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Pressable, TextInput, ActivityIndicator, Platform } from 'react-native';
+import { View, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count, fmtQty } from '../store';
 import { Head } from './OwnerTools';
+import { TextInput } from '../Input';
+import { has } from '../text';
 
 const Box = ({ children, style }) => <View style={[{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, padding: 16, gap: 12 }, style]}>{children}</View>;
 const Muted = ({ children, style }) => <T style={[{ fontSize: 12, color: C.muted }, style]}>{children}</T>;
@@ -148,7 +150,7 @@ export function Loyalty({ close }) {
     setPick(null); setPts(''); load();
   }
   const ex = num(every) > 0 ? Math.floor(100 / num(every)) : 0;
-  const shown = (list || []).filter((c) => !q.trim() || c.name.includes(q.trim()) || (c.phone || '').includes(q.trim()));
+  const shown = (list || []).filter((c) => !q.trim() || has(c.name, q.trim()) || has(c.phone, q.trim()));
   return (
     <Screen bg={C.page}>
       <Head title="نقاط الزباين" close={close} />

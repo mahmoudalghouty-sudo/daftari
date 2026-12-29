@@ -2,6 +2,7 @@ import 'react-native-url-polyfill/auto';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
+import { latin } from './text';
 
 export const SUPABASE_URL = 'https://vltjazmhuegrynpgdeip.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_OEPr5HkWP-J25r8hXGnyhA_q6OXRNo0';
@@ -20,7 +21,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 // كل رقم جوال بيتحول لعنوان داخلي ثابت، عشان التاجر يدخل برقمه وكلمة المرور بس
 export function phoneKey(phone) {
-  const digits = String(phone || '').replace(/\D/g, '');
+  const digits = latin(phone).replace(/\D/g, '');
   return digits.slice(-9);
 }
 export function phoneToLogin(phone) {

@@ -4,6 +4,7 @@ import { View, Pressable, Linking } from 'react-native';
 import { C, T, Screen, BackButton, Title, Steps, Field, Button, LinkText, Notice, Svg, Path } from '../ui';
 import { supabase, phoneKey, phoneToLogin, niceError, ADMIN_WHATSAPP } from '../supabase';
 import { AgreeBox } from './Terms';
+import { fixCode, latin } from '../text';
 
 function openWhatsApp(text) {
   const base = ADMIN_WHATSAPP ? `https://wa.me/${ADMIN_WHATSAPP}` : 'https://wa.me/';
@@ -105,7 +106,7 @@ export function Signup({ go, draft, setDraft, onRegistered }) {
     if (draft.password !== confirm) return setErr('كلمتين المرور مش متطابقات');
     if (!draft.agree) return setErr('لازم توافق على شروط الاستخدام');
     setBusy(true);
-    const { data: info, error } = await supabase.rpc('code_info', { p_code: draft.code, p_phone: draft.phone });
+    const { data: info, error } = await supabase.rpc('code_info', { p_code: fixCode(draft.code), p_phone: draft.phone });
     setBusy(false);
     if (error) return setErr(niceError(error));
     const data = info && info.status;
@@ -128,7 +129,7 @@ export function Signup({ go, draft, setDraft, onRegistered }) {
       }
       if (error) throw error;
       if (!data.session) throw new Error('Email not confirmed');
-      const { error: e2 } = await supabase.rpc('join_admin', { p_code: draft.code, p_phone: draft.phone });
+      const { error: e2 } = await supabase.rpc('join_admin', { p_code: fixCode(draft.code), p_phone: draft.phone });
       if (e2) throw e2;
       await onRegistered();
     } catch (e) {
@@ -149,7 +150,7 @@ export function Signup({ go, draft, setDraft, onRegistered }) {
       }
       if (error) throw error;
       if (!data.session) throw new Error('Email not confirmed');
-      const { error: e2 } = await supabase.rpc('join_shop', { p_code: draft.code, p_phone: draft.phone });
+      const { error: e2 } = await supabase.rpc('join_shop', { p_code: fixCode(draft.code), p_phone: draft.phone });
       if (e2) throw e2;
       await onRegistered();
       go('ready');
@@ -167,7 +168,7 @@ export function Signup({ go, draft, setDraft, onRegistered }) {
       <View style={{ gap: 14 }}>
         <Field label="رقم الجوال" value={draft.phone} onChangeText={set('phone')} placeholder="059x xxx xxx" ltr keyboardType="phone-pad" />
         <View style={{ gap: 4 }}>
-          <Field label="كود التفعيل" value={draft.code} onChangeText={(v) => set('code')(v.toUpperCase())} placeholder="K4R-82M" ltr autoCapitalize="characters" />
+          <Field label="كود التفعيل" value={draft.code} onChangeText={(v) => set('code')(latin(v).toUpperCase())} placeholder="K4R-82M" ltr autoCapitalize="characters" />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <T style={{ fontSize: 13, color: C.muted }}>ما عندك كود؟</T>
             <LinkText title="تواصل معنا" color={C.green} onPress={() => openWhatsApp(`مرحبا، بدي كود تفعيل لدفتري. رقمي: ${draft.phone || ''}`)} />
@@ -270,7 +271,7 @@ export function Currency({ go, draft, setDraft, onRegistered }) {
       if (error) throw error;
       if (!data.session) throw new Error('Email not confirmed');
       const { error: e2 } = await supabase.rpc('register_shop', {
-        p_code: draft.code, p_phone: draft.phone, p_shop_name: draft.shopName.trim(),
+        p_code: fixCode(draft.code), p_phone: draft.phone, p_shop_name: draft.shopName.trim(),
         p_owner_name: draft.ownerName.trim(), p_shop_type: draft.codeType || draft.shopType || 'market', p_currency: cur,
       });
       if (e2) throw e2;

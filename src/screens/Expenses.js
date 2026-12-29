@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Pressable, TextInput } from 'react-native';
+import { View, Pressable } from 'react-native';
 import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num } from '../store';
 import { saveRow, cacheGet, cacheSet, isNetErr, markOffline, isOnline } from '../offline';
 import { Card, Toggle } from './Inventory';
+import { TextInput } from '../Input';
 
 export const KINDS = {
   goods: ['بضاعة', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8', '#1D4ED8', '#EAF0FF'],

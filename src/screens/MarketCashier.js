@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Pressable, TextInput, ScrollView } from 'react-native';
+import { View, Pressable, ScrollView } from 'react-native';
 import { Overlay, C, F, T, Button, Field, Notice, Svg, Path } from '../ui';
 import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, parseScale, sameScaleCode, expiringSoon, offerSavings, offerLabel } from '../store';
 import { cacheGet, cacheSet, uuid } from '../offline';
 import { BarcodeScanner } from '../Scanner';
 import { PickSheet, Payment, Done } from './Cashier';
 import { anim, play } from '../fx';
+import { TextInput } from '../Input';
+import { has, latin } from '../text';
+import { useKept } from '../kept';
 
 const I = ({ d, size = 20, color = C.ink, w = 2 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -24,11 +27,13 @@ const TINTS = [['#FDF3E3', '#B45309'], ['#ECFDF3', '#15803D'], ['#EAF0FF', '#1D4
 const tint = (name) => TINTS[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
 
 // كاشير السوبرماركت: الباركود أول
+const EMPTY = {}; const NONE = [];
 export function MarketCashier({ goInventory }) {
   const { shop, member, products, offers, cur, refresh, can } = useShop();
   const canFree = can('discount');
-  const [cart, setCart] = useState({}); // key -> { pid, vid, unit, n } أو { custom, name, price, n }
-  const [order, setOrder] = useState([]); // ترتيب السطور (الجديد تحت)
+  const keep = `${shop.id}:${member ? member.id : ''}`;
+  const [cart, setCart] = useKept(`cart:${keep}`, EMPTY); // key -> { pid, vid, unit, n } أو { custom, name, price, n }
+  const [order, setOrder] = useKept(`order:${keep}`, NONE); // ترتيب السطور (الجديد تحت)
   const [q, setQ] = useState('');
   const [last, setLast] = useState(null); // { key, text, ok }
   const [scan, setScan] = useState(false);
@@ -110,21 +115,21 @@ export function MarketCashier({ goInventory }) {
     return true;
   }
   function onType(v) {
-    const code = v.trim();
+    const code = latin(v).trim();
     if (code.length >= 6 && /^[0-9]+$/.test(code) && findCode(code)) { addByCode(code); setQ(''); return; }
     setQ(v);
   }
   function onSubmit() {
-    const s = q.trim();
+    const s = latin(q).trim();
     if (!s) return;
     if (/^[0-9A-Za-z-]+$/.test(s) && findCode(s)) { addByCode(s); setQ(''); return; }
     if (matches.length === 1) return tap(matches[0]);
     if (/^[0-9]{6,}$/.test(s)) { flash(null, `ما في صنف بهاد الباركود (${s})`, false); setQ(''); }
   }
   const matches = useMemo(() => {
-    const s = q.trim();
+    const s = latin(q).trim();
     if (!s || /^[0-9]{6,}$/.test(s)) return [];
-    return products.filter((p) => p.name.includes(s) || (p.barcode || '').startsWith(s)).slice(0, 6);
+    return products.filter((p) => has(p.name, s) || (p.barcode || '').startsWith(s)).slice(0, 6);
   }, [q, products]);
 
   const quick = useMemo(() => {
@@ -147,7 +152,7 @@ export function MarketCashier({ goInventory }) {
   if (done) return <Done sale={done} onNew={reset} />;
   if (paying) {
     return <Payment withDiscount subtotal={subtotal} offerSaved={off.total} lines={lines} close={() => setPaying(false)}
-      onPaid={async (sale) => { if (!sale.offline) refresh(); setDone(sale); }} />;
+      onPaid={async (sale) => { setCart({}); setOrder([]); if (!sale.offline) refresh(); setDone(sale); }} />;
   }
 
   const lastLine = last && last.key ? lines.find((l) => l.key === last.key) : null;
@@ -316,7 +321,7 @@ export function MarketCashier({ goInventory }) {
 // ورقة من تحت
 function Sheet({ title, sub, close, children }) {
   return (
-    <Overlay>
+    <Overlay onBack={close}>
       <Pressable onPress={close} style={{ flex: 1 }} accessibilityLabel="سكّر" />
       <View style={[{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 26, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center', maxHeight: '85%' }, anim.slideUp]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -339,11 +344,11 @@ function PriceCheck({ close, find, products, cur }) {
   const [scan, setScan] = useState(false);
   const [hit, setHit] = useState(null);
   const look = (s) => {
-    const t = String(s).trim();
+    const t = latin(s).trim();
     if (!t) return setHit(null);
     const h = find(t);
     if (h) return setHit(h.p);
-    const byName = products.filter((p) => p.name.includes(t));
+    const byName = products.filter((p) => has(p.name, t));
     setHit(byName.length === 1 ? byName[0] : byName.length ? { many: byName.slice(0, 5) } : { none: t });
   };
   const show = (p) => {
@@ -362,7 +367,7 @@ function PriceCheck({ close, find, products, cur }) {
   return (
     <Sheet title="فحص سعر" sub="بيطلع السعر وكم ضايل، وما بينضاف عالفاتورة" close={close}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <TextInput value={q} onChangeText={(t) => { setQ(t); if (/^[0-9]{6,}$/.test(t.trim()) && find(t.trim())) look(t); }} onSubmitEditing={() => look(q)} autoFocus placeholder="امسح أو اكتب الاسم" placeholderTextColor="#94A3B8" accessibilityLabel="الصنف اللي بدك تفحص سعره"
+        <TextInput value={q} onChangeText={(v) => { setQ(v); const t = latin(v).trim(); if (/^[0-9]{6,}$/.test(t) && find(t)) look(t); }} onSubmitEditing={() => look(q)} autoFocus placeholder="امسح أو اكتب الاسم" placeholderTextColor="#94A3B8" accessibilityLabel="الصنف اللي بدك تفحص سعره"
           style={{ flex: 1, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: C.blue, paddingHorizontal: 14, fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', outlineStyle: 'none' }} />
         <Pressable onPress={() => look(q)} accessibilityRole="button" style={{ height: 52, paddingHorizontal: 16, borderRadius: 14, backgroundColor: C.blue, justifyContent: 'center' }}><T weight="semibold" style={{ color: '#fff' }}>افحص</T></Pressable>
         <Pressable onPress={() => setScan(true)} accessibilityRole="button" accessibilityLabel="امسح بالكاميرا" style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}><I d={ICON.cam} color={C.blue} /></Pressable>

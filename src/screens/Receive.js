@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { View, Pressable, TextInput } from 'react-native';
+import { View, Pressable } from 'react-native';
 import { C, F, T, Screen, BackButton, Field, Button, Notice } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, isWeight, kg, fmtQty, count } from '../store';
 import { SearchBox, Card } from './Inventory';
 import { BarcodeScanner, ScanButton } from '../Scanner';
 import { useSuppliers } from './Suppliers';
+import { has, latin, norm } from '../text';
 
 // وحدات الاستلام لكل صنف
 function unitsOf(p) {
@@ -27,7 +28,6 @@ export function Receive({ close }) {
   const [asExpense, setAsExpense] = useState(true);
   const [paid, setPaid] = useState('');
   const [sups, reloadSups] = useSuppliers();
-  const norm = (t) => (t || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
   const supHits = supplier.trim() ? (sups || []).filter((x) => norm(x.name).includes(norm(supplier)) && norm(x.name) !== norm(supplier)).slice(0, 4) : [];
   const known = (sups || []).find((x) => norm(x.name) === norm(supplier));
   const [err, setErr] = useState('');
@@ -35,9 +35,9 @@ export function Receive({ close }) {
   const [done, setDone] = useState(null);
 
   const found = useMemo(() => {
-    const s = q.trim();
+    const s = latin(q).trim();
     if (!s) return [];
-    return products.filter((p) => p.name.includes(s) || p.barcode === s || p.pack_barcode === s || (p.variants || []).some((v) => v.barcode === s)).slice(0, 6);
+    return products.filter((p) => has(p.name, s) || p.barcode === s || p.pack_barcode === s || (p.variants || []).some((v) => v.barcode === s)).slice(0, 6);
   }, [q, products]);
 
   function addRow(p, unit, vid) {
@@ -104,7 +104,7 @@ export function Receive({ close }) {
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <View style={{ flex: 1 }}><SearchBox value={q} onChangeText={(v) => { const c = v.trim(); if (c.length >= 6 && byCode(c)) return; setQ(v); }} placeholder="دوّر على الصنف أو امسح الباركود…" /></View>
+        <View style={{ flex: 1 }}><SearchBox value={q} onChangeText={(v) => { const c = latin(v).trim(); if (c.length >= 6 && byCode(c)) return; setQ(v); }} placeholder="دوّر على الصنف أو امسح الباركود…" /></View>
         <ScanButton onPress={() => setScan(true)} label="امسح بالكاميرا" />
       </View>
       {scan ? <BarcodeScanner title="امسح اللي وصلك" continuous onCode={(c) => (byCode(c) ? { ok: true, text: '✓ انضاف' } : { ok: false, text: `ما في صنف بهاد الباركود (${c})` })} onClose={() => setScan(false)} /> : null}

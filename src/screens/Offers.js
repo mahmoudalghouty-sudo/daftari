@@ -1,9 +1,11 @@
 import { effPrice } from './ClothesSell';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Pressable, TextInput, ActivityIndicator } from 'react-native';
+import { View, Pressable, ActivityIndicator } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, isWeight, offerLabel } from '../store';
+import { TextInput } from '../Input';
+import { has, parseDate, longDate, DATE_HINT } from '../text';
 
 const Box = ({ children, style }) => <View style={[{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, padding: 16, gap: 12 }, style]}>{children}</View>;
 const TYPES = [['bundle', 'كمية بسعر', '3 بـ10'], ['second', 'التانية أرخص', 'بنص السعر'], ['percent', 'خصم %', 'صنف أو قسم']];
@@ -37,7 +39,7 @@ export function Offers({ close }) {
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const catName = (id) => (categories.find((c) => c.id === id) || {}).name || 'قسم';
   const prod = target && target.type === 'product' ? byId[target.id] : null;
-  const matches = q.trim() ? products.filter((p) => p.name.includes(q.trim())).slice(0, 6) : [];
+  const matches = q.trim() ? products.filter((p) => has(p.name, q.trim())).slice(0, 6) : [];
 
   // حساب سريع: قديش بيوفّر الزبون وقديش بتربح
   const sp = prod ? (prod.has_variants ? effPrice(prod, null) : Number(prod.sell_price)) : 0;
@@ -63,13 +65,13 @@ export function Offers({ close }) {
     if ((kind === 'bundle' || kind === 'second') && prod && isWeight(prod)) return setErr('هاد العرض للأصناف اللي بتنباع بالحبة');
     if (kind === 'bundle' && (num(qty) < 2 || !(num(price) > 0))) return setErr(W('اكتب كم حبة وبكم مع بعض'));
     if (kind !== 'bundle' && !(num(pct) > 0 && num(pct) <= 100)) return setErr('اكتب نسبة الخصم');
-    if (ends && !/^\d{4}-\d{2}-\d{2}$/.test(ends)) return setErr('اكتب التاريخ هيك: 2026-12-31');
+    if (ends.trim() && !parseDate(ends)) return setErr(DATE_HINT);
     setBusy(true);
     const row = {
       shop_id: shop.id, kind,
       product_id: target.type === 'product' ? target.id : null, category_id: target.type === 'category' ? target.id : null,
       qty: kind === 'bundle' ? Math.round(num(qty)) : null, bundle_price: kind === 'bundle' ? num(price) : null,
-      percent: kind !== 'bundle' ? num(pct) : null, ends_on: ends || null,
+      percent: kind !== 'bundle' ? num(pct) : null, ends_on: parseDate(ends),
     };
     const { error } = await supabase.from('offers').insert(row);
     setBusy(false);
@@ -109,7 +111,7 @@ export function Offers({ close }) {
               </View>
               <View style={{ flex: 1 }}>
                 <T weight="semibold" style={{ fontSize: 14 }}>{title(o)}</T>
-                <T style={{ fontSize: 12, color: C.muted }}>{old ? 'خلصت مدته' : o.ends_on ? `لـ ${o.ends_on}` : 'بدون آخر تاريخ'}{st ? ` · انطبق ${st.uses} مرة · وفّر ${money(st.saved, cur)}` : ''}</T>
+                <T style={{ fontSize: 12, color: C.muted }}>{old ? 'خلصت مدته' : o.ends_on ? `لـ ${longDate(o.ends_on)}` : 'بدون آخر تاريخ'}{st ? ` · انطبق ${st.uses} مرة · وفّر ${money(st.saved, cur)}` : ''}</T>
               </View>
               {isOwner ? <Pressable onPress={() => stop(o)} accessibilityRole="button" accessibilityLabel={`وقّف العرض ${title(o)}`} style={{ height: 38, paddingHorizontal: 12, borderRadius: 11, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', justifyContent: 'center' }}><T style={{ fontSize: 13, color: C.red }}>وقّف</T></Pressable> : null}
             </View>
@@ -169,7 +171,7 @@ export function Offers({ close }) {
             <Field label={kind === 'second' ? W('خصم كم % على الحبة التانية؟') : 'كم % الخصم؟'} value={pct} onChangeText={setPct} ltr keyboardType="decimal-pad" />
           )}
           {hint ? <Notice kind={hint[0] === 'ok' ? 'ok' : 'error'} text={W(hint[1])} /> : null}
-          <Field label="لحد إمتى؟ (اختياري)" value={ends} onChangeText={setEnds} placeholder="2026-12-31" ltr keyboardType="numbers-and-punctuation" />
+          <Field label="لحد إمتى؟ (اختياري)" value={ends} onChangeText={setEnds} placeholder="31/12/2026" ltr keyboardType="numbers-and-punctuation" />
           <Notice text={err} />
           <Notice kind="ok" text={ok} />
           <Button title="شغّل العرض" onPress={save} loading={busy} />

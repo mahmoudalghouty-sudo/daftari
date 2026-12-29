@@ -1,6 +1,6 @@
 // نسخة الملابس: التبديل، الحجز بعربون، الزباين، الأرقام، وصل جديد
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Pressable, TextInput, Linking } from 'react-native';
+import { View, Pressable, Linking } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count, offerSavings } from '../store';
@@ -10,6 +10,8 @@ import { isOnline } from '../offline';
 import { anim, play } from '../fx';
 import { printReceipt, shareReceipt } from '../receipt';
 import { I, IC, Photo, Dot, hexOf, effPrice, ModelSheet, ModelGrid, Sheet, CloseX, Pills, Check, sizeOf, useSellers, creditOf, missingOf, PriceTag } from './ClothesSell';
+import { TextInput } from '../Input';
+import { has } from '../text';
 
 const box = { backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: C.lineSoft, padding: 14, gap: 10 };
 const Muted = ({ children, style }) => <T style={[{ fontSize: 12, color: C.muted }, style]}>{children}</T>;
@@ -35,7 +37,7 @@ function AddPiece({ close, onAdd }) {
   const [q, setQ] = useState('');
   const [pick, setPick] = useState(null);
   const s = q.trim();
-  const list = products.filter((p) => !s || p.name.includes(s) || (p.model_no || '') === s || (p.variants || []).some((v) => v.barcode === s));
+  const list = products.filter((p) => !s || has(p.name, s) || (p.model_no || '') === s || (p.variants || []).some((v) => v.barcode === s));
   if (pick) return <ModelSheet p={pick} close={() => setPick(null)} addLabel="ضيفها" onAdd={(v, n) => { onAdd(pick, v, n); setPick(null); close(); }} />;
   return (
     <Sheet close={close} label="اختار قطعة">

@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Pressable, Linking, TextInput, ActivityIndicator, Platform } from 'react-native';
+import { View, Pressable, Linking, ActivityIndicator, Platform } from 'react-native';
 import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '../ui';
 import { supabase, niceError, phoneKey } from '../supabase';
 import { money } from '../store';
 import { waNumber } from './Debts';
 import { TempPassword } from './Settings';
+import { TextInput } from '../Input';
+import { has } from '../text';
 
 const APP_LINK = 'https://mahmoudalghouty-sudo.github.io/daftari/';
 const STATUS = {
@@ -284,7 +286,7 @@ function Codes({ back }) {
 function Shops({ back, shops, open }) {
   const [q, setQ] = useState('');
   const [f, setF] = useState('all');
-  const list = useMemo(() => (shops || []).filter((s) => (f === 'all' || s.status === f) && (!q || s.name.includes(q) || (s.owner_name || '').includes(q) || phoneKey(s.phone).includes(phoneKey(q) || '##'))), [shops, q, f]);
+  const list = useMemo(() => (shops || []).filter((s) => (f === 'all' || s.status === f) && (!q || has(s.name, q) || has(s.owner_name, q) || phoneKey(s.phone).includes(phoneKey(q) || '##'))), [shops, q, f]);
   return (
     <Screen bg={C.page}>
       <Head title="التجار" sub={`${(shops || []).length} محل`} onBack={back} />

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Pressable, TextInput } from 'react-native';
+import { View, Pressable } from 'react-native';
 import { T, C, F } from './ui';
 import { MAIN_CUR, CUR, searchCur } from './currencies';
+import { TextInput } from './Input';
 
 // الأربع عملات قدامه، و«عملتك مش موجودة؟» بتفتح كل العملات مع بحث
 export function CurrencyPicker({ value, onChange }) {
