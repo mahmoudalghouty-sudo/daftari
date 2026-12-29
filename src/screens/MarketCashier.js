@@ -178,7 +178,7 @@ export function MarketCashier({ goInventory }) {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1, height: 58, backgroundColor: '#fff', borderWidth: 2, borderColor: C.blue, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
             <I d={ICON.scan} size={24} color={C.blue} />
-            <TextInput ref={input} value={q} onChangeText={onType} onSubmitEditing={onSubmit} autoFocus placeholder="امسح الباركود أو اكتب اسم الصنف" placeholderTextColor="#94A3B8"
+            <TextInput ref={input} value={q} onChangeText={onType} onSubmitEditing={onSubmit} autoFocus placeholder="امسح أو اكتب اسم الصنف" placeholderTextColor="#94A3B8"
               accessibilityLabel="امسح الباركود أو اكتب اسم الصنف" blurOnSubmit={false}
               style={{ flex: 1, minWidth: 0, height: '100%', fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', outlineStyle: 'none' }} />
           </View>

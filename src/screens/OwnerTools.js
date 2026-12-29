@@ -9,6 +9,7 @@ import { code128Svg } from '../barcode';
 import { anim } from '../fx';
 import { TextInput } from '../Input';
 import { has, latin } from '../text';
+import { useKept } from '../kept';
 
 const I = ({ d, size = 20, color = C.ink, w = 2 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -149,34 +150,39 @@ export function More({ open, clothes }) {
 }
 
 // ───────────────────────── الجرد
+const NO_COUNTS = {};
 export function Stocktake({ close }) {
   const { shop, products: rawProducts, categories, cur, refresh } = useShop();
   const products = useMemo(() => flatStock(rawProducts), [rawProducts]);
   const [scope, setScope] = useState(categories.length ? 'cat' : 'all');
+  useEffect(() => { refresh(); }, []);
   const [cat, setCat] = useState(categories[0] ? categories[0].id : null);
-  const [counts, setCounts] = useState({}); // id -> string
+  const [counts, setCounts] = useKept(`count:${shop.id}`, NO_COUNTS, 3 * 86400000); // id -> { n: العدد, base: كم كان بالتطبيق وقت العدّ }
   const [cur1, setCur1] = useState(null);
   const [val, setVal] = useState('');
+  const [wipe, setWipe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(null);
   const pool = products.filter((p) => (scope === 'all' || !cat || p.category_id === cat));
   const byId = Object.fromEntries(products.map((p) => [p.id, p]));
   const rows = Object.keys(counts).filter((id) => byId[id]).map((id) => {
-    const p = byId[id]; const real = num(counts[id]); const d = Math.round((real - Number(p.qty)) * 1000) / 1000;
-    return { p, real, d, v: Math.round(d * Number(p.buy_price) * 100) / 100 };
+    const p = byId[id]; const c = counts[id]; const real = num(c.n);
+    // الفرق بينحسب على كمية وقت العدّ، فاللي بينباع بعدها ما بيخرّب الجرد
+    const d = Math.round((real - Number(c.base)) * 1000) / 1000;
+    return { p, real, base: c.base, now: Math.max(0, Math.round((Number(p.qty) + d) * 1000) / 1000), d, v: Math.round(d * Number(p.buy_price) * 100) / 100 };
   });
   const minus = rows.filter((r) => r.v < 0).reduce((a, r) => a - r.v, 0);
   const plus = rows.filter((r) => r.v > 0).reduce((a, r) => a + r.v, 0);
-  const add = () => { if (cur1 && val.trim() !== '') { setCounts((c) => ({ ...c, [cur1.id]: val })); setCur1(null); setVal(''); } };
+  const add = () => { if (cur1 && val.trim() !== '') { setCounts((c) => ({ ...c, [cur1.id]: { n: val, base: Number(cur1.qty) } })); setCur1(null); setVal(''); } };
   async function apply() {
     setErr('');
     if (!rows.length) return setErr('عدّ صنف واحد على الأقل');
     setBusy(true);
-    const { data, error } = await supabase.rpc('apply_stocktake', { p_shop: shop.id, p_items: rows.map((r) => ({ product_id: r.p.id, counted: r.real })) });
+    const { data, error } = await supabase.rpc('apply_stocktake', { p_shop: shop.id, p_items: rows.map((r) => ({ product_id: r.p.id, counted: r.now })) });
     setBusy(false);
     if (error) return setErr(niceError(error));
-    setDone(data); refresh();
+    setCounts({}); setDone(data); refresh();
   }
   if (done) {
     return (
@@ -223,16 +229,16 @@ export function Stocktake({ close }) {
               <View style={{ width: 100 }}><Button title="إلغي" kind="secondary" onPress={() => { setCur1(null); setVal(''); }} /></View>
             </View>
           </View>
-        ) : <ProductFind onPick={(p) => { setCur1(p); setVal(counts[p.id] || ''); }} filter={(p) => (scope === 'all' || !cat || p.category_id === cat)} />}
+        ) : <ProductFind onPick={(p) => { setCur1(p); setVal(counts[p.id] ? counts[p.id].n : ''); }} filter={(p) => (scope === 'all' || !cat || p.category_id === cat)} />}
       </Box>
       {rows.length ? (
         <Box style={{ gap: 0 }}>
           <H>الفروقات لهلأ</H>
           {rows.map((r) => (
-            <Pressable key={r.p.id} onPress={() => { setCur1(r.p); setVal(counts[r.p.id]); }} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
+            <Pressable key={r.p.id} onPress={() => { setCur1(r.p); setVal(counts[r.p.id].n); }} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
               <View style={{ flex: 1 }}>
                 <T weight="medium" style={{ fontSize: 14 }}>{r.p.name}</T>
-                <Muted>بالتطبيق {fmtQty(r.p, r.p.qty)} · عدّيت {r.real}</Muted>
+                <Muted>بالتطبيق {fmtQty(r.p, r.base)} · عدّيت {r.real}</Muted>
               </View>
               <T weight="semibold" style={{ fontSize: 13, color: r.d === 0 ? C.green : r.d < 0 ? C.red : C.green }}>{r.d === 0 ? 'مزبوط' : `${r.d > 0 ? '+' : '−'} ${Math.abs(r.d)} · ${money(Math.abs(r.v), cur)}`}</T>
             </Pressable>
@@ -246,6 +252,7 @@ export function Stocktake({ close }) {
       <Notice text={err} />
       <Button title="اعتمد الجرد وصحّح الكميات" onPress={apply} loading={busy} disabled={!rows.length} />
       <Muted style={{ textAlign: 'center' }}>الأرقام بالتطبيق بتصير زي اللي عدّيته، والفرق بينحفظ</Muted>
+      {rows.length ? <Pressable onPress={() => (wipe ? (setCounts({}), setWipe(false)) : setWipe(true))} accessibilityRole="button" style={{ padding: 10 }}><T style={{ textAlign: 'center', color: C.red, fontSize: 13 }}>{wipe ? 'متأكد؟ اكبس كمان مرة لتمسح العدّ' : 'ابدأ العدّ من جديد'}</T></Pressable> : null}
     </Screen>
   );
 }
@@ -468,7 +475,7 @@ export function SupplierReturn({ close }) {
             </View>
           </View>
         ))}
-        <ProductFind onPick={(p) => setItems((l) => (l.some((x) => x.p.id === p.id) ? l : [...l, { p, q: '1', cost: String(Number(p.buy_price)) }]))} placeholder="ضيف صنف: امسح أو اكتب اسمه" />
+        <ProductFind onPick={(p) => setItems((l) => (l.some((x) => x.p.id === p.id) ? l : [...l, { p, q: '1', cost: String(Number(p.buy_price)) }]))} placeholder="امسح أو اكتب اسم الصنف" />
         <T weight="medium" style={{ fontSize: 13 }}>السبب</T>
         <Pills items={clothes ? ['فيها عيب', 'ما انباعت', 'غلط بالطلبية'].map((x) => [x, x]) : [['قرّب ينتهي', 'قرّب ينتهي'], ['تالف من عنده', 'تالف من عنده'], ['غلط بالطلبية', 'غلط بالطلبية']]} value={why} onChange={setWhy} />
       </Box>
@@ -499,6 +506,7 @@ export function Prices({ close }) {
   const [done, setDone] = useState(null); // أسعار الأصناف بعد التطبيق
   const key = `${cat}|${up}|${v}|${pct}|${rnd}`;
   const applied = done && done.key === key;
+  const [sure, setSure] = useState('');
   const calc = (p) => {
     const x = pct ? Number(p.sell_price) * (1 + (up ? 1 : -1) * num(v) / 100) : Number(p.sell_price) + (up ? 1 : -1) * num(v);
     const y = Math.round(x * 10000) / 10000;
@@ -508,7 +516,8 @@ export function Prices({ close }) {
   async function apply() {
     setErr(''); setOk('');
     if (!(num(v) > 0)) return setErr('اكتب قديش');
-    setBusy(true);
+    if (sure !== key) return setSure(key);
+    setSure(''); setBusy(true);
     const { data, error } = await supabase.rpc('bulk_price', { p_shop: shop.id, p_category: cat || null, p_up: up, p_value: num(v), p_percent: pct, p_round: rnd });
     setBusy(false);
     if (error) return setErr(niceError(error));
@@ -549,7 +558,7 @@ export function Prices({ close }) {
             <T style={{ fontSize: 14 }}>دوّر السعر (زي 7.5 أو 8 بدل 7.7)</T>
           </Pressable>
           <Notice text={err} /><Notice kind="ok" text={ok} />
-          <Button title={applied ? 'تطبّق ✓' : `طبّق على ${count(affected.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')}`} onPress={apply} loading={busy} disabled={!affected.length || applied} />
+          <Button title={applied ? 'تطبّق ✓' : sure === key ? `متأكد؟ اكبس كمان مرة وبتتغيّر الأسعار` : `طبّق على ${count(affected.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')}`} onPress={apply} loading={busy} disabled={!affected.length || applied} />
           {labels.length ? <Button title={`اطبع ملصقاتهم الجديدة (${labels.length})`} kind="secondary" onPress={() => print(labels)} /> : null}
         </Box>
       ) : (

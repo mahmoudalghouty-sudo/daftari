@@ -6,6 +6,7 @@ import { useShop, money, num, count, fmtQty } from '../store';
 import { Head } from './OwnerTools';
 import { TextInput } from '../Input';
 import { has } from '../text';
+import { KINDS as EXP } from './Expenses';
 
 const Box = ({ children, style }) => <View style={[{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, padding: 16, gap: 12 }, style]}>{children}</View>;
 const Muted = ({ children, style }) => <T style={[{ fontSize: 12, color: C.muted }, style]}>{children}</T>;
@@ -247,7 +248,7 @@ export function Activity({ close }) {
               <View key={r.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#EEF1F6', alignItems: 'center' }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: KCOLOR[r.kind] || C.muted }} />
                 <View style={{ flex: 1 }}>
-                  <T style={{ fontSize: 14 }}>{r.text}</T>
+                  <T style={{ fontSize: 14 }}>{String(r.text || '').replace(/^(مصروف: )(\w+)/, (m, a, k) => a + (EXP[k] ? EXP[k][0] : k))}</T>
                   <Muted>{r.who || '—'} · {new Date(r.created_at).toLocaleTimeString('ar-JO-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</Muted>
                 </View>
                 {r.amount != null ? <T weight="semibold" style={{ fontSize: 13 }}>{money(Math.abs(Number(r.amount)), cur)}</T> : null}

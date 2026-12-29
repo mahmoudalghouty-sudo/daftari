@@ -72,7 +72,7 @@ export function SuppliersList({ openSupplier, newSupplier, toCustomers }) {
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{s.name}</T>
-                  <T style={{ fontSize: 12, color: C.muted }}>{b > 0 ? (s.last_pay ? `آخر دفعة ${when(s.last_pay)}` : 'لسا ما دفعتله') : b < 0 ? 'دفعتله زيادة' : 'خالص'}</T>
+                  <T style={{ fontSize: 12, color: C.muted }}>{b > 0 ? (s.last_pay ? `آخر دفعة ${when(s.last_pay)}` : 'لسا ما دفعتله') : b < 0 ? 'إلك عنده' : 'خالص'}</T>
                 </View>
                 <T weight="semibold" style={{ fontSize: 15, color: b > 0 ? '#C2410C' : C.green }}>{money(Math.abs(b), cur)}</T>
               </Pressable>
@@ -184,7 +184,7 @@ export function SupplierPage({ id, close }) {
         ) : null}
       </View>
       <View style={{ backgroundColor: '#fff', borderRadius: 24, padding: 20, alignItems: 'center', gap: 6 }}>
-        <T style={{ fontSize: 14, color: C.muted }}>{bal > 0 ? 'عليك إله' : bal < 0 ? 'دفعتله زيادة' : 'ما عليك إشي'}</T>
+        <T style={{ fontSize: 14, color: C.muted }}>{bal > 0 ? 'عليك إله' : bal < 0 ? 'إلك عنده' : 'ما عليك إشي'}</T>
         <T weight="bold" style={{ fontSize: 38, color: bal > 0 ? '#C2410C' : C.green }}>{money(Math.abs(bal), cur)}</T>
         <T style={{ fontSize: 12, color: C.muted }}>اشتريت منه بالمجموع {money(s.bought, cur)}</T>
       </View>
@@ -224,10 +224,11 @@ export function SupplierPage({ id, close }) {
       <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 16, gap: 4 }}>
         <T weight="semibold" style={{ fontSize: 16, marginBottom: 6 }}>الحركات</T>
         {moves.length === 0 ? <T style={{ color: C.muted }}>ما في حركات</T> : moves.map((m, i) => {
-          const pay = m.kind === 'pay';
+          const ret = m.kind === 'return';
+          const pay = m.kind === 'pay' || ret; // الاثنين بينزّلوا من اللي عليك
           const items = m.kind === 'buy' && m.purchases ? m.purchases.purchase_items || [] : [];
-          const title = m.kind === 'buy' ? 'استلمت بضاعة' : m.kind === 'old' ? 'حساب قديم' : 'دفعتله';
-          const sub = m.kind === 'buy' ? count(items.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف') : pay ? `${m.method === 'cash' ? 'كاش' : 'تحويل'}${m.note ? ' · ' + m.note : ''}` : (m.note || '');
+          const title = m.kind === 'buy' ? 'استلمت بضاعة' : m.kind === 'old' ? 'حساب قديم' : ret ? 'رجّعتله بضاعة' : 'دفعتله';
+          const sub = m.kind === 'buy' ? count(items.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف') : m.kind === 'pay' ? `${m.method === 'cash' ? 'كاش' : 'تحويل'}${m.note ? ' · ' + m.note : ''}` : (m.note || '');
           const canDel = isOwner && m.kind !== 'buy' && !m.purchase_id;
           return (
             <View key={m.id} style={{ borderBottomWidth: i < moves.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>

@@ -50,7 +50,7 @@ export function BarcodeScanner({ onCode, onClose, continuous = false, title = '�
   const [msg, setMsg] = useState(null);
   const [torch, setTorch] = useState(null); // null = ما بتدعم
   const stopRef = useRef(() => {});
-  const lastRef = useRef({ code: '', at: 0, seen: 0 });
+  const lastRef = useRef({ code: '', n: 0, at: 0, seen: {} });
   const cbRef = useRef(onCode); cbRef.current = onCode;
 
   useEffect(() => {
@@ -59,9 +59,14 @@ export function BarcodeScanner({ onCode, onClose, continuous = false, title = '�
       const code = String(raw || '').trim();
       if (!code) return;
       const now = Date.now();
+      const st = lastRef.current;
+      // الكاميرا مرات بتقرأ رقم غلط للحظة: ما منعتمد الرقم إلا لما تقرأه مرتين ورا بعض
+      if (code !== st.code || now - st.at > 700) { st.code = code; st.n = 0; }
+      st.n += 1; st.at = now;
       // نفس الباركود ما بينحسب مرة تانية إلا إذا غاب عن الكاميرا شوي (الكاشير بعّده ورجّعه)
-      if (code === lastRef.current.code && now - lastRef.current.seen < 900) { lastRef.current.seen = now; return; }
-      lastRef.current = { code, at: now, seen: now };
+      if (st.seen[code] && now - st.seen[code] < 1200) { st.seen[code] = now; return; }
+      if (st.n < 2) return;
+      st.seen[code] = now;
       beep();
       const res = cbRef.current(code);
       if (!continuous) { stopAll(); onClose(); return; }

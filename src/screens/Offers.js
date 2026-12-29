@@ -66,6 +66,7 @@ export function Offers({ close }) {
     if (kind === 'bundle' && (num(qty) < 2 || !(num(price) > 0))) return setErr(W('اكتب كم حبة وبكم مع بعض'));
     if (kind !== 'bundle' && !(num(pct) > 0 && num(pct) <= 100)) return setErr('اكتب نسبة الخصم');
     if (ends.trim() && !parseDate(ends)) return setErr(DATE_HINT);
+    if (ends.trim() && new Date(parseDate(ends) + 'T23:59:59') < new Date()) return setErr('هاد التاريخ راح، اختار يوم جاي');
     setBusy(true);
     const row = {
       shop_id: shop.id, kind,

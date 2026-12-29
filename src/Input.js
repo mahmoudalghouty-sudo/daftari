@@ -8,5 +8,5 @@ const FIX = { 'decimal-pad': numText, numeric: numText, 'number-pad': latin, 'ph
 
 export function TextInput({ onChangeText, ...p }) {
   const fix = FIX[p.keyboardType];
-  return <Base {...p} onChangeText={fix && onChangeText ? (t) => onChangeText(fix(t)) : onChangeText} />;
+  return <Base {...p} style={[{ minWidth: 0 }, p.style]} onChangeText={fix && onChangeText ? (t) => onChangeText(fix(t)) : onChangeText} />;
 }

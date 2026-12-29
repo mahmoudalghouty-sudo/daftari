@@ -7,6 +7,7 @@ import { SearchBox, Card } from './Inventory';
 import { BarcodeScanner, ScanButton } from '../Scanner';
 import { useSuppliers } from './Suppliers';
 import { has, latin, norm } from '../text';
+import { useKept } from '../kept';
 
 // وحدات الاستلام لكل صنف
 function unitsOf(p) {
@@ -18,15 +19,17 @@ function unitsOf(p) {
 const baseOf = (p, unit, color) => (unit === 'pack' ? Number(p.pack_size) : unit === 'series' ? (p.variants || []).filter((v) => !color || v.color === color).reduce((a, v) => a + Number(v.series_qty || 0), 0) : 1);
 const colorsIn = (p) => [...new Set((p.variants || []).map((v) => v.color).filter(Boolean))];
 
+const NEW_FORM = { rows: [], supplier: '', method: 'cash', asExpense: true, paid: '' };
 export function Receive({ close }) {
   const { shop, products, cur, refresh } = useShop();
   const [q, setQ] = useState('');
   const [scan, setScan] = useState(false);
-  const [rows, setRows] = useState([]); // { key, p, unit, vid, qty, cost }
-  const [supplier, setSupplier] = useState('');
-  const [method, setMethod] = useState('cash');
-  const [asExpense, setAsExpense] = useState(true);
-  const [paid, setPaid] = useState('');
+  // الاستلام بيضل محفوظ لو طلعت ورجعت: { rows, supplier, method, asExpense, paid }
+  const [form, setForm] = useKept(`receive:${shop.id}`, NEW_FORM);
+  const setF = (k) => (v) => setForm((f) => ({ ...f, [k]: typeof v === 'function' ? v(f[k]) : v }));
+  const { supplier, method, asExpense, paid } = form;
+  const rows = form.rows.map((r) => ({ ...r, p: products.find((p) => p.id === r.p.id) || r.p })); // { key, p, unit, vid, qty, cost }
+  const setRows = setF('rows'); const setSupplier = setF('supplier'); const setMethod = setF('method'); const setAsExpense = setF('asExpense'); const setPaid = setF('paid');
   const [sups, reloadSups] = useSuppliers();
   const supHits = supplier.trim() ? (sups || []).filter((x) => norm(x.name).includes(norm(supplier)) && norm(x.name) !== norm(supplier)).slice(0, 4) : [];
   const known = (sups || []).find((x) => norm(x.name) === norm(supplier));
@@ -77,6 +80,7 @@ export function Receive({ close }) {
     if (error) return setErr(niceError(error));
     await refresh();
     reloadSups();
+    setForm(NEW_FORM);
     setDone({ n: items.length, total, debt: Math.max(0, total - paidNow), sup: supplier.trim() });
   }
 
@@ -88,7 +92,7 @@ export function Receive({ close }) {
           <T weight="semibold" style={{ fontSize: 20 }}>انضافت البضاعة</T>
           <T style={{ color: C.muted, textAlign: 'center', lineHeight: 22 }}>{count(done.n, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} بقيمة {money(done.total, cur)}{done.debt > 0 ? `\nوانسجل عليك ${money(done.debt, cur)} للمورد «${done.sup}»` : ''}</T>
         </View>
-        <Button title="استلام جديد" onPress={() => { setRows([]); setSupplier(''); setDone(null); }} />
+        <Button title="استلام جديد" onPress={() => setDone(null)} />
         <Button title="رجوع للبضاعة" kind="ghost" onPress={close} />
       </Screen>
     );
@@ -104,7 +108,7 @@ export function Receive({ close }) {
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <View style={{ flex: 1 }}><SearchBox value={q} onChangeText={(v) => { const c = latin(v).trim(); if (c.length >= 6 && byCode(c)) return; setQ(v); }} placeholder="دوّر على الصنف أو امسح الباركود…" /></View>
+        <View style={{ flex: 1 }}><SearchBox value={q} onChangeText={(v) => { const c = latin(v).trim(); if (c.length >= 6 && byCode(c)) return; setQ(v); }} placeholder="امسح أو اكتب اسم الصنف" /></View>
         <ScanButton onPress={() => setScan(true)} label="امسح بالكاميرا" />
       </View>
       {scan ? <BarcodeScanner title="امسح اللي وصلك" continuous onCode={(c) => (byCode(c) ? { ok: true, text: '✓ انضاف' } : { ok: false, text: `ما في صنف بهاد الباركود (${c})` })} onClose={() => setScan(false)} /> : null}

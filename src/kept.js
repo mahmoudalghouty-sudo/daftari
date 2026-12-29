@@ -16,7 +16,7 @@ function put(b, key, v) {
   b.subs.forEach((f) => f());
 }
 
-export function useKept(key, init) {
+export function useKept(key, init, maxAge = MAX_AGE) {
   const b = box(key, init);
   const [, tick] = useState(0);
   useEffect(() => {
@@ -26,7 +26,7 @@ export function useKept(key, init) {
       cacheGet(key).then((c) => {
         if (b.loaded) return; // بلّش يبيع قبل ما نقرأ المحفوظ
         b.loaded = true;
-        if (c && c.v && Date.now() - c.at < MAX_AGE) { b.v = c.v; b.subs.forEach((g) => g()); }
+        if (c && c.v && Date.now() - c.at < maxAge) { b.v = c.v; b.subs.forEach((g) => g()); }
       });
     }
     f();
