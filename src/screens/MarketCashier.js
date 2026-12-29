@@ -8,7 +8,7 @@ import { PickSheet, Payment, Done } from './Cashier';
 import { anim, play, fly } from '../fx';
 import { Stage } from '../stage';
 import { TextInput } from '../Input';
-import { has, latin } from '../text';
+import { has, latin, best } from '../text';
 import { useKept } from '../kept';
 
 const I = ({ d, size = 20, color = C.ink, w = 2 }) => (
@@ -73,7 +73,7 @@ export function MarketCashier({ goInventory }) {
   const addLine = (pid, vid, unit, d) => {
     const key = `${pid}|${vid || ''}|${unit}`;
     const cur0 = cart[key] ? cart[key].n : 0;
-    const n = Math.max(0, Math.round((cur0 + d) * 1000) / 1000);
+    const n = Math.max(0, Math.round((cur0 + d) * 1e6) / 1e6);
     put(key, { pid, vid: vid || null, unit, n });
     return key;
   };
@@ -84,7 +84,7 @@ export function MarketCashier({ goInventory }) {
     if (sc) {
       const p = products.find((x) => isWeight(x) && sameScaleCode(x.scale_code, sc.plu));
       if (p) {
-        const w = sc.kg != null ? sc.kg : Number(p.sell_price) > 0 ? Math.round((sc.price / Number(p.sell_price)) * 1000) / 1000 : 0;
+        const w = sc.kg != null ? sc.kg : Number(p.sell_price) > 0 ? Math.round((sc.price / Number(p.sell_price)) * 1e6) / 1e6 : 0;
         if (w > 0) return { p, unit: 'weight', w };
       }
     }
@@ -130,7 +130,7 @@ export function MarketCashier({ goInventory }) {
   const matches = useMemo(() => {
     const s = latin(q).trim();
     if (!s || /^[0-9]{6,}$/.test(s)) return [];
-    return products.filter((p) => has(p.name, s) || (p.barcode || '').startsWith(s)).slice(0, 6);
+    return best(products.filter((p) => has(p.name, s) || (p.barcode || '').startsWith(s)), s).slice(0, 6);
   }, [q, products]);
 
   const quick = useMemo(() => {
@@ -180,7 +180,7 @@ export function MarketCashier({ goInventory }) {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View testID="bill-scan" style={{ flex: 1, height: 58, backgroundColor: '#fff', borderWidth: 2, borderColor: C.accent, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
             <I d={ICON.scan} size={24} color={C.accent} />
-            <TextInput ref={input} value={q} onChangeText={onType} onSubmitEditing={onSubmit} autoFocus placeholder="امسح أو اكتب اسم الصنف" placeholderTextColor="#94A3B8"
+            <TextInput ref={input} value={q} onChangeText={onType} onSubmitEditing={onSubmit} autoFocus placeholder="امسح أو اكتب الاسم" placeholderTextColor="#94A3B8"
               accessibilityLabel="امسح الباركود أو اكتب اسم الصنف" blurOnSubmit={false}
               style={{ flex: 1, minWidth: 0, height: '100%', fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', outlineStyle: 'none' }} />
           </View>
@@ -202,6 +202,33 @@ export function MarketCashier({ goInventory }) {
           </View>
         ) : q.trim() && !/^[0-9]{6,}$/.test(q.trim()) ? <T style={{ fontSize: 13, color: C.muted, paddingHorizontal: 4 }}>ما في صنف بهالاسم</T> : null}
 
+        {/* فوق الفاتورة: عشان الأزرار ما تتحرك من تحت الإصبع مع كل صنف */}
+        {quick.length || canFree ? <View style={{ gap: 8 }}>
+          <T style={{ fontSize: 13, color: C.muted }}>بدون باركود</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {quick.map((p) => {
+              const [bg, fg] = tint(p.name);
+              return (
+                <Pressable key={p.id} onPress={() => tap(p)} accessibilityRole="button" accessibilityLabel={`${p.name} ${money(p.sell_price, cur)}`}
+                  style={{ width: '23%', flexGrow: 1, maxWidth: '25%', backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 16, padding: 6, paddingBottom: 8, alignItems: 'center', gap: 5 }}>
+                  <View style={{ alignSelf: 'stretch', height: 42, borderRadius: 11, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+                    <T weight="bold" style={{ fontSize: 20, color: fg }}>{p.name.slice(0, 1)}</T>
+                  </View>
+                  <T weight="medium" style={{ fontSize: 12, textAlign: 'center' }} numberOfLines={1}>{p.name}</T>
+                </Pressable>
+              );
+            })}
+{canFree ? (
+            <Pressable onPress={() => setSheet('free')} accessibilityRole="button" accessibilityLabel="صنف بسعر حر"
+              style={{ width: '23%', flexGrow: 1, maxWidth: '25%', backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#B8C4DA', borderRadius: 16, padding: 6, paddingBottom: 8, alignItems: 'center', gap: 5 }}>
+              <View style={{ alignSelf: 'stretch', height: 42, borderRadius: 11, backgroundColor: C.page, alignItems: 'center', justifyContent: 'center' }}><I d={ICON.plus} size={24} color={C.accent} w={2.2} /></View>
+              <T weight="medium" style={{ fontSize: 12, color: C.accent, textAlign: 'center' }}>سعر حر</T>
+            </Pressable>
+            ) : null}
+          </View>
+          {!lines.length && !products.some((p) => p.quick) && can('stock') ? <T style={{ fontSize: 11, color: C.muted }}>بتقدر تحط أي صنف هون: افتحه من البضاعة وشغّل «زر سريع بشاشة البيع».</T> : null}
+        </View> : null}
+
         {last ? (
           <View key={last.t} style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: last.ok ? C.greenSoft : C.redSoft, borderRadius: 14, padding: 10, paddingHorizontal: 12 }, last.ok ? anim.bump : anim.shake]}>
             <View style={{ width: 26, height: 26, borderRadius: 99, backgroundColor: last.ok ? C.green : C.red, alignItems: 'center', justifyContent: 'center' }}>
@@ -210,7 +237,7 @@ export function MarketCashier({ goInventory }) {
             <T style={{ flex: 1, fontSize: 14, color: last.ok ? '#166534' : C.red }}>{last.ok ? 'انضاف: ' : ''}{last.text}</T>
             {lastLine && !lastLine.custom && !(isWeight(lastLine.p) && lastLine.unit !== 'pack') ? (
               <Pressable onPress={() => setSheet('qty')} accessibilityRole="button" style={{ height: 34, paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#fff', justifyContent: 'center' }}>
-                <T weight="semibold" style={{ fontSize: 13, color: '#166534' }}>× كمية</T>
+                <T weight="semibold" style={{ fontSize: 13, color: '#166534' }}>غيّر الكمية</T>
               </Pressable>
             ) : null}
           </View>
@@ -223,10 +250,14 @@ export function MarketCashier({ goInventory }) {
               const over = !l.custom && baseQty(l.p, l.unit, l.n) > l.stock;
               return (
                 <View key={l.key} style={[{ paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: '#EEF1F6', gap: 4 }, anim.line]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                    <T weight="medium" style={{ flex: 1, minWidth: 0, fontSize: 15 }}>{l.name}</T>
+                    {!l.custom && off.per[l.p.id] && l.unit !== 'pack' && lines.filter((x) => x.p && x.p.id === l.p.id && x.unit !== 'pack').length === 1 ? <T style={{ fontSize: 13, color: C.muted, textDecorationLine: 'line-through' }}>{money(l.total, cur)}</T> : null}
+                    <T weight="semibold" style={{ fontSize: 15 }}>{money(!l.custom && off.per[l.p.id] && lines.filter((x) => x.p && x.p.id === l.p.id && x.unit !== 'pack').length === 1 && l.unit !== 'pack' ? l.total - off.per[l.p.id].saved : l.total, cur)}</T>
+                  </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <T weight="medium" style={{ fontSize: 14 }}>{l.name}</T>
-                      <T style={{ fontSize: 12, color: C.muted }}>{w ? `${kg(l.n)} × ${money(l.price, cur)}` : `${l.n} × ${money(l.price, cur)}`}{!l.custom && off.per[l.p.id] ? <T style={{ fontSize: 12, color: C.green }}>{` · عرض ${offerLabel(off.per[l.p.id].offer)} (−${money(off.per[l.p.id].saved, cur)})`}</T> : null}</T>
+                      <T style={{ fontSize: 12, color: C.muted }}>{w ? `${kg(l.n)} × ${money(l.price, cur)}` : `${l.n} × ${money(l.price, cur)}`}{!l.custom && off.per[l.p.id] ? <T style={{ fontSize: 12, color: C.green }}>{` · عرض ${offerLabel(off.per[l.p.id].offer)}، وفّر ${money(off.per[l.p.id].saved, cur)}`}</T> : null}</T>
                     </View>
                     {w ? (
                       <Pressable onPress={() => setPick({ p: l.p, mode: 'weight', edit: l.key })} accessibilityRole="button" accessibilityLabel={`غيّر وزن ${l.name}`}
@@ -234,13 +265,12 @@ export function MarketCashier({ goInventory }) {
                         <T style={{ fontSize: 13, color: C.accent }}>الوزن</T>
                       </Pressable>
                     ) : (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 11, height: 38 }}>
-                        <Pressable onPress={() => { play('add', lines.length); put(l.key, { ...cart[l.key], n: l.n + 1 }); }} accessibilityLabel={`زيد ${l.name}`} style={{ width: 34, height: 36, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ fontSize: 19, color: C.accent }}>+</T></Pressable>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 11, height: 44 }}>
+                        <Pressable onPress={() => { play('add', lines.length); put(l.key, { ...cart[l.key], n: l.n + 1 }); }} accessibilityLabel={`زيد ${l.name}`} style={{ width: 40, height: 42, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ fontSize: 19, color: C.accent }}>+</T></Pressable>
                         <T weight="semibold" style={{ minWidth: 22, textAlign: 'center' }}>{l.n}</T>
-                        <Pressable onPress={() => { play('remove'); put(l.key, { ...cart[l.key], n: l.n - 1 }); }} accessibilityLabel={`نقّص ${l.name}`} style={{ width: 34, height: 36, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ fontSize: 19, color: C.accent }}>−</T></Pressable>
+                        <Pressable onPress={() => { play('remove'); put(l.key, { ...cart[l.key], n: l.n - 1 }); }} accessibilityLabel={`نقّص ${l.name}`} style={{ width: 40, height: 42, alignItems: 'center', justifyContent: 'center' }}><T weight="semibold" style={{ fontSize: 19, color: C.accent }}>−</T></Pressable>
                       </View>
                     )}
-                    <T weight="semibold" style={{ width: 64, textAlign: 'left' }}>{money(l.total, cur)}</T>
                   </View>
                   {over ? <T style={{ fontSize: 11, color: '#B45309' }}>{l.stock > 0 ? `الموجود ${fmtQty(l.p, l.stock)} بس، تأكد من البضاعة` : 'مسجّل إنه خالص، تأكد من البضاعة'}</T> : null}
                 </View>
@@ -262,31 +292,6 @@ export function MarketCashier({ goInventory }) {
           </View>
         )}
 
-        {quick.length || canFree ? <View style={{ gap: 8 }}>
-          <T style={{ fontSize: 13, color: C.muted }}>بدون باركود</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {quick.map((p) => {
-              const [bg, fg] = tint(p.name);
-              return (
-                <Pressable key={p.id} onPress={() => tap(p)} accessibilityRole="button" accessibilityLabel={`${p.name} ${money(p.sell_price, cur)}`}
-                  style={{ width: '23%', flexGrow: 1, maxWidth: '25%', backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 16, padding: 6, paddingBottom: 8, alignItems: 'center', gap: 5 }}>
-                  <View style={{ alignSelf: 'stretch', height: 52, borderRadius: 11, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-                    <T weight="bold" style={{ fontSize: 20, color: fg }}>{p.name.slice(0, 1)}</T>
-                  </View>
-                  <T weight="medium" style={{ fontSize: 12, textAlign: 'center' }} numberOfLines={1}>{p.name}</T>
-                </Pressable>
-              );
-            })}
-{canFree ? (
-            <Pressable onPress={() => setSheet('free')} accessibilityRole="button" accessibilityLabel="صنف بسعر حر"
-              style={{ width: '23%', flexGrow: 1, maxWidth: '25%', backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#B8C4DA', borderRadius: 16, padding: 6, paddingBottom: 8, alignItems: 'center', gap: 5 }}>
-              <View style={{ alignSelf: 'stretch', height: 52, borderRadius: 11, backgroundColor: C.page, alignItems: 'center', justifyContent: 'center' }}><I d={ICON.plus} size={24} color={C.accent} w={2.2} /></View>
-              <T weight="medium" style={{ fontSize: 12, color: C.accent, textAlign: 'center' }}>سعر حر</T>
-            </Pressable>
-            ) : null}
-          </View>
-          {!products.some((p) => p.quick) && can('stock') ? <T style={{ fontSize: 11, color: C.muted }}>بتقدر تحط أي صنف هون: افتحه من البضاعة وشغّل «زر سريع بشاشة البيع».</T> : null}
-        </View> : null}
       </ScrollView>
 
       <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 10, backgroundColor: C.page, borderTopWidth: 1, borderTopColor: C.lineSoft }}>
@@ -353,7 +358,7 @@ function PriceCheck({ close, find, products, cur }) {
     if (!t) return setHit(null);
     const h = find(t);
     if (h) return setHit(h.p);
-    const byName = products.filter((p) => has(p.name, t));
+    const byName = best(products.filter((p) => has(p.name, t)), t);
     setHit(byName.length === 1 ? byName[0] : byName.length ? { many: byName.slice(0, 5) } : { none: t });
   };
   const show = (p) => {
@@ -394,7 +399,7 @@ function FreePrice({ cur, close, onAdd }) {
     <Sheet title="صنف بسعر حر" sub="لصنف مش مسجّل أو ما عليه باركود" close={close}>
       <Field label="شو هو؟ (اختياري)" value={name} onChangeText={setName} placeholder="مثلاً: مسّاحة مطبخ" />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 2 }}><Field label="السعر" value={price} onChangeText={setPrice} placeholder="0" ltr keyboardType="decimal-pad" /></View>
+        <View style={{ flex: 2 }}><Field label="السعر" value={price} onChangeText={setPrice} amount={cur} placeholder="0" ltr keyboardType="decimal-pad" /></View>
         <View style={{ flex: 1 }}><Field label="الكمية" value={n} onChangeText={setN} ltr keyboardType="decimal-pad" /></View>
       </View>
       {ok ? <T style={{ fontSize: 14, color: C.muted }}>المجموع {money(Math.round(num(price) * num(n) * 100) / 100, cur)}</T> : null}

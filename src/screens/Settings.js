@@ -120,6 +120,7 @@ function SettingsView({ close, onSignOut, view, setView }) {
         <Row icon="M5 11h14v10H5zM8 11V7a4 4 0 018 0v4" title="غيّر كلمة المرور" onPress={() => setView('password')} />
         <Line />
         <Row icon="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8M8 17h5" title="شروط الاستخدام" onPress={() => setView('terms')} />
+        <Line />
         <Row icon="M21 12a8 8 0 01-11.6 7.1L3 21l1.9-6.4A8 8 0 1121 12z" title="تواصل مع إدارة معلّم" sub="واتساب" onPress={() => Linking.openURL(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`مرحبا، أنا من ${shop.name}.`)}`)} />
         <Line />
         <Row icon="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11" title="تسجيل الخروج" danger onPress={onSignOut} />
@@ -283,6 +284,7 @@ function StaffEditor({ member, back }) {
   const isNew = !member;
   const [name, setName] = useState(member ? member.name : '');
   const [phone, setPhone] = useState(member ? member.phone || '' : '');
+  const [sureOff, setSureOff] = useState(false);
   const [p, setP] = useState(() => Object.fromEntries(PERMS.map(([k]) => [k, member ? !!member['can_' + k] : false])));
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
@@ -356,12 +358,12 @@ function StaffEditor({ member, back }) {
         <>
           <Button title="احفظ الصلاحيات" loading={busy === 'save'} onPress={() => save(Object.fromEntries(PERMS.map(([k]) => ['can_' + k, p[k]])), 'save')} />
           {member.active
-            ? <Button title="وقّف هاد الكاشير" kind="secondary" loading={busy === 'off'} onPress={() => save({ active: false }, 'off')} />
+            ? <Button title={sureOff ? 'متأكد؟ اكبس كمان مرة' : 'وقّف هاد الكاشير'} kind="danger" loading={busy === 'off'} onPress={() => (sureOff ? save({ active: false }, 'off') : setSureOff(true))} />
             : <Button title="رجّعه يشتغل" kind="secondary" loading={busy === 'on'} onPress={() => save({ active: true }, 'on')} />}
           {member.active ? <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>لما توقفه ما بقدر يدخل على المحل، بس كل اللي باعه بيضل محفوظ.</T> : null}
-          {member.active ? <TempPassword title="نسي كلمة السر؟" sub="بنعمله كلمة سر جديدة من 6 أرقام وبتبعتله إياها." phone={member.phone}
+          {member.active ? <TempPassword title="نسي كلمة المرور؟" sub="بنعمله كلمة مرور جديدة من 6 أرقام وبتبعتله إياها." phone={member.phone}
             run={() => supabase.rpc('reset_staff_password', { p_member: member.id })}
-            msg={(pw) => `مرحبا ${member.name}، كلمة السر الجديدة لتطبيق معلّم (${shop.name}): ${pw}\nادخل فيها وغيّرها من الإعدادات.`} /> : null}
+            msg={(pw) => `مرحبا ${member.name}، كلمة المرور الجديدة لتطبيق معلّم (${shop.name}): ${pw}\nادخل فيها وغيّرها من الإعدادات.`} /> : null}
         </>
       )}
     </Screen>
@@ -369,7 +371,7 @@ function StaffEditor({ member, back }) {
 }
 
 
-// كلمة سر مؤقتة: كبستين، وبعدها بتبين الكلمة وزر واتساب
+// كلمة مرور مؤقتة: كبستين، وبعدها بتبين الكلمة وزر واتساب
 export function TempPassword({ title, sub, run, phone, msg }) {
   const [step, setStep] = React.useState(0);
   const [pw, setPw] = React.useState('');
@@ -390,14 +392,14 @@ export function TempPassword({ title, sub, run, phone, msg }) {
       {step === 2 ? (
         <>
           <View style={{ alignItems: 'center', gap: 6, paddingVertical: 6 }}>
-            <T style={{ fontSize: 13, color: C.muted }}>كلمة السر الجديدة</T>
+            <T style={{ fontSize: 13, color: C.muted }}>كلمة المرور الجديدة</T>
             <T weight="bold" selectable style={{ fontSize: 34, letterSpacing: 4, writingDirection: 'ltr' }}>{pw}</T>
             <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>الكلمة القديمة ما عادت تشتغل. خلّيه يغيّرها من الإعدادات بعد ما يدخل.</T>
           </View>
           {phone ? <Button title="ابعتها واتساب" onPress={() => Linking.openURL(`https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(msg(pw))}`)} /> : null}
         </>
       ) : (
-        <Button title={step === 1 ? 'متأكد؟ اكبس كمان مرة' : 'اعمل كلمة سر جديدة'} kind={step === 1 ? 'primary' : 'secondary'} onPress={go} loading={busy} />
+        <Button title={step === 1 ? 'متأكد؟ اكبس كمان مرة' : 'اعمل كلمة مرور جديدة'} kind={step === 1 ? 'primary' : 'secondary'} onPress={go} loading={busy} />
       )}
       <Notice text={err} />
     </View>
@@ -567,6 +569,7 @@ function Billing({ back }) {
 
 // ───────────────────────── كلمة المرور
 function Password({ back }) {
+  const [p0, setP0] = useState('');
   const [p1, setP1] = useState('');
   const [p2, setP2] = useState('');
   const [busy, setBusy] = useState(false);
@@ -574,9 +577,14 @@ function Password({ back }) {
   const [ok, setOk] = useState('');
   async function save() {
     setErr(''); setOk('');
+    if (!p0) return setErr('اكتب كلمة المرور الحالية');
     if (p1.length < 6) return setErr('كلمة المرور لازم تكون 6 أحرف أو أكتر');
     if (p1 !== p2) return setErr('كلمتين المرور مش متطابقات');
     setBusy(true);
+    // لازم يعرف الحالية: عشان اللي بيمسك التلفون وهو مفتوح ما ياخد الحساب
+    const { data: u } = await supabase.auth.getUser();
+    const chk = u && u.user ? await supabase.auth.signInWithPassword({ email: u.user.email, password: p0 }) : { error: new Error('network') };
+    if (chk.error) { setBusy(false); return setErr(/Invalid login credentials/i.test(chk.error.message || '') ? 'كلمة المرور الحالية غلط' : niceError(chk.error)); }
     const { error } = await supabase.auth.updateUser({ password: p1 });
     setBusy(false);
     if (error) return setErr(niceError(error));
@@ -586,6 +594,7 @@ function Password({ back }) {
     <Screen bg={C.page}>
       <Head title="غيّر كلمة المرور" onBack={back} />
       <Card>
+        <Field label="كلمة المرور الحالية" value={p0} onChangeText={setP0} secure />
         <Field label="كلمة المرور الجديدة" value={p1} onChangeText={setP1} secure />
         <Field label="أكّدها" value={p2} onChangeText={setP2} placeholder="اكتبها مرة تانية" secure />
       </Card>

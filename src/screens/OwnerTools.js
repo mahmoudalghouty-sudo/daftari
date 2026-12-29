@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, ActivityIndicator, Linking, Platform, Image } from 'react-native';
-import { C, F, T, Screen, BackButton, Button, Notice, Field, Svg, Path } from '../ui';
+import { C, F, T, Screen, BackButton, Button, Notice, Field, Svg, Path, useClear } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count, isWeight, fmtQty } from '../store';
 import { BarcodeScanner } from '../Scanner';
 import { waNumber } from './Debts';
 import { code128Svg } from '../barcode';
 import { TextInput } from '../Input';
-import { has, latin } from '../text';
+import { has, latin, best } from '../text';
 import { useKept } from '../kept';
 
 const I = ({ d, size = 20, color = C.ink, w = 2 }) => (
@@ -69,7 +69,7 @@ function Pills({ items, value, onChange }) {
         const on = id === value;
         return (
           <Pressable key={id} onPress={() => onChange(id)} accessibilityRole="radio" accessibilityState={{ checked: on }}
-            style={{ height: 42, paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: on ? C.ink : C.lineSoft, backgroundColor: on ? C.ink : '#fff', justifyContent: 'center' }}>
+            style={{ height: 42, paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: on ? C.brand : C.lineSoft, backgroundColor: on ? C.brand : '#fff', justifyContent: 'center' }}>
             <T weight="medium" style={{ fontSize: 14, color: on ? '#fff' : C.ink }}>{label}</T>
           </Pressable>
         );
@@ -92,7 +92,7 @@ function ProductFind({ onPick, placeholder = 'امسح أو اكتب اسم ال
   const flat = useMemo(() => flatStock(products), [products]);
   const all = filter ? flat.filter(filter) : flat;
   const s = latin(q).trim();
-  const hits = s ? all.filter((p) => s.split(/\s+/).every((w) => has(p.name, w)) || (p.barcode || '') === s || (p.pack_barcode || '') === s || (p.model_no || '') === s).slice(0, 24) : [];
+  const hits = s ? best(all.filter((p) => s.split(/\s+/).every((w) => has(p.name, w)) || (p.barcode || '') === s || (p.pack_barcode || '') === s || (p.model_no || '') === s), s).slice(0, 24) : [];
   const pick = (p) => { setQ(''); onPick(p); };
   return (
     <View style={{ gap: 6 }}>
@@ -120,7 +120,7 @@ export function More({ open, clothes }) {
   const SOON = [];
   const tile = (key, label, d, fg, bg, show = true) => (show && !SOON.includes(key) ? (
     <Pressable key={key} onPress={() => open(key)} accessibilityRole="button"
-      style={{ width: '31.5%', backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 6, alignItems: 'center', gap: 8 }}>
+      style={{ flexBasis: '29%', flexGrow: 1, maxWidth: '32.2%', backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 6, alignItems: 'center', gap: 8 }}>
       <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}><I d={d} color={fg} /></View>
       <T weight="medium" style={{ fontSize: 13, textAlign: 'center' }}>{label}</T>
     </Pressable>
@@ -159,6 +159,8 @@ export function Stocktake({ close }) {
   const [cur1, setCur1] = useState(null);
   const [val, setVal] = useState('');
   const [wipe, setWipe] = useState(false);
+  const [sure, setSure] = useState(false);
+  useEffect(() => { setSure(false); }, [counts]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(null);
@@ -176,6 +178,7 @@ export function Stocktake({ close }) {
   async function apply() {
     setErr('');
     if (!rows.length) return setErr('عدّ صنف واحد على الأقل');
+    if (!sure) return setSure(true);
     setBusy(true);
     const { data, error } = await supabase.rpc('apply_stocktake', { p_shop: shop.id, p_items: rows.map((r) => ({ product_id: r.p.id, counted: r.now })) });
     setBusy(false);
@@ -188,7 +191,7 @@ export function Stocktake({ close }) {
         <Head title="الجرد" close={close} />
         <Box style={{ alignItems: 'center' }}>
           <T weight="bold" style={{ fontSize: 22 }}>اعتمدت الجرد ✓</T>
-          <T style={{ fontSize: 14, color: C.muted }}>{count(done.counted, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} · الكميات صارت زي اللي عدّيته</T>
+          <T style={{ fontSize: 14, color: C.muted }}>{count(done.counted, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')} · الكميات تصلّحت حسب عدّك</T>
           <View style={{ flexDirection: 'row', gap: 20 }}>
             <T weight="semibold" style={{ color: C.red }}>ناقص {money(done.minus, cur)}</T>
             <T weight="semibold" style={{ color: C.green }}>زايد {money(done.plus, cur)}</T>
@@ -217,7 +220,7 @@ export function Stocktake({ close }) {
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <View style={{ flex: 1, backgroundColor: C.page, borderRadius: 14, padding: 12 }}>
                 <T weight="semibold" style={{ fontSize: 15 }}>{cur1.name}</T>
-                <Muted>بالتطبيق: {fmtQty(cur1, cur1.qty)}</Muted>
+                <Muted>بالتطبيق: {fmtQty(cur1, cur1.qty)}{isWeight(cur1) ? '' : (shop.shop_type === 'clothes' ? '' : ' · عدّ بالحبة')}</Muted>
               </View>
               <TextInput value={val} onChangeText={setVal} onSubmitEditing={add} autoFocus keyboardType="decimal-pad" accessibilityLabel="العدد الفعلي"
                 style={{ width: 96, height: 62, borderRadius: 14, borderWidth: 2, borderColor: C.accent, textAlign: 'center', fontFamily: F.bold, fontSize: 22, color: C.ink, outlineStyle: 'none' }} />
@@ -237,6 +240,7 @@ export function Stocktake({ close }) {
               <View style={{ flex: 1 }}>
                 <T weight="medium" style={{ fontSize: 14 }}>{r.p.name}</T>
                 <Muted>بالتطبيق {fmtQty(r.p, r.base)} · عدّيت {r.real}</Muted>
+                {Number(r.p.qty) !== Number(r.base) ? <Muted style={{ color: '#B45309' }}>{Number(r.p.qty) < Number(r.base) ? 'انباع منه بعد ما عدّيت' : 'انضاف عليه بعد ما عدّيت'}، فبتصير الكمية {fmtQty(r.p, r.now)}</Muted> : null}
               </View>
               <T weight="semibold" style={{ fontSize: 13, color: r.d === 0 ? C.green : r.d < 0 ? C.red : C.green }}>{r.d === 0 ? 'مزبوط' : `${r.d > 0 ? '+' : '−'} ${Math.abs(r.d)} · ${money(Math.abs(r.v), cur)}`}</T>
             </Pressable>
@@ -248,7 +252,7 @@ export function Stocktake({ close }) {
         </Box>
       ) : null}
       <Notice text={err} />
-      <Button title="اعتمد الجرد وصحّح الكميات" onPress={apply} loading={busy} disabled={!rows.length} />
+      <Button title={sure ? 'متأكد؟ اكبس كمان مرة وبتتصلّح الكميات' : 'اعتمد الجرد وصحّح الكميات'} onPress={apply} loading={busy} disabled={!rows.length} />
       <Muted style={{ textAlign: 'center' }}>الأرقام بالتطبيق بتصير زي اللي عدّيته، والفرق بينحفظ</Muted>
       {rows.length ? <Pressable onPress={() => (wipe ? (setCounts({}), setWipe(false)) : setWipe(true))} accessibilityRole="button" style={{ padding: 10 }}><T style={{ textAlign: 'center', color: C.red, fontSize: 13 }}>{wipe ? 'متأكد؟ اكبس كمان مرة لتمسح العدّ' : 'ابدأ العدّ من جديد'}</T></Pressable> : null}
     </Screen>
@@ -270,12 +274,17 @@ export function Damaged({ close }) {
     setList(data || []);
   }, [shop.id]);
   useEffect(() => { load(); }, [load]);
+  // كمية أكبر من الموجود: غالباً غلطة كتابة، فبنسأل قبل
+  const over = !!p && num(q) > Number(p.qty);
+  const [sure, setSure] = useState(false);
+  useEffect(() => { setSure(false); setErr(''); }, [p, q]);
   const month = (list || []).filter((x) => new Date(x.created_at).getMonth() === new Date().getMonth());
   const monthLoss = month.reduce((a, x) => a - Number(x.value), 0);
   async function save() {
     setErr('');
     if (!p) return setErr('اختار الصنف');
     if (!(num(q) > 0)) return setErr('اكتب الكمية');
+    if (over && !sure) return setSure(true);
     setBusy(true);
     const { error } = await supabase.rpc('record_damage', { p_shop: shop.id, p_product: p.id, p_qty: num(q), p_reason: why });
     setBusy(false);
@@ -302,9 +311,10 @@ export function Damaged({ close }) {
         </View>
         <T weight="medium" style={{ fontSize: 13 }}>ليش؟</T>
         <Pills items={clothes ? ['فيها عيب', 'انشقت أو انجرحت', 'توسخت', 'ضايعة'].map((x) => [x, x]) : [['انتهت صلاحيته', 'انتهت صلاحيته'], ['انكسر أو انفتح', 'انكسر أو انفتح'], ['خرب', 'خرب'], ['ضايع', 'ضايع']]} value={why} onChange={setWhy} />
+        {over ? <T style={{ fontSize: 13, color: '#B45309', lineHeight: 20 }}>الموجود عندك {Number(p.qty) > 0 ? fmtQty(p, p.qty) : 'صفر'} بس، وإنت كاتب {fmtQty(p, num(q))}. تأكد من العدد.</T> : null}
         <Notice text={err} />
         <Pressable onPress={save} disabled={busy} accessibilityRole="button" style={{ height: 56, borderRadius: 18, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}>
-          {busy ? <ActivityIndicator color="#fff" /> : <T weight="bold" style={{ color: '#fff', fontSize: 16 }}>شيله من البضاعة</T>}
+          {busy ? <ActivityIndicator color="#fff" /> : <T weight="bold" style={{ color: '#fff', fontSize: 16 }}>{sure ? 'متأكد؟ اكبس كمان مرة' : 'شيله من البضاعة'}</T>}
         </Pressable>
       </Box>
       <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -339,12 +349,13 @@ export function Reorder({ close }) {
       if (error) return setErr(niceError(error));
       const need = (data || []).map((r) => {
         const perWeek = Number(r.sold) / 2;
-        const target = Math.max(perWeek * 2, Number(r.alert_qty) * 2);
+        const low = Number(r.qty) <= Number(r.alert_qty);
+        const target = low ? Math.max(perWeek * 2, Number(r.alert_qty) * 2) : perWeek * 2; // عنده فوق الحد: بس اللي بيكفي أسبوعين بيع
         const want = Math.max(0, target - Number(r.qty));
         const pack = Number(r.pack_size) > 1 ? Number(r.pack_size) : 0;
         const units = pack ? Math.ceil(want / pack) : Math.ceil(want);
         return { ...r, perWeek, units, pack };
-      }).filter((r) => r.units > 0 && (Number(r.sold) > 0 || Number(r.qty) <= Number(r.alert_qty)));
+      }).filter((r) => r.units > 0);
       setRows(need);
       const sups = [...new Set(need.map((r) => r.supplier_id || ''))];
       setSup(sups[0] != null ? sups[0] : '');
@@ -361,7 +372,7 @@ export function Reorder({ close }) {
   const cost = (r) => num(pick[r.product_id].n) * (r.pack ? r.pack : 1) * Number(r.buy_price);
   const total = chosen.reduce((a, r) => a + cost(r), 0);
   // بدون الرقم: الرقم مكتوب قبلها
-  const word = (n, one, few) => (n >= 3 && n <= 10 ? few : one);
+  const word = (n, one, few) => (n >= 2 && n <= 10 ? few : one);
   const unit = (r, n) => (r.pack ? word(n, 'كرتونة', 'كراتين') : isWeight(r) ? 'كيلو' : shop.shop_type === 'clothes' ? word(n, 'قطعة', 'قطع') : word(n, 'حبة', 'حبات'));
   const send = () => {
     const txt = `مرحبا${g && g.id ? ' ' + g.name : ''}، بدنا طلبية لـ ${shop.name}:\n` + chosen.map((r) => `- ${r.name}: ${num(pick[r.product_id].n)} ${unit(r, num(pick[r.product_id].n))}`).join('\n') + '\nيعطيك العافية';
@@ -377,10 +388,10 @@ export function Reorder({ close }) {
         <>
           <Box>
             {groups.length > 1 ? <Pills items={groups.map((x) => [x.id, x.name])} value={g.id} onChange={setSup} /> : <T weight="semibold" style={{ fontSize: 15 }}>{g.name}</T>}
-            <Muted style={{ fontSize: 13 }}>اقترحنالك الكميات حسب كم بتبيع، بتكفيك أسبوعين. بتقدر تغيّرها.</Muted>
+            <Muted style={{ fontSize: 13 }}>اقترحنالك الكميات حسب بيعك بأسبوعين وحد التنبيه لكل صنف. بتقدر تغيّرها.</Muted>
           </Box>
           <Box style={{ gap: 0 }}>
-            <H>لازمك منه</H>
+            <H>{g.id ? 'لازمك منه' : 'لازمك'}</H>
             {g.items.map((r) => {
               const st = pick[r.product_id] || { on: false, n: '0' };
               return (
@@ -391,7 +402,7 @@ export function Reorder({ close }) {
                   </Pressable>
                   <View style={{ flex: 1 }}>
                     <T weight="medium" style={{ fontSize: 14 }}>{r.name}</T>
-                    <Muted>ضايل {fmtQty(r, r.qty)} · بينباع {Math.round(r.perWeek * 10) / 10} بالأسبوع</Muted>
+                    <Muted>ضايل {fmtQty(r, r.qty)}{r.perWeek > 0 ? ` · بينباع ${Math.round(r.perWeek * 10) / 10} بالأسبوع` : ' · قرّب يخلص'}</Muted>
                   </View>
                   <TextInput value={st.n} onChangeText={(t) => setPick((x) => ({ ...x, [r.product_id]: { ...st, n: t } }))} keyboardType="decimal-pad" accessibilityLabel={`كمية ${r.name}`}
                     style={{ width: 54, height: 40, borderRadius: 11, borderWidth: 1, borderColor: C.line, textAlign: 'center', fontFamily: F.semibold, fontSize: 15, color: C.ink, outlineStyle: 'none' }} />
@@ -428,10 +439,14 @@ export function SupplierReturn({ close }) {
   useEffect(() => { supabase.from('supplier_balances').select('*').eq('shop_id', shop.id).eq('active', true).order('name').then(({ data }) => setSups(data || [])); }, [shop.id]);
   const s = (sups || []).find((x) => x.supplier_id === sup);
   const total = items.reduce((a, it) => a + num(it.q) * num(it.cost), 0);
+  const [sure, setSure] = useState(false);
+  useEffect(() => { setSure(false); setErr(''); }, [items, sup]);
   async function save() {
     setErr('');
     if (!sup) return setErr('اختار المورد');
     if (!items.length) return setErr('اختار شو بدك ترجّع');
+    if (items.some((it) => !(num(it.q) > 0))) return setErr('اكتب كمية كل صنف');
+    if (items.some((it) => num(it.q) > Number(it.p.qty)) && !sure) return setSure(true);
     setBusy(true);
     const { data, error } = await supabase.rpc('return_to_supplier', { p_shop: shop.id, p_supplier: sup, p_items: items.map((it) => ({ product_id: it.p.id, qty: num(it.q), cost: num(it.cost) })), p_reason: why, p_refund: refund });
     setBusy(false);
@@ -463,7 +478,10 @@ export function SupplierReturn({ close }) {
         {items.map((it, i) => (
           <View key={it.p.id} style={{ backgroundColor: C.page, borderRadius: 16, padding: 12, gap: 8 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <T weight="semibold" style={{ flex: 1 }}>{it.p.name}</T>
+              <View style={{ flex: 1 }}>
+                <T weight="semibold">{it.p.name}</T>
+                <Muted style={num(it.q) > Number(it.p.qty) ? { color: '#B45309' } : null}>الموجود عندك {Number(it.p.qty) > 0 ? fmtQty(it.p, it.p.qty) : 'صفر'}{num(it.q) > Number(it.p.qty) ? ' بس، تأكد من العدد' : ''}</Muted>
+              </View>
               <T weight="bold">{money(num(it.q) * num(it.cost), cur)}</T>
               <Pressable onPress={() => setItems((l) => l.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`شيل ${it.p.name}`} style={{ paddingHorizontal: 8 }}><T style={{ color: C.red }}>×</T></Pressable>
             </View>
@@ -483,7 +501,7 @@ export function SupplierReturn({ close }) {
         {refund === 'debt' && s ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: C.greenSoft, borderRadius: 12, padding: 12 }}><T style={{ color: '#166534' }}>دينك عنده بيصير</T><T weight="bold" style={{ color: C.green }}>{money(Number(s.balance) - total, cur)}</T></View> : null}
       </Box>
       <Notice text={err} />
-      <Button title="رجّع البضاعة" onPress={save} loading={busy} />
+      <Button title={sure ? 'متأكد من الكمية؟ اكبس كمان مرة' : 'رجّع البضاعة'} onPress={save} loading={busy} />
     </Screen>
   );
 }
@@ -497,6 +515,7 @@ export function Prices({ close }) {
   const [v, setV] = useState('10');
   const [pct, setPct] = useState(true);
   const [rnd, setRnd] = useState(true);
+  const [allRows, setAllRows] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
@@ -542,18 +561,18 @@ export function Prices({ close }) {
             <View style={{ flex: 1 }}><Pills items={[['pct', 'نسبة %'], ['abs', 'مبلغ']]} value={pct ? 'pct' : 'abs'} onChange={(x) => setPct(x === 'pct')} /></View>
           </View>
           <View style={{ backgroundColor: C.page, borderRadius: 14, paddingHorizontal: 12 }}>
-            {(applied ? done.rows : affected.map((p) => ({ id: p.id, name: p.name, old: Number(p.sell_price), now: calc(p) }))).slice(0, 4).map((p) => (
+            {(applied ? done.rows : affected.map((p) => ({ id: p.id, name: p.name, old: Number(p.sell_price), now: calc(p) }))).slice(0, allRows ? 999 : 4).map((p) => (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#EEF1F6' }}>
                 <T style={{ flex: 1, fontSize: 14 }}>{p.name}</T>
                 <T style={{ fontSize: 12, color: C.muted, textDecorationLine: 'line-through' }}>{money(p.old, cur)}</T>
                 <T weight="bold" style={applied ? { color: C.green } : null}>{money(p.now, cur)}</T>
               </View>
             ))}
-            {affected.length > 4 ? <Muted style={{ paddingVertical: 8 }}>و{affected.length - 4} كمان</Muted> : null}
+            {affected.length > 4 ? <Pressable onPress={() => setAllRows(!allRows)} accessibilityRole="button" style={{ paddingVertical: 12 }}><T weight="medium" style={{ fontSize: 13, color: C.accent }}>{allRows ? 'خبّي' : `شوف الـ${affected.length - 4} الباقيين`}</T></Pressable> : null}
           </View>
           <Pressable onPress={() => setRnd(!rnd)} accessibilityRole="checkbox" accessibilityState={{ checked: rnd }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: rnd ? C.brand : '#fff', borderWidth: rnd ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>{rnd ? <I d="M5 12l5 5 9-10" size={14} color="#fff" w={3} /> : null}</View>
-            <T style={{ fontSize: 14 }}>دوّر السعر (زي 7.5 أو 8 بدل 7.7)</T>
+            <T style={{ fontSize: 14 }}>دوّر السعر لأقرب نص (زي 8 بدل 7.7). بالأصناف الرخيصة الفرق ببين أكتر.</T>
           </Pressable>
           <Notice text={err} /><Notice kind="ok" text={ok} />
           <Button title={applied ? 'تطبّق ✓' : sure === key ? `متأكد؟ اكبس كمان مرة وبتتغيّر الأسعار` : `طبّق على ${count(affected.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')}`} onPress={apply} loading={busy} disabled={!affected.length || applied} />

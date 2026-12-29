@@ -1,12 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Pressable, ScrollView } from 'react-native';
-import { C, F, T, Screen, BackButton, Title, Field, Button, Notice, Svg, Path } from '../ui';
+import { C, F, T, Screen, BackButton, Title, Field, Button, Notice, Svg, Path, useClear } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, stockState, expiringSoon, count, isWeight, fmtQty, kg, liveOffers, offerLabel } from '../store';
 import { BarcodeScanner, ScanButton } from '../Scanner';
 import { feat } from '../features';
 import { TextInput } from '../Input';
-import { has, latin, parseDate, showDate, longDate, DATE_HINT } from '../text';
+import { best, norm, has, latin, parseDate, showDate, longDate, DATE_HINT } from '../text';
 
 const I = ({ d, size = 20, color = C.accent, w = 1.8 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -23,14 +23,14 @@ export function SearchBox({ value, onChangeText, placeholder }) {
   );
 }
 
-export function Chips({ items, value, onChange }) {
+export function Chips({ items, value, onChange, wrap }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
+    <ScrollView horizontal={!wrap} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, ...(wrap ? { overflow: 'visible' } : {}) }} contentContainerStyle={wrap ? { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } : { gap: 8 }}>
       {items.map(([id, label]) => {
         const on = id === value;
         return (
           <Pressable key={id} onPress={() => onChange(id)} accessibilityRole="button" accessibilityState={{ selected: on }}
-            style={{ height: 36, paddingHorizontal: 14, borderRadius: 99, justifyContent: 'center', backgroundColor: on ? C.ink : '#fff', borderWidth: on ? 0 : 1, borderColor: C.lineSoft }}>
+            style={{ height: 36, paddingHorizontal: 14, borderRadius: 99, justifyContent: 'center', backgroundColor: on ? C.brand : '#fff', borderWidth: on ? 0 : 1, borderColor: C.lineSoft }}>
             <T weight="medium" style={{ fontSize: 13, color: on ? '#fff' : C.ink }}>{label}</T>
           </Pressable>
         );
@@ -56,13 +56,13 @@ export function Inventory({ openItem, openReceive, initialFilter, openOffers }) 
   const value = products.reduce((a, p) => a + Math.max(0, Number(p.qty)) * Number(p.buy_price), 0);
   const list = useMemo(() => {
     const s = q.trim();
-    return products.filter((p) => {
+    return best(products.filter((p) => {
       if (s && !(has(p.name, s) || (p.barcode || '') === s || (p.pack_barcode || '') === s || (p.variants || []).some((v) => v.barcode === s))) return false;
       if (f === 'low') return stockState(p) === 'low';
       if (f === 'out') return stockState(p) === 'out';
       if (f === 'exp') return expiringSoon(p);
       return true;
-    });
+    }), s);
   }, [products, q, f]);
 
   return (
@@ -135,17 +135,22 @@ function Stat({ label, value, warn }) {
   );
 }
 
-export function ItemEditor({ item, close }) {
+let draft = null; // صنف جديد انكتب نصه وراح التاجر على شاشة تانية
+export function ItemEditor({ item, close: close0, name0 = '' }) {
   const { shop, categories, refresh, cur } = useShop();
+  const d0 = !item && !name0 && draft && draft.shop === shop.id ? draft : {};
+  const close = (id) => { if (!item) draft = null; close0(id); };
   const F_ = feat(shop);
   const [quick, setQuick] = useState(!!(item && item.quick));
   const [alertDays, setAlertDays] = useState(String(item && item.expiry_alert_days ? item.expiry_alert_days : 7));
-  const [name, setName] = useState(item ? item.name : '');
-  const [barcode, setBarcode] = useState(item ? item.barcode || '' : '');
-  const [cat, setCat] = useState(item && item.category_id ? (categories.find((c) => c.id === item.category_id) || {}).name || '' : '');
-  const [buy, setBuy] = useState(item ? String(Number(item.buy_price)) : '');
-  const [sell, setSell] = useState(item ? String(Number(item.sell_price)) : '');
-  const [qty, setQty] = useState(item ? Number(item.qty) : 0);
+  const [name, setName] = useState(item ? item.name : d0.name || name0);
+  const [barcode, setBarcode] = useState(item ? item.barcode || '' : d0.barcode || '');
+  const [cat, setCat] = useState(item && item.category_id ? (categories.find((c) => c.id === item.category_id) || {}).name || '' : d0.cat || '');
+  const buy0 = item ? String(Math.round(Number(item.buy_price) * 100) / 100) : '';
+  const [buy, setBuy] = useState(item ? buy0 : d0.buy || '');
+  const [sell, setSell] = useState(item ? String(Number(item.sell_price)) : d0.sell || '');
+  const [qty, setQty] = useState(item ? Number(item.qty) : d0.qty || 0);
+  useEffect(() => { if (!item) draft = name || barcode || buy || sell ? { shop: shop.id, name, barcode, cat, buy, sell, qty } : null; }, [name, barcode, cat, buy, sell, qty]);
   const [byWeight, setByWeight] = useState(!!(item && item.sell_by === 'weight'));
   const [hasPack, setHasPack] = useState(!!(item && item.pack_size));
   const [packSize, setPackSize] = useState(item && item.pack_size ? String(Number(item.pack_size)) : '');
@@ -170,7 +175,13 @@ export function ItemEditor({ item, close }) {
   const [err, setErr] = useState('');
   const [scan, setScan] = useState(false);
   const { products: allProducts } = useShop();
-  const dup = barcode.trim() ? allProducts.find((p) => p.barcode === barcode.trim() && (!item || p.id !== item.id)) : null;
+  const owner = (c) => (c ? allProducts.find((p) => (!item || p.id !== item.id) && (p.barcode === c || p.pack_barcode === c || (p.variants || []).some((v) => v.barcode === c))) : null);
+  const code = latin(barcode).trim(); const packCode = hasPack && !hasSizes ? latin(packBarcode).trim() : '';
+  const dup = owner(code); const packDup = owner(packCode);
+  const twin = name.trim() && !(item && norm(item.name) === norm(name)) ? allProducts.find((p) => (!item || p.id !== item.id) && norm(p.name) === norm(name)) : null;
+  const [sameOk, setSameOk] = useState(false);
+  useEffect(() => { setSameOk(false); }, [name]);
+  useClear(setErr, [name, barcode, buy, sell, qty, packSize, packBarcode, exp, hasExp]);
   const [busy, setBusy] = useState(false);
 
   const profit = num(sell) - num(buy);
@@ -180,6 +191,11 @@ export function ItemEditor({ item, close }) {
     setErr('');
     if (!name.trim()) return setErr('اكتب اسم الصنف');
     if (num(sell) <= 0) return setErr('اكتب سعر البيع');
+    // نفس الباركود على صنفين: القارئ بيبيع واحد منهم بس، والتاني بينباع بسعر غلط
+    if (dup && !(item && item.barcode === code)) return setErr(`هاد الباركود مسجّل على «${dup.name}». امسح باركود تاني أو عدّل الصنف القديم.`);
+    if (packDup && !(item && item.pack_barcode === packCode)) return setErr(`باركود الكرتونة مسجّل على «${packDup.name}»`);
+    if (packCode && packCode === code) return setErr('باركود الكرتونة لازم يكون غير باركود الحبة');
+    if (twin && !sameOk) { setSameOk(true); return setErr(`عندك صنف اسمه «${twin.name}» من قبل. إذا هاد غيره اكبس «احفظ الصنف» كمان مرة.`); }
     if (hasExp && !hasSizes && !parseDate(exp)) return setErr(DATE_HINT);
     if (hasPack && !(num(packSize) > 1)) return setErr('اكتب كم حبة بالكرتونة (أكتر من 1)');
     const sz = sizes.map((z) => ({ ...z, name: z.name.trim() })).filter((z) => z.name);
@@ -200,7 +216,7 @@ export function ItemEditor({ item, close }) {
       }
       const row = {
         shop_id: shop.id, name: name.trim(), barcode: latin(barcode).trim() || null, category_id,
-        buy_price: autoBuy && !hasSizes ? Math.round((num(packBuy) / num(packSize)) * 10000) / 10000 : num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? parseDate(exp) : null, quick, expiry_alert_days: Number(alertDays) || 7,
+        buy_price: autoBuy && !hasSizes ? Math.round((num(packBuy) / num(packSize)) * 10000) / 10000 : item && buy === buy0 ? Number(item.buy_price) : num(buy), sell_price: num(sell), alert_qty: num(alertQty), expiry_date: hasExp && !hasSizes ? parseDate(exp) : null, quick, expiry_alert_days: Number(alertDays) || 7,
         sell_by: byWeight && !hasSizes ? 'weight' : 'piece',
         pack_size: hasPack && !hasSizes ? num(packSize) : null,
         pack_price: hasPack && !hasSizes && F_.packSell && packPrice.trim() ? num(packPrice) : null,
@@ -232,7 +248,7 @@ export function ItemEditor({ item, close }) {
         if (r2.error) throw r2.error;
       }
       await refresh();
-      close();
+      close(pid);
     } catch (e) {
       setErr(niceError(e));
     } finally {
@@ -392,7 +408,7 @@ export function ItemEditor({ item, close }) {
       ) : null}
       <Notice text={err} />
       <Button title="احفظ الصنف" onPress={save} loading={busy} />
-      {item ? <Button title={sureDel ? 'متأكد؟ اكبس مرة تانية للحذف' : 'احذف الصنف'} kind="ghost" onPress={remove} disabled={busy} /> : null}
+      {item ? <Button title={sureDel ? 'متأكد؟ اكبس مرة تانية للحذف' : 'احذف الصنف'} kind="danger" onPress={remove} disabled={busy} /> : null}
       {item && sureDel ? <T style={{ fontSize: 12, color: C.red, textAlign: 'center' }}>الصنف بيختفي من البضاعة والكاشير، بس الفواتير القديمة بتضل زي ما هي.</T> : null}
     </Screen>
   );

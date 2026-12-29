@@ -1,12 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { C, F, T, Screen, BackButton, Field, Button, Notice } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, isWeight, kg, fmtQty, count } from '../store';
-import { SearchBox, Card } from './Inventory';
+import { SearchBox, Card, ItemEditor } from './Inventory';
 import { BarcodeScanner, ScanButton } from '../Scanner';
 import { useSuppliers } from './Suppliers';
-import { has, latin, norm } from '../text';
+import { has, latin, norm, best } from '../text';
 import { useKept } from '../kept';
 
 // وحدات الاستلام لكل صنف
@@ -40,7 +40,7 @@ export function Receive({ close }) {
   const found = useMemo(() => {
     const s = latin(q).trim();
     if (!s) return [];
-    return products.filter((p) => has(p.name, s) || p.barcode === s || p.pack_barcode === s || (p.variants || []).some((v) => v.barcode === s)).slice(0, 6);
+    return best(products.filter((p) => has(p.name, s) || p.barcode === s || p.pack_barcode === s || (p.variants || []).some((v) => v.barcode === s)), s).slice(0, 6);
   }, [q, products]);
 
   function addRow(p, unit, vid) {
@@ -59,6 +59,10 @@ export function Receive({ close }) {
     }
     return false;
   }
+  // صنف جديد من جوّا الاستلام: بينحفظ وبينزل عالقائمة لحاله
+  const [making, setMaking] = useState(null);
+  const [made, setMade] = useState(null);
+  useEffect(() => { const p = made && products.find((x) => x.id === made); if (p) { setMade(null); addRow(p); } }, [made, products]);
   const set = (key, k, v) => setRows((r) => r.map((x) => (x.key === key ? { ...x, [k]: v, ...(k === 'color' ? { cost: String(Math.round(Number(x.p.buy_price) * baseOf(x.p, 'series', v) * 100) / 100 || '') } : {}), ...(k === 'unit' ? { cost: String(Math.round(Number(x.p.buy_price) * baseOf(x.p, v, x.color) * 100) / 100 || ''), vid: x.p.has_variants && v === 'piece' ? x.vid || (x.p.variants[0] || {}).id : null } : {}) } : x)));
   const total = rows.reduce((a, r) => a + num(r.qty) * num(r.cost), 0);
 
@@ -84,6 +88,7 @@ export function Receive({ close }) {
     setDone({ n: items.length, total, debt: Math.max(0, total - paidNow), sup: supplier.trim() });
   }
 
+  if (making != null) return <ItemEditor item={null} name0={making} close={(id) => { setMaking(null); if (typeof id === 'string') setMade(id); }} />;
   if (done) {
     return (
       <Screen bg={C.page}>
@@ -108,7 +113,7 @@ export function Receive({ close }) {
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <View style={{ flex: 1 }}><SearchBox value={q} onChangeText={(v) => { const c = latin(v).trim(); if (c.length >= 6 && byCode(c)) return; setQ(v); }} placeholder="امسح أو اكتب اسم الصنف" /></View>
+        <View style={{ flex: 1 }}><SearchBox value={q} onChangeText={(v) => { const c = latin(v).trim(); if (c.length >= 6 && byCode(c)) return; setQ(v); }} placeholder="امسح أو اكتب الاسم" /></View>
         <ScanButton onPress={() => setScan(true)} label="امسح بالكاميرا" />
       </View>
       {scan ? <BarcodeScanner title="امسح اللي وصلك" continuous onCode={(c) => (byCode(c) ? { ok: true, text: '✓ انضاف' } : { ok: false, text: `ما في صنف بهاد الباركود (${c})` })} onClose={() => setScan(false)} /> : null}
@@ -121,7 +126,12 @@ export function Receive({ close }) {
             </Pressable>
           ))}
         </View>
-      ) : q.trim() ? <T style={{ color: C.muted, fontSize: 13 }}>ما لقينا هالصنف. ضيفه أول من «البضاعة» ← «صنف جديد».</T> : null}
+      ) : q.trim() ? (
+        <View style={{ gap: 10 }}>
+          <T style={{ color: C.muted, fontSize: 13 }}>ما لقينا هالصنف{shop.shop_type === 'clothes' ? '. ضيفه أول من «البضاعة».' : ''}</T>
+          {shop.shop_type !== 'clothes' ? <Button title="+ ضيفه صنف جديد" kind="secondary" onPress={() => setMaking(q.trim())} /> : null}
+        </View>
+      ) : null}
 
       {rows.map((r) => {
         const units = unitsOf(r.p);
@@ -195,23 +205,23 @@ export function Receive({ close }) {
             </View>
           ) : null}
           {known && Number(known.balance) > 0 ? <T style={{ fontSize: 12, color: '#C2410C', marginTop: -6 }}>عليك إله من قبل {money(known.balance, cur)}</T> : supplier.trim() && !known && sups ? <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>مورد جديد، رح ينضاف لحاله</T> : null}
-          <View style={{ flexDirection: 'row', backgroundColor: C.page, borderRadius: 14, padding: 4 }}>
+          <View style={{ flexDirection: 'row', backgroundColor: C.page, borderRadius: 14, padding: 4, gap: 4 }}>
             {[['cash', 'دفعت كاش'], ['transfer', 'دفعت تحويل'], ['later', 'لسا ما دفعت']].map(([id, l]) => (
               <Pressable key={id} onPress={() => setMethod(id)} accessibilityRole="radio" accessibilityState={{ checked: method === id }} accessibilityLabel={l}
-                style={{ flex: 1, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: id === method ? '#fff' : 'transparent' }}>
-                <T weight={id === method ? 'semibold' : 'regular'} style={{ fontSize: 13, color: id === method ? C.accent : C.muted }}>{l}</T>
+                style={{ flex: 1, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: id === method ? '#fff' : 'rgba(255,255,255,0.45)' }}>
+                <T weight={id === method ? 'semibold' : 'regular'} style={{ fontSize: 12, textAlign: 'center', color: id === method ? C.accent : C.muted }}>{l}</T>
               </Pressable>
             ))}
           </View>
           {method !== 'later' ? (
-            <Field label="قديش دفعت هلأ؟" value={paid} onChangeText={setPaid} placeholder={`${Math.round(total * 100) / 100} (كله)`} ltr keyboardType="decimal-pad" />
+            <Field label="قديش دفعت هلأ؟" value={paid} onChangeText={setPaid} amount={cur} placeholder={`${Math.round(total * 100) / 100} (كله)`} ltr keyboardType="decimal-pad" />
           ) : null}
           {method !== 'later' && paid.trim() !== '' && num(paid) < total ? <T style={{ fontSize: 12, color: '#C2410C', marginTop: -6 }}>الباقي {money(total - num(paid), cur)} بينسجل دين عليك للمورد</T> : null}
           {method === 'later' ? <T style={{ fontSize: 12, color: '#C2410C', marginTop: -6 }}>كل المبلغ بينسجل دين عليك للمورد</T> : null}
           {method !== 'later' ? (
             <Pressable onPress={() => setAsExpense(!asExpense)} accessibilityRole="checkbox" accessibilityState={{ checked: asExpense }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: C.accent, backgroundColor: asExpense ? C.brand : '#fff', alignItems: 'center', justifyContent: 'center' }}>{asExpense ? <T style={{ color: '#fff', fontSize: 13 }}>✓</T> : null}</View>
-              <T style={{ fontSize: 13, flex: 1 }}>سجّلها بالمصاريف (بتنخصم من الكاش اللي معك)</T>
+              <T style={{ fontSize: 13, flex: 1 }}>سجّلها بالمصاريف{method === 'cash' ? ' (بتنخصم من الكاش اللي معك)' : ''}</T>
             </Pressable>
           ) : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

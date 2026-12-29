@@ -126,7 +126,7 @@ export function Exchange({ close, saleId }) {
     const { data, error } = await supabase.rpc('exchange_sale', {
       p_sale: sale.id, p_return: ret,
       p_new: fresh.map((l) => ({ product_id: l.p.id, qty: l.n, ...(l.v ? { variant_id: l.v.id } : {}) })),
-      p_extra: extra, p_method: method, p_account: method === 'transfer' ? account : null, p_transfer_status: 'confirmed',
+      p_extra: diff < 0 ? extra : 'money', p_method: method, p_account: method === 'transfer' ? account : null, p_transfer_status: 'confirmed',
       p_reason: reason, p_seller: seller, p_customer: customer ? customer.customer_id : null, p_cash_given: null,
     });
     setBusy(false);

@@ -6,7 +6,7 @@ export function latin(s) {
 }
 
 // اللي بنكتبه بخانة أرقام: "٢٫٥" أو "2,5" ← "2.5"
-export const numText = (s) => latin(s).replace(/[,،\u066B]/g, '.');
+export const numText = (s) => latin(s).replace(/[,،\u066B\u066C]/g, '.');
 
 export function toNum(s) {
   let t = latin(s).replace(/[^\d.,،\u066B\-]/g, '');
@@ -21,6 +21,13 @@ export function norm(s) {
   return latin(s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
 }
 export const has = (text, q) => norm(text).includes(norm(q));
+// اللي اسمه بيبلش بالكلمة أول، بعده اللي فيه كلمة بتبلش فيها، بعده الباقي («كولا» قبل «شوكولاتة»)
+export function best(list, q, name = (x) => x.name) {
+  const s = norm(q);
+  if (!s) return list;
+  const rank = (x) => { const n = norm(name(x)); return n.startsWith(s) ? 0 : n.includes(' ' + s) ? 1 : 2; };
+  return list.map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+}
 
 // كود التفعيل دايماً ABC-DEF: مش مهم إذا انكتب بدون الشرطة أو بفراغ
 export function fixCode(s) {

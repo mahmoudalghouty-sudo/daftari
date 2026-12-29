@@ -40,15 +40,22 @@ export function PrintedReceipt({ sale, shopName, cur }) {
           <View style={{ backgroundColor: '#fff', paddingTop: 20, paddingBottom: 12, paddingHorizontal: 16, gap: 6 }}>
             <T weight="semibold" numberOfLines={1} style={{ fontSize: 14, textAlign: 'center' }}>{shopName}</T>
             <Dash />
-            {top.map((l, i) => <Row key={i} a={l.name} b={l.weight ? kg(l.qty) : `× ${l.qty}`} />)}
+            {top.map((l, i) => (
+              <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'baseline' }}>
+                <T numberOfLines={1} style={{ flexShrink: 1, minWidth: 0, fontSize: 13 }}>{l.name}</T>
+                <T style={{ fontSize: 12, color: C.muted }}>{l.weight ? kg(l.qty) : `× ${l.qty}`}</T>
+                <T weight="medium" style={{ fontSize: 13, flexGrow: 1, textAlign: 'left' }}>{money(Math.round(Number(l.qty) * Number(l.price) * 100) / 100, cur)}</T>
+              </View>
+            ))}
             {more > 0 ? <T style={{ fontSize: 12, color: C.muted }}>+ {more} كمان</T> : null}
             <Dash />
+            {Number(sale.discount) > 0 ? <Row a="خصم" b={money(-Number(sale.discount), cur)} /> : null}
             <Row strong a="المجموع" b={money(sale.total, cur)} />
           </View>
           <Svg width="100%" height={9} viewBox="0 0 240 9" preserveAspectRatio="none"><Path d={`M0 0H240V1${Array.from({ length: 20 }, (_, i) => `L${234 - i * 12} 9L${228 - i * 12} 1`).join('')}Z`} fill="#fff" /></Svg>
         </View>
       </View>
-      <Stamp text={text} color={color} style={{ marginTop: -22, backgroundColor: 'rgba(255,255,255,0.9)' }} />
+      <Stamp text={text} color={color} style={{ marginTop: -9, backgroundColor: 'rgba(255,255,255,0.9)' }} />
     </View>
   );
 }

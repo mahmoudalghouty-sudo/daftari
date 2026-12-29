@@ -23,7 +23,7 @@ export function Welcome({ go }) {
     ['M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zM14 3v6h6M8 13h8', 'ديونك مسجّلة وما بتضيع'],
   ];
   return (
-    <Screen>
+    <Screen footer={<><Button title="حساب جديد" onPress={() => go('signup')} /><Button title="عندي حساب" kind="ghost" onPress={() => go('login')} /></>}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 24 }}>
         <Logo size={104} />
         <View style={{ gap: 8 }}>
@@ -39,10 +39,6 @@ export function Welcome({ go }) {
             <T style={{ fontSize: 15, flex: 1 }}>{t}</T>
           </View>
         ))}
-      </View>
-      <View style={{ gap: 10 }}>
-        <Button title="حساب جديد" onPress={() => go('signup')} />
-        <Button title="عندي حساب" kind="ghost" onPress={() => go('login')} />
       </View>
     </Screen>
   );

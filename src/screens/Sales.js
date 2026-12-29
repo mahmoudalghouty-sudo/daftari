@@ -178,7 +178,7 @@ export function SaleDetail({ id, close, onExchange }) {
     setBusy('');
     if (error) return setErr(niceError(error));
     setReturning(false); setRet({}); setReason('');
-    setMsg(`رجعت البضاعة للمخزون. ${s.method === 'debt' ? `انشال ${money(retSum, cur)} من دين الزبون.` : `رجّع للزبون ${money(retSum, cur)}.`}`);
+    setMsg(`رجعت البضاعة للمخزون. ${s.method === 'debt' ? `نزل ${money(retSum, cur)} من حساب الزبون.` : `رجّع للزبون ${money(retSum, cur)}.`}`);
     refresh(); load();
   }
   const receiptItems = (s.sale_items || []).map((it) => ({ name: it.name, qty: it.unit_qty != null ? it.unit_qty : it.qty, price: it.unit_price != null ? it.unit_price : it.price, weight: it.unit === 'weight' }));
@@ -322,8 +322,8 @@ export function SaleDetail({ id, close, onExchange }) {
             ))}
           </View>
           <View style={{ backgroundColor: C.page, borderRadius: 14, padding: 12 }}>
-            <T weight="semibold" style={{ fontSize: 15 }}>{s.method === 'debt' ? 'بينشال من دينه: ' : 'بترجّعله: '}{money(retSum, cur)}</T>
-            <T style={{ fontSize: 12, color: C.muted }}>البضاعة بترجع للمخزون.</T>
+            <T weight="semibold" style={{ fontSize: 15 }}>{s.method === 'debt' ? 'بينزل من حسابه: ' : 'بترجّعله: '}{money(retSum, cur)}</T>
+            <T style={{ fontSize: 12, color: C.muted }}>البضاعة بترجع للمخزون.{s.method === 'debt' ? ' وإذا كان مسكّر دينه، بيصير إله رصيد عندك وبتقدر ترجّعله ياه من صفحته.' : ''}</T>
           </View>
           <Button title="أكّد الإرجاع" onPress={doReturn} loading={busy === 'ret'} />
           <Button title="رجوع" kind="secondary" onPress={() => { setReturning(false); setRet({}); }} />

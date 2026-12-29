@@ -36,6 +36,7 @@ export function niceError(e) {
   if (/Password should be at least/i.test(m)) return 'كلمة المرور لازم تكون 6 أحرف أو أكتر';
   if (/Email not confirmed/i.test(m)) return 'الحساب لسا مش مفعّل، تواصل مع إدارة معلّم';
   if (/network|fetch/i.test(m)) return 'في مشكلة بالنت، جرّب كمان مرة';
+  if (/overflow|out of range/i.test(m)) return 'الرقم كبير كتير، تأكد منه';
   if (/[\u0600-\u06FF]/.test(m)) return m;
   return 'صار خطأ، جرّب كمان مرة';
 }

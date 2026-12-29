@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable } from 'react-native';
-import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path } from '../ui';
+import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path, useClear } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num } from '../store';
 import { saveRow, cacheGet, cacheSet, isNetErr, markOffline, isOnline } from '../offline';
@@ -84,7 +84,7 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
               {parts.map(([k, v]) => (
                 <View key={k} style={{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8 }}>
                   <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: KINDS[k][2] }} />
-                  <T style={{ flex: 1, fontSize: 13, color: '#334155' }}>{KINDS[k][0]}</T>
+                  <T style={{ fontSize: 13, color: '#334155' }}>{KINDS[k][0]}</T>
                   <T weight="semibold" style={{ fontSize: 13 }}>{money(v, cur)}</T>
                 </View>
               ))}
@@ -127,16 +127,21 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
   );
 }
 
-export function AddExpense({ close, item }) {
+let draft = null; // مصروف انكتب نصه وراح التاجر على شاشة تانية: بيلاقيه لما يرجع
+export function AddExpense({ close: close0, item }) {
   const { shop, cur } = useShop();
-  const [amount, setAmount] = useState(item ? String(Number(item.amount)) : '');
-  const [kind, setKind] = useState(item ? item.kind : 'goods');
-  const [method, setMethod] = useState(item ? item.method || 'cash' : 'cash');
-  const [note, setNote] = useState(item ? item.note || '' : '');
+  const d0 = !item && draft && draft.shop === shop.id ? draft : {};
+  const [amount, setAmount] = useState(item ? String(Number(item.amount)) : d0.amount || '');
+  const [kind, setKind] = useState(item ? item.kind : d0.kind || 'goods');
+  const [method, setMethod] = useState(item ? item.method || 'cash' : d0.method || 'cash');
+  const [note, setNote] = useState(item ? item.note || '' : d0.note || '');
+  useEffect(() => { if (!item) draft = amount || note ? { shop: shop.id, amount, kind, method, note } : null; }, [amount, kind, method, note]);
+  const close = (x) => { if (!item) draft = null; close0(x); };
   const [recurring, setRecurring] = useState(item ? !!item.recurring : false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
+  useClear(setErr, [amount]);
 
   async function update() {
     setErr('');
@@ -176,7 +181,7 @@ export function AddExpense({ close, item }) {
         <BackButton onPress={() => close(false)} />
         <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">{item ? 'تعديل المصروف' : 'مصروف جديد'}</T>
       </View>
-      <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={cur === 'ILS' ? '₪ 0' : '0'} autoFocus={!item} accessibilityLabel="المبلغ"
+      <TextInput value={amount} onChangeText={setAmount} amount={cur} keyboardType="decimal-pad" placeholder={cur === 'ILS' ? '₪ 0' : '0'} autoFocus={!item} accessibilityLabel="المبلغ"
         style={{ height: 72, borderRadius: 18, borderWidth: 2, borderColor: C.accent, backgroundColor: '#fff', fontFamily: F.bold, fontSize: 32, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
       <Card title="شو نوعه؟">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

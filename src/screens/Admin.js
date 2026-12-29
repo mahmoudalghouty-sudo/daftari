@@ -205,7 +205,7 @@ function Codes({ back }) {
 
   const make = async () => {
     setErr('');
-    if (phoneKey(phone).length < 9) return setErr('اكتب رقم جوال التاجر كامل');
+    if (phoneKey(phone).length < 9) return setErr('اكتب رقم الجوال كامل');
     setBusy(true);
     const { data, error } = forAdmin
       ? await supabase.rpc('new_admin_code', { p_phone: phone.trim() })
@@ -216,14 +216,15 @@ function Codes({ back }) {
   };
   const msg = (c) => `أهلاً فيك بمعلّم 👋\nهاد كود التفعيل تبعك: ${c.code}\nافتح الرابط وسجّل برقم جوالك نفسه:\n${APP_LINK}`;
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch (e) {} };
-  const cancel = async (id, code) => { await supabase.from('activation_codes').update({ cancelled: true }).eq('id', id); if (made && made.code === code) setMade(null); load(); };
+  const [sureId, setSureId] = useState(null);
+  const cancel = async (id, code) => { if (sureId !== id) return setSureId(id); await supabase.from('activation_codes').update({ cancelled: true }).eq('id', id); if (made && made.code === code) setMade(null); load(); };
   const state = (c) => (c.used_at ? ['انستعمل', C.green, C.greenSoft] : c.cancelled ? ['ملغي', C.muted, '#F1F4F9'] : new Date(c.expires_at) < new Date() ? ['انتهى', C.red, C.redSoft] : ['بستنى', C.accent, C.accentSoft]);
 
   return (
     <Screen bg={C.page}>
       <Head title="أكواد التفعيل" sub="كل كود لتاجر واحد وبرقمه بس" onBack={back} />
       <Card>
-        <Field label="رقم جوال التاجر" value={phone} onChangeText={setPhone} placeholder="059x xxx xxx" keyboardType="phone-pad" ltr />
+        <Field label={forAdmin ? 'رقم الجوال' : 'رقم جوال التاجر'} value={phone} onChangeText={setPhone} placeholder="059x xxx xxx" keyboardType="phone-pad" ltr />
         <Chips items={[['shop', 'لتاجر'], ['admin', 'لحساب إدارة (إلك)']]} value={forAdmin ? 'admin' : 'shop'} onChange={(v) => setForAdmin(v === 'admin')} />
         {forAdmin ? <T style={{ fontSize: 12, color: C.muted, lineHeight: 20 }}>كود لحساب إدارة بس، بدون محل. بيشتغل يوم واحد. سجّل فيه من «حساب جديد» بالرقم اللي كتبته.</T> : (
           <>
@@ -250,6 +251,7 @@ function Codes({ back }) {
         <Button title="طلّع كود" onPress={make} loading={busy} />
       </Card>
 
+      {made ? <Notice kind="ok" text={`طلع الكود لـ ${made.phone} ✓`} /> : null}
       {made ? (
         <Card style={{ alignItems: 'center', borderWidth: 1.5, borderColor: C.accent }}>
           <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>{made.admin ? 'كود حساب إدارة لـ ' : 'الكود الجديد لـ '}{'\u2066' + made.phone + '\u2069'}{made.admin ? '' : ` · ${CODE_TYPE_NAME[made.type]} · ${made.trial === '0' ? 'بدون تجربة' : `تجربة ${{ 7: 'أسبوع', 14: 'أسبوعين', 30: 'شهر' }[made.trial]}`}`}</T>
@@ -274,7 +276,7 @@ function Codes({ back }) {
                 <T weight="semibold" style={{ fontSize: 15, letterSpacing: 1 }}>{c.code}</T>
                 <T style={{ fontSize: 12, color: C.muted }}>{'\u2066' + c.phone + '\u2069'} · {dateAr(c.created_at)}{c.kind === 'admin' ? ' · إدارة' : c.shop_type ? ` · ${CODE_TYPE_NAME[c.shop_type] || ''}` : ''}</T>
               </View>
-              {label === 'بستنى' ? <Small title="ألغيه" color={C.red} bg={C.redSoft} onPress={() => cancel(c.id, c.code)} label={`ألغي الكود ${c.code}`} /> : null}
+              {label === 'بستنى' ? <Small title={sureId === c.id ? 'متأكد؟' : 'ألغيه'} color={C.red} bg={C.redSoft} onPress={() => cancel(c.id, c.code)} label={`ألغي الكود ${c.code}`} /> : null}
               <T weight="medium" style={{ fontSize: 12, color: fg, backgroundColor: bg, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, overflow: 'hidden' }}>{label}</T>
             </View>
           );
@@ -389,7 +391,7 @@ function ShopPage({ shop: s, back, reload }) {
   };
   const savePrice = () => {
     const n = Number(String(price).replace(',', '.'));
-    if (!(n >= 0)) return setErr('اكتب السعر رقم');
+    if (!(n >= 0)) { setMsg(''); setAt('price'); return setErr('اكتب السعر رقم'); }
     update({ daily_price: n }, 'انحفظ السعر اليومي', 'price', 'price');
   };
   const extend = () => {
@@ -406,7 +408,7 @@ function ShopPage({ shop: s, back, reload }) {
   };
 
   const info = [
-    ['صاحب المحل', s.owner_name], ['الجوال', s.phone], ['نوع المحل', TYPES[s.shop_type] || s.shop_type], ['العملة', s.currency],
+    ['صاحب المحل', s.owner_name], ['الجوال', s.phone], ['نوع المحل', TYPES[s.shop_type] || s.shop_type], ['العملة', s.currency === 'ILS' ? 'شيكل ₪' : s.currency],
     ['سجّل من', dateAr(s.created_at, { day: 'numeric', month: 'long', year: 'numeric' })],
     ['آخر يوم اشتغل', s.last_day ? dateAr(s.last_day) : 'لسا ما باع'], ['اشتغل هالأسبوع', nDays(s.days_week)], ['عدد الحسابات', String(s.members)],
   ];
@@ -440,7 +442,7 @@ function ShopPage({ shop: s, back, reload }) {
         <T weight="semibold" style={{ fontSize: 16 }}>حالة الحساب</T>
         {s.status === 'trial' ? (
           <T style={{ fontSize: 13, color: C.muted }}>
-            {daysLeft(s.trial_until) < 0 ? `خلصت التجربة يوم ${dateAr(s.trial_until)}` : `بالتجربة لحد ${dateAr(s.trial_until)} (ضايل ${daysLeft(s.trial_until)} يوم)`}
+            {daysLeft(s.trial_until) < 0 ? `خلصت التجربة يوم ${dateAr(s.trial_until)}` : `بالتجربة لحد ${dateAr(s.trial_until)} (ضايل ${nDays(daysLeft(s.trial_until))})`}
           </T>
         ) : null}
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -448,7 +450,7 @@ function ShopPage({ shop: s, back, reload }) {
             const [label, fg, bg] = STATUS[st];
             const on = s.status === st;
             return (
-              <Pressable key={st} disabled={on || !!busy} onPress={() => (st !== 'active' && sure !== st ? setSure(st) : update({ status: st }, st === 'off' ? 'انوقف الحساب، التاجر ما بقدر يستعمل التطبيق' : `صار الحساب ${label}`, st, 'status'))}
+              <Pressable key={st} disabled={on || !!busy} onPress={() => (st !== 'active' && sure !== st ? setSure(st) : update({ status: st === 'active' && s.status === 'off' && s.trial_until && daysLeft(s.trial_until) >= 0 ? 'trial' : st }, st === 'off' ? 'انوقف الحساب، التاجر ما بقدر يستعمل التطبيق' : `صار الحساب ${label}`, st, 'status'))}
                 accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`خلّي الحساب ${label}`}
                 style={{ flex: 1, minWidth: 90, paddingVertical: 11, borderRadius: 12, backgroundColor: on ? bg : '#fff', borderWidth: 1.5, borderColor: on ? fg : C.lineSoft, alignItems: 'center' }}>
                 <T weight="semibold" style={{ fontSize: 13, color: on ? fg : sure === st ? C.red : C.ink, textAlign: 'center' }}>{on ? `${label} ✓` : sure === st ? 'متأكد؟ اكبس كمان' : label}</T>
@@ -457,7 +459,7 @@ function ShopPage({ shop: s, back, reload }) {
           })}
         </View>
         {sure === 'off' ? <T style={{ fontSize: 12, color: C.red }}>لما توقفه، التاجر وكاشيريته ما بقدروا يستعملوا التطبيق لحد ما ترجّعه.</T> : null}
-        <Button title="زيد التجربة أسبوع" kind="secondary" onPress={extend} loading={busy === 'trial'} />
+        <Button title={sure === 'trial' ? 'متأكد؟ اكبس كمان مرة' : 'زيد التجربة أسبوع'} kind="secondary" onPress={() => (sure === 'trial' ? extend() : setSure('trial'))} loading={busy === 'trial'} />
         {at === 'status' && msg ? <Notice text={msg} kind="ok" /> : null}
         {at === 'status' && err ? <Notice text={err} /> : null}
       </Card>
@@ -473,9 +475,9 @@ function ShopPage({ shop: s, back, reload }) {
         <T style={{ fontSize: 11, color: C.muted }}>مبيعات وبضاعة وزباين المحل خاصة بالتاجر وما بتطلع هون.</T>
       </Card>
 
-      <TempPassword title="نسي كلمة السر؟" sub="لما التاجر يحكيلك إنه نسي كلمة السر، تأكد إنه هو، وبعدين اعمله كلمة سر جديدة وابعتله إياها." phone={s.phone}
+      <TempPassword title="نسي كلمة المرور؟" sub="لما التاجر يحكيلك إنه نسي كلمة المرور، تأكد إنه هو، وبعدين اعمله كلمة مرور جديدة وابعتله إياها." phone={s.phone}
         run={() => supabase.rpc('admin_reset_password', { p_shop: s.id })}
-        msg={(pw) => `مرحبا ${s.owner_name || ''}، معك إدارة معلّم. كلمة السر الجديدة لحسابك: ${pw}\nادخل فيها وغيّرها من الإعدادات ← غيّر كلمة المرور.`} />
+        msg={(pw) => `مرحبا ${s.owner_name || ''}، معك إدارة معلّم. كلمة المرور الجديدة لحسابك: ${pw}\nادخل فيها وغيّرها من الإعدادات ← غيّر كلمة المرور.`} />
 
       <Card>
         <T weight="semibold" style={{ fontSize: 16 }}>دفعاته الأسبوعية</T>
@@ -532,7 +534,7 @@ function Bills({ back, shops }) {
     const { data, error } = await supabase.rpc('build_weekly_bills', { p_week_start: ymd(lastWeek) });
     setBusy('');
     if (error) return setErr(niceError(error));
-    setMsg(data ? `طلعت ${nInv(data)} للأسبوع الماضي` : 'ما في فواتير جديدة (كل التجار بالتجربة أو موقوفين)');
+    setMsg(data ? `طلعت ${nInv(data)} للأسبوع الماضي` : 'ما في فواتير جديدة عن الأسبوع الماضي. الفاتورة بتطلع بس للتاجر الشغّال اللي باع فيه وإله سعر يومي.');
     load();
   };
   const mark = async (b, paid) => {
