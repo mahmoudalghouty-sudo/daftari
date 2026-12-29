@@ -2,6 +2,7 @@ name: تطبيق أندرويد
 on:
   push:
     branches: [android-app]
+    paths: ["app/**"]
 permissions:
   contents: write
 jobs:
