@@ -6,7 +6,7 @@ import { useShop, money, num, stockState, expiringSoon, count, isWeight, fmtQty,
 import { BarcodeScanner, ScanButton } from '../Scanner';
 import { feat } from '../features';
 import { TextInput } from '../Input';
-import { best, norm, has, latin, parseDate, showDate, longDate, DATE_HINT } from '../text';
+import { best, norm, has, latin, parseDate, showDate, longDate, DATE_HINT, initial } from '../text';
 
 const I = ({ d, size = 20, color = C.accent, w = 1.8 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -18,7 +18,7 @@ export function SearchBox({ value, onChangeText, placeholder }) {
     <View style={{ height: 50, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 10 }}>
       <I d={SEARCH} color={C.muted} />
       <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#94A3B8" accessibilityLabel={placeholder}
-        style={{ flex: 1, fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', outlineStyle: 'none', height: '100%' }} />
+        style={{ flex: 1, fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', writingDirection: 'rtl', outlineStyle: 'none', height: '100%' }} />
     </View>
   );
 }
@@ -67,9 +67,14 @@ export function Inventory({ openItem, openReceive, initialFilter, openOffers }) 
 
   return (
     <Screen bg={C.page}>
-      <View style={{ gap: 2 }}>
-        <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">البضاعة</T>
-        <T style={{ fontSize: 13, color: C.muted }}>كل اللي عندك بالمحل بمكان واحد</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">البضاعة</T>
+          <T style={{ fontSize: 13, color: C.muted }}>كل اللي عندك بالمحل بمكان واحد</T>
+        </View>
+        {can('stock') && products.length > 5 ? (
+          <Pressable onPress={() => openItem(null)} accessibilityRole="button" style={{ height: 44, paddingHorizontal: 14, borderRadius: 14, backgroundColor: C.brand, justifyContent: 'center' }}><T weight="semibold" style={{ fontSize: 14, color: '#fff' }}>+ صنف جديد</T></Pressable>
+        ) : null}
       </View>
       {shop.shop_type === 'market' && can('stock') ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -97,7 +102,7 @@ export function Inventory({ openItem, openReceive, initialFilter, openOffers }) 
             <Pressable key={p.id} onPress={() => can('stock') && openItem(p)} accessibilityRole="button"
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < list.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
               <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <T weight="semibold" style={{ color: C.accent, fontSize: 15 }}>{p.name.slice(0, 1)}</T>
+                <T weight="semibold" style={{ color: C.accent, fontSize: 15 }}>{initial(p.name)}</T>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <T weight="medium" style={{ fontSize: 14 }}>{p.name}</T>
@@ -376,7 +381,7 @@ export function ItemEditor({ item, close: close0, name0 = '' }) {
         {hasPack && !hasSizes && num(packSize) > 1 && qty >= num(packSize) ? <T style={{ fontSize: 12, color: C.muted, marginTop: -6 }}>يعني {(fmtQty({ pack_size: num(packSize), sell_by: 'piece' }, qty).match(/\((.*)\)/) || [, ''])[1]}</T> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <T style={{ fontSize: 14, flex: 1 }}>نبهني لما توصل الكمية لـ</T>
-          <TextInput value={alertQty} onChangeText={setAlertQty} keyboardType="number-pad" accessibilityLabel="حد التنبيه"
+          <TextInput value={alertQty} onChangeText={(t) => setAlertQty(t.replace(/\D/g, ''))} keyboardType="number-pad" accessibilityLabel="حد التنبيه"
             style={{ width: 64, height: 44, borderRadius: 12, borderWidth: 1, borderColor: C.line, textAlign: 'center', fontFamily: F.semibold, fontSize: 16, color: C.ink, backgroundColor: '#fff', outlineStyle: 'none' }} />
         </View>
         {!hasSizes ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -449,8 +454,8 @@ function SizesEditor({ sizes, setSizes, onScan }) {
       {sizes.map((z, i) => (
         <View key={i} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
           <TextInput value={z.name} onChangeText={(t) => set(i, 'name', t)} placeholder="M" accessibilityLabel={`اسم المقاس ${i + 1}`} style={[box, { flex: 1.1 }]} />
-          <TextInput value={String(z.qty)} onChangeText={(t) => set(i, 'qty', t)} keyboardType="number-pad" selectTextOnFocus accessibilityLabel={`الموجود من ${z.name || 'المقاس'}`} style={[box, { flex: 1 }]} />
-          <TextInput value={String(z.series)} onChangeText={(t) => set(i, 'series', t)} keyboardType="number-pad" selectTextOnFocus accessibilityLabel={`كم من ${z.name || 'المقاس'} بالسيري`} style={[box, { flex: 1 }]} />
+          <TextInput value={String(z.qty)} onChangeText={(t) => set(i, 'qty', t.replace(/\D/g, ''))} keyboardType="number-pad" selectTextOnFocus accessibilityLabel={`الموجود من ${z.name || 'المقاس'}`} style={[box, { flex: 1 }]} />
+          <TextInput value={String(z.series)} onChangeText={(t) => set(i, 'series', t.replace(/\D/g, ''))} keyboardType="number-pad" selectTextOnFocus accessibilityLabel={`كم من ${z.name || 'المقاس'} بالسيري`} style={[box, { flex: 1 }]} />
           <Pressable onPress={() => onScan(i)} accessibilityLabel={`باركود ${z.name}`} style={{ width: 36, height: 40, borderRadius: 10, backgroundColor: z.barcode ? C.greenSoft : C.page, alignItems: 'center', justifyContent: 'center' }}>
             <T style={{ fontSize: 12, color: z.barcode ? C.green : C.muted }}>{z.barcode ? '✓' : '|||'}</T>
           </Pressable>
@@ -500,7 +505,7 @@ export function Toggle({ on, onPress, label }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }}
       style={{ width: 52, height: 32, borderRadius: 99, backgroundColor: on ? C.brand : '#D6DDEA', padding: 3, alignItems: 'flex-start', transitionProperty: 'background-color', transitionDuration: '220ms' }}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff', transform: [{ translateX: on ? 0 : -20 }], transitionProperty: 'transform', transitionDuration: '260ms', transitionTimingFunction: 'cubic-bezier(.2,.8,.2,1)', shadowColor: '#0F172A', shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }} />
+      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff', transform: [{ translateX: on ? -20 : 0 }], transitionProperty: 'transform', transitionDuration: '260ms', transitionTimingFunction: 'cubic-bezier(.2,.8,.2,1)', shadowColor: '#0F172A', shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }} />
     </Pressable>
   );
 }

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
 import { C, F, T, Screen, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, num, count, offerSavings } from '../store';
+import { useShop, money, num, count, offerSavings, returnMoney } from '../store';
 import { CustomerPicker, waNumber, Debts } from './Debts';
 import { Head, Seg } from './OwnerTools';
 import { isOnline } from '../offline';
@@ -11,7 +11,7 @@ import { anim, play } from '../fx';
 import { printReceipt, shareReceipt } from '../receipt';
 import { I, IC, Photo, Dot, hexOf, effPrice, ModelSheet, ModelGrid, Sheet, CloseX, Pills, Check, sizeOf, useSellers, creditOf, missingOf, PriceTag } from './ClothesSell';
 import { TextInput } from '../Input';
-import { has } from '../text';
+import { has, initial } from '../text';
 
 const box = { backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: C.lineSoft, padding: 14, gap: 10 };
 const Muted = ({ children, style }) => <T style={[{ fontSize: 12, color: C.muted }, style]}>{children}</T>;
@@ -89,7 +89,7 @@ export function Exchange({ close, saleId }) {
   async function open(id) {
     setErr('');
     const [s, it] = await Promise.all([
-      supabase.from('sales').select('*, customers(name, phone)').eq('id', id).single(),
+      supabase.from('sales').select('*, customers(name, phone), sale_returns!sale_returns_sale_id_fkey(total)').eq('id', id).single(),
       supabase.from('sale_items').select('*, sale_return_items(qty)').eq('sale_id', id),
     ]);
     if (s.error) return setErr(niceError(s.error));
@@ -107,7 +107,7 @@ export function Exchange({ close, saleId }) {
   }
 
   const ratio = sale && Number(sale.subtotal) > 0 ? Number(sale.total) / Number(sale.subtotal) : 1;
-  const R = Math.round(items.reduce((a, x) => a + (back[x.id] || 0) * Math.round(Number(x.price) * ratio * 100) / 100, 0) * 100) / 100;
+  const R = sale ? returnMoney(sale, items, (k) => { const x = items.find((i) => i.id === k); return Number(x.qty) - x.left; }, (sale.sale_returns || []).reduce((a, r) => a + Number(r.total), 0), back) : 0;
   const gross = fresh.reduce((a, l) => a + effPrice(l.p, l.v) * l.n, 0);
   const N = Math.round((gross - Math.min(gross, offerSavings(fresh.map((l) => ({ ...l, price: effPrice(l.p, l.v) })), offers).total)) * 100) / 100;
   const debtSale = sale && sale.method === 'debt';
@@ -255,7 +255,7 @@ export function Exchange({ close, saleId }) {
           {!debtSale && diff < 0 ? (
             <View style={{ gap: 8 }}>
               <Lbl>الفرق بيروح:</Lbl>
-              <Pills small items={[['credit', 'رصيد إله بالمحل'], ...(isOwner || !fresh.length ? [['money', 'رجّعله مصاري']] : [])]} value={extra} onChange={setExtra} />
+              <Pills small items={[['credit', 'رصيد إله بالمحل'], ...(isOwner || !fresh.length ? [['money', sale.method === 'transfer' ? 'رجّعله تحويل' : 'رجّعله كاش']] : [])]} value={extra} onChange={setExtra} />
               {extra === 'credit' ? <Muted>الرصيد بيضل على رقمه، وبيستخدمه بأي شرية جاية</Muted> : null}
               {extra === 'credit' && !customer ? <CustomerPicker value={cust} onChange={setCust} /> : null}
             </View>
@@ -301,7 +301,7 @@ export function ReserveNew({ lines: preset, close, onDone }) {
   async function save() {
     setErr('');
     if (!lines.length) return setErr('اختار القطع');
-    if (!cust) return setErr('اختار الزبون');
+    if (!cust) return setErr('اختار الزبون من القائمة، ولو جديد اكبس «+ زبون جديد» وبعدها «ضيفه»');
     if (!(num(dep) > 0)) return setErr('اكتب العربون');
     if (num(dep) > total) return setErr('العربون أكبر من الحساب');
     setBusy(true);
@@ -624,7 +624,7 @@ export function ClothesNumbers({ close, openStock }) {
               <T weight="semibold" style={{ fontSize: 15 }}>البيّاعين</T>
               {d.sellers.map((x) => (
                 <View key={x.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}><T weight="bold" style={{ color: C.accent }}>{x.name.slice(0, 1)}</T></View>
+                  <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}><T weight="bold" style={{ color: C.accent }}>{initial(x.name)}</T></View>
                   <T style={{ flex: 1 }}>{x.name}</T><Muted>{count(Number(x.qty), 'قطعة وحدة', 'قطعتين', 'قطع', 'قطعة')}</Muted><T weight="bold">{money(x.amt, cur)}</T>
                 </View>
               ))}

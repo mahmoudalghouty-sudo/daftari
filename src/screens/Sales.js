@@ -3,7 +3,7 @@ import { View, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { C, F, T, Screen, BackButton, Button, Notice, Svg, Path, CountUp } from '../ui';
 import { Empty } from '../Empty';
 import { supabase, niceError } from '../supabase';
-import { useShop, money, kg, count } from '../store';
+import { useShop, money, kg, count, returnMoney } from '../store';
 import { Chips, Card } from './Inventory';
 import { isOnline } from '../offline';
 import { shareReceipt, printReceipt } from '../receipt';
@@ -167,8 +167,7 @@ export function SaleDetail({ id, close, onExchange }) {
   const canChange = !voided && (isOwner || (mine && fresh));
   const canVoid = canChange && returns.length === 0;
   const canReturn = canChange && (s.sale_items || []).some((it) => Number(it.qty) - returnedOf(it.id) > 0);
-  const ratio = Number(s.subtotal) > 0 ? Number(s.total) / Number(s.subtotal) : 1;
-  const retSum = (s.sale_items || []).reduce((a, it) => a + (ret[it.id] || 0) * Math.round(Number(it.price) * ratio * 100) / 100, 0);
+  const retSum = returnMoney(s, s.sale_items || [], returnedOf, returnedTotal, ret);
   async function doReturn() {
     setErr(''); setMsg('');
     const items = Object.entries(ret).filter(([, q]) => q > 0).map(([sale_item_id, qty]) => ({ sale_item_id, qty }));
@@ -247,7 +246,7 @@ export function SaleDetail({ id, close, onExchange }) {
           {returns.map((r) => (
             <View key={r.id} style={{ gap: 2 }}>
               <T weight="medium" style={{ fontSize: 13 }}>{day(r.created_at)} · {time(r.created_at)} · {money(r.total, cur)}{r.reason ? ` · ${r.reason}` : ''}</T>
-              <T style={{ fontSize: 12, color: C.muted }}>{(r.sale_return_items || []).map((x) => `${x.name} × ${Number(x.qty)}`).join('، ')}</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{(r.sale_return_items || []).map((x) => ((s.sale_items || []).some((it) => it.id === x.sale_item_id && it.unit === 'weight') ? `${x.name} ${kg(x.qty)}` : `${x.name} × ${Number(x.qty)}`)).join('، ')}</T>
             </View>
           ))}
         </Card>
@@ -324,7 +323,7 @@ export function SaleDetail({ id, close, onExchange }) {
           </View>
           <View style={{ backgroundColor: C.page, borderRadius: 14, padding: 12 }}>
             <T weight="semibold" style={{ fontSize: 15 }}>{s.method === 'debt' ? 'بينزل من حسابه: ' : 'بترجّعله: '}{money(retSum, cur)}</T>
-            <T style={{ fontSize: 12, color: C.muted }}>البضاعة بترجع للمخزون.{s.method === 'debt' ? ' وإذا كان مسكّر دينه، بيصير إله رصيد عندك وبتقدر ترجّعله ياه من صفحته.' : ''}</T>
+            <T style={{ fontSize: 12, color: C.muted }}>البضاعة بترجع للمخزون.{['انتهت صلاحيتها', 'البضاعة فيها عيب'].includes(reason) ? ' وإذا ما بتنباع، سجّلها بعدها بـ«التالف».' : ''}{s.method === 'debt' ? ' وإذا كان مسكّر دينه، بيصير إله رصيد عندك وبتقدر ترجّعله ياه من صفحته.' : ''}</T>
           </View>
           <Button title="أكّد الإرجاع" onPress={doReturn} loading={busy === 'ret'} />
           <Button title="رجوع" kind="secondary" onPress={() => { setReturning(false); setRet({}); }} />

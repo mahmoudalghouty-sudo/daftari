@@ -106,7 +106,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ gap: 2, flex: 1 }}>
           <T style={{ fontSize: 13, color: C.muted }}>{shop.name}</T>
-          <T weight="semibold" style={{ fontSize: 22 }}>{hour < 12 ? 'صباح الخير' : 'مساء الخير'}{member ? ` ${firstName(member.name)}` : ''}</T>
+          <T weight="semibold" style={{ fontSize: 22 }}>{hour >= 4 && hour < 12 ? 'صباح الخير' : 'مساء الخير'}{member ? ` ${firstName(member.name)}` : ''}</T>
         </View>
         <Pressable onPress={() => go('home', 'settings')} accessibilityRole="button" accessibilityLabel="الإعدادات" style={{ width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: C.lineSoft, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
           <I d="M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" size={20} color={C.ink} />
@@ -141,10 +141,10 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
           <T style={{ fontSize: 14, color: '#D9D9EC' }}>مبيعات اليوم</T>
           <CountUp weight="bold" style={{ fontSize: 34, color: '#fff' }} value={sum ? Number(sum.sales) : 0} format={(x) => money(x, cur)} />
           {pendingSales.length ? <T style={{ fontSize: 13, color: '#FDE68A' }}>+ {money(pendingSales.reduce((a, j) => a + Number(j.total || 0), 0), cur)} من {pendingSales.length === 1 ? 'بيعة' : `${pendingSales.length} بيعات`} محفوظة بدون نت</T> : null}
-          <T style={{ fontSize: 13, color: '#D9D9EC' }}>تحويل {money(sum ? sum.transfer : 0, cur)} · كاش {money(sum ? sum.cash : 0, cur)}{sum && Number(sum.debt) > 0 ? ` · دين ${money(sum.debt, cur)}` : ''}</T>
+          <T style={{ fontSize: 13, color: '#D9D9EC' }}>تحويل {money(sum ? sum.transfer : 0, cur)} · كاش {money(sum ? sum.cash : 0, cur)}{sum && Number(sum.debt) > 0 ? ` · دين ${money(sum.debt, cur)}` : ''}{clothes && sum && Number(sum.credit) > 0 ? ` · عربون ورصيد ${money(sum.credit, cur)}` : ''}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {showMoney ? <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="الربح" value={money(sum ? sum.profit : 0, cur)} /> : null}
+          {showMoney ? <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="ربح البيع" value={money(sum ? sum.profit : 0, cur)} /> : null}
           {showMoney && !market && !clothes ? <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="المصاريف" value={money(sum ? sum.expenses : 0, cur)} /> : null}
           {clothes ? <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="تبديلات" value={String(sum ? sum.exchanges || 0 : 0)} /> : null}
           {clothes && sum && Number(sum.deposits) > 0 ? <Mini tight={!!clothes && !!sum && Number(sum.deposits) > 0} label="عرابين" value={money(sum.deposits, cur)} /> : null}
@@ -248,7 +248,7 @@ export function Home({ go, tick, onSignOut, openAdmin, openTool }) {
       <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 18, gap: 6 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
           <T weight="semibold" style={{ fontSize: 16 }}>آخر المبيعات</T>
-          <Pressable onPress={() => go('home', 'sales')} accessibilityRole="button" accessibilityLabel="شوف كل المبيعات"><T style={{ fontSize: 13, color: C.accent }}>شوف الكل ‹</T></Pressable>
+          <Pressable onPress={() => go('home', 'sales')} accessibilityRole="button" accessibilityLabel="شوف كل المبيعات" style={{ minHeight: 44, marginVertical: -12, paddingStart: 16, justifyContent: 'center' }}><T style={{ fontSize: 13, color: C.accent }}>شوف الكل ‹</T></Pressable>
         </View>
         {recent.length === 0 ? <Empty art="shop" text="المحل جاهز، ناقصه أول بيعة" /> : recent.map((s, i) => (
           <Pressable key={s.id} onPress={() => go('home', { sale: s.id })} accessibilityRole="button" accessibilityLabel={`فاتورة ${s.invoice_no}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i < recent.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6', opacity: s.voided_at ? 0.55 : 1 }}>

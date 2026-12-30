@@ -56,12 +56,11 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
   const now = new Date();
   const today = ymd(now);
   const weekStart = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
-  const old = range === 'last';
   const list = useMemo(() => (range === 'last' ? prev : range === 'week' ? [...(rows || []), ...prev].filter((e) => e.spent_on >= weekStart) : (rows || []).filter((e) => range === 'month' || e.spent_on === today)), [rows, prev, range]);
-  const shown = old ? prev : rows || [];
+  const shown = list;
   const monthTotal = shown.reduce((a, e) => a + Number(e.amount), 0);
   const parts = Object.entries(shown.reduce((m, e) => ({ ...m, [e.kind]: (m[e.kind] || 0) + Number(e.amount) }), {})).sort((a, b) => b[1] - a[1]);
-  const diff = !old && lastMonth > 0 ? Math.round(((monthTotal - lastMonth) / lastMonth) * 100) : null;
+  const diff = range === 'month' && lastMonth > 0 ? Math.round(((monthTotal - lastMonth) / lastMonth) * 100) : null;
 
   return (
     <Screen bg={C.page}>
@@ -72,7 +71,7 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
       <View style={{ backgroundColor: '#fff', borderRadius: 24, padding: 20, gap: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
           <View style={{ gap: 6 }}>
-            <T style={{ fontSize: 14, color: C.muted }}>{old ? 'مصاريف الشهر الماضي' : 'مصاريف هالشهر'}</T>
+            <T style={{ fontSize: 14, color: C.muted }}>{{ day: 'مصاريف اليوم', week: 'مصاريف آخر 7 أيام', month: 'مصاريف هالشهر', last: 'مصاريف الشهر الماضي' }[range]}</T>
             <CountUp weight="bold" style={{ fontSize: 30 }} value={monthTotal} format={(x) => money(x, cur)} />
           </View>
           {diff !== null ? (
@@ -83,7 +82,7 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
         </View>
         {parts.length ? (
           <>
-            <View key={range === 'last' ? 'l' : 'm'} style={[{ flexDirection: 'row', height: 14, borderRadius: 99, overflow: 'hidden', gap: 2 }, anim.grow]}>
+            <View key={range} style={[{ flexDirection: 'row', height: 14, borderRadius: 99, overflow: 'hidden', gap: 2 }, anim.grow]}>
               {parts.map(([k, v]) => <View key={k} style={{ flex: v, backgroundColor: KINDS[k][2] }} />)}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
@@ -101,8 +100,8 @@ export function Expenses({ close, openAdd, openEdit, tick }) {
       <View style={{ flexDirection: 'row', gap: 4, backgroundColor: '#E9EEF6', borderRadius: 14, padding: 4 }}>
         {[['day', 'اليوم'], ['week', 'آخر 7 أيام'], ['month', 'هالشهر'], ['last', 'الشهر الماضي']].map(([id, l]) => (
           <Pressable key={id} onPress={() => setRange(id)} accessibilityRole="tab" accessibilityState={{ selected: id === range }}
-            style={{ flex: 1, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: id === range ? '#fff' : 'transparent' }}>
-            <T weight={id === range ? 'semibold' : 'regular'} style={{ fontSize: 13, textAlign: 'center', color: id === range ? C.ink : C.muted }}>{l}</T>
+            style={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 4, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: id === range ? '#fff' : 'transparent' }}>
+            <T numberOfLines={1} weight={id === range ? 'semibold' : 'regular'} style={{ fontSize: 12, textAlign: 'center', color: id === range ? C.ink : C.muted }}>{l}</T>
           </Pressable>
         ))}
       </View>
@@ -157,6 +156,10 @@ export function AddExpense({ close: close0, item }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
+  const [sup, setSup] = useState(null); // دفعة لمورد: تعديلها هون بيعدّل حسابه كمان
+  useEffect(() => {
+    if (item) supabase.from('supplier_moves').select('suppliers(name)').eq('expense_id', item.id).limit(1).then(({ data }) => { if (data && data[0]) setSup((data[0].suppliers || {}).name || 'المورد'); }, () => {});
+  }, []);
   useClear(setErr, [amount, day, txt, other]);
 
   async function update() {
@@ -199,6 +202,7 @@ export function AddExpense({ close: close0, item }) {
         <BackButton onPress={() => close(false)} />
         <T weight="semibold" style={{ fontSize: 22 }} accessibilityRole="header">{item ? 'تعديل المصروف' : 'مصروف جديد'}</T>
       </View>
+      {sup ? <Notice kind="info" text={`هاي دفعة لـ«${sup}». لو غيّرت المبلغ هون، بيتغيّر بحسابه كمان.`} /> : null}
       <TextInput value={amount} onChangeText={setAmount} amount={cur} keyboardType="decimal-pad" placeholder={cur === 'ILS' ? '₪ 0' : '0'} autoFocus={!item} accessibilityLabel="المبلغ"
         style={{ height: 72, borderRadius: 18, borderWidth: 2, borderColor: C.accent, backgroundColor: '#fff', fontFamily: F.bold, fontSize: 32, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
       <Card title="شو نوعه؟">
@@ -228,7 +232,7 @@ export function AddExpense({ close: close0, item }) {
           })}
         </View>
         {other ? <Field label="التاريخ" value={txt} onChangeText={setTxt} placeholder={showDate(back(3))} ltr keyboardType="numbers-and-punctuation" /> : null}
-        {!item && method === 'cash' && spent && spent < back(0) && !dayErr() ? <T style={{ fontSize: 12, color: C.muted, lineHeight: 19 }}>إذا سكّرت الدرج بعد هاد اليوم، ما رح ينقص من درج اليوم. بس بينحسب بالتقارير.</T> : null}
+        {!item && method === 'cash' && (other || day < back(0)) ? <T style={{ fontSize: 12, color: C.muted, lineHeight: 19 }}>مصروف من يوم سابق ما بينقص من درج اليوم، إلا إذا الدرج مفتوح من يومها. وبالتقارير بينحسب على يومه.</T> : null}
       </Card>
       <Card title="دفعته كيف؟">
         <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.page, borderRadius: 14, padding: 4 }}>
@@ -249,7 +253,7 @@ export function AddExpense({ close: close0, item }) {
       </Card>
       <Notice text={err} />
       <Button title={item ? 'احفظ التعديل' : 'احفظ المصروف'} onPress={item ? update : save} loading={busy && !sure} />
-      {item ? <Button title={sure ? 'متأكد؟ اكبس مرة تانية للمسح' : 'امسح المصروف'} kind="secondary" onPress={remove} loading={busy && sure} /> : null}
+      {item ? <Button title={sure ? (sup ? 'بينمسح من المصاريف بس، والدفعة بتضل عند المورد. متأكد؟' : 'متأكد؟ اكبس مرة تانية للمسح') : 'امسح المصروف'} kind="secondary" onPress={remove} loading={busy && sure} /> : null}
     </Screen>
   );
 }

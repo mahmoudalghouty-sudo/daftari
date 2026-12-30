@@ -8,7 +8,7 @@ import { PickSheet, Payment, Done } from './Cashier';
 import { anim, play, fly } from '../fx';
 import { Stage } from '../stage';
 import { TextInput } from '../Input';
-import { has, latin, best } from '../text';
+import { has, latin, best, initial } from '../text';
 import { useKept } from '../kept';
 
 const I = ({ d, size = 20, color = C.ink, w = 2 }) => (
@@ -177,7 +177,7 @@ export function MarketCashier({ goInventory }) {
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <T style={{ fontSize: 12, color: C.muted }}>{w ? `${kg(l.n)} × ${money(l.price, cur)}` : `${l.n} × ${money(l.price, cur)}`}{!l.custom && off.per[l.p.id] ? <T style={{ fontSize: 12, color: C.green }}>{` · عرض ${offerLabel(off.per[l.p.id].offer)}، وفّر ${money(off.per[l.p.id].saved, cur)}`}</T> : null}</T>
+                      <T style={{ fontSize: 12, color: C.muted }}>{w ? `${kg(l.n)} · ${money(l.price, cur)} للكيلو` : `${l.n} × ${money(l.price, cur)}`}{!l.custom && off.per[l.p.id] ? <T style={{ fontSize: 12, color: C.green }}>{` · عرض ${offerLabel(off.per[l.p.id].offer)}، وفّر ${money(off.per[l.p.id].saved, cur)}`}</T> : null}</T>
                     </View>
                     {w ? (
                       <Pressable onPress={() => setPick({ p: l.p, mode: 'weight', edit: l.key })} accessibilityRole="button" accessibilityLabel={`غيّر وزن ${l.name}`}
@@ -208,24 +208,24 @@ export function MarketCashier({ goInventory }) {
               <I d={ICON.scan} size={40} color={C.accent} />
               <View style={[{ position: 'absolute', width: 46, height: 2, borderRadius: 2, backgroundColor: '#EF4444' }, anim.beam]} />
             </View>
-            <T style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>امسح أول صنف عشان تبلش الفاتورة</T>
+            <T style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>مرّر الباركود أو اكتب اسم أول صنف</T>
           </View>
         )}
     </>
   );
   const bar = (
-      <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 10, backgroundColor: wide ? '#fff' : C.page, borderTopWidth: 1, borderTopColor: C.lineSoft }}>
+      <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16, paddingTop: small ? 6 : 10, paddingBottom: small ? 8 : 12, gap: small ? 4 : 10, backgroundColor: wide ? '#fff' : C.page, borderTopWidth: 1, borderTopColor: C.lineSoft }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4 }}>
           <T style={{ fontSize: 14, color: C.muted, flex: 1 }}>{lines.length ? count(lines.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف') : 'الفاتورة فاضية'}{off.total > 0 ? <T style={{ fontSize: 14, color: C.green }}>{` · وفّر ${money(off.total, cur)} من العروض`}</T> : null}</T>
-          <View testID="bill-total"><T weight="bold" style={{ fontSize: 30 }}>{money(subtotal, cur)}</T></View>
+          <View testID="bill-total"><T weight="bold" style={{ fontSize: small ? 24 : 30 }}>{money(subtotal, cur)}</T></View>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable onPress={hold} disabled={!lines.length} accessibilityRole="button" accessibilityLabel="علّق الفاتورة"
-            style={{ width: 96, height: 60, borderRadius: 18, backgroundColor: '#FFF4E5', alignItems: 'center', justifyContent: 'center', opacity: lines.length ? 1 : 0.5 }}>
+            style={{ width: 96, height: small ? 50 : 60, borderRadius: 18, backgroundColor: '#FFF4E5', alignItems: 'center', justifyContent: 'center', opacity: lines.length ? 1 : 0.5 }}>
             <T weight="semibold" style={{ fontSize: 15, color: '#B45309' }}>علّق</T>
           </Pressable>
           <Pressable onPress={() => lines.length && setPaying(true)} disabled={!lines.length} accessibilityRole="button"
-            style={{ flex: 1, height: 60, borderRadius: 18, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', opacity: lines.length ? 1 : 0.5 }}>
+            style={{ flex: 1, height: small ? 50 : 60, borderRadius: 18, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', opacity: lines.length ? 1 : 0.5 }}>
             <T weight="bold" style={{ fontSize: 19, color: C.brand }}>ادفع</T>
           </Pressable>
         </View>
@@ -236,11 +236,11 @@ export function MarketCashier({ goInventory }) {
   return show('sell', (
     <View style={{ flex: 1, backgroundColor: C.page }}>
       <View style={wide ? { flex: 1, flexDirection: 'row', width: '100%', maxWidth: 1080, alignSelf: 'center' } : { flex: 1 }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ width: '100%', maxWidth: 560, alignSelf: 'center', padding: 16, paddingTop: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ width: '100%', maxWidth: 560, alignSelf: 'center', padding: 16, paddingTop: small ? 10 : 20, gap: small ? 8 : 12 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <View style={{ flex: 1 }}>
             <T weight="bold" style={{ fontSize: 22 }} accessibilityRole="header">البيع</T>
-            <T style={{ fontSize: 12, color: C.muted }}>فاتورة {shop.next_invoice}{member ? ` · ${member.name}` : ''}</T>
+            {small ? null : <T numberOfLines={1} style={{ fontSize: 12, color: C.muted }}>فاتورة {shop.next_invoice}{member ? ` · ${member.name}` : ''}</T>}
           </View>
           <Pressable onPress={() => setSheet('held')} accessibilityRole="button" accessibilityLabel={`الفواتير المعلّقة ${held.length}`}
             style={{ height: 44, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#FFF4E5', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -253,14 +253,14 @@ export function MarketCashier({ goInventory }) {
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View testID="bill-scan" style={{ flex: 1, height: 58, backgroundColor: '#fff', borderWidth: 2, borderColor: C.accent, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
+          <View testID="bill-scan" style={{ flex: 1, height: small ? 50 : 58, backgroundColor: '#fff', borderWidth: 2, borderColor: C.accent, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
             <I d={ICON.scan} size={24} color={C.accent} />
-            <TextInput ref={input} value={q} onChangeText={onType} onSubmitEditing={onSubmit} autoFocus placeholder="امسح أو اكتب الاسم" placeholderTextColor="#94A3B8"
+            <TextInput ref={input} value={q} onChangeText={onType} onSubmitEditing={onSubmit} autoFocus placeholder="باركود أو اسم الصنف" placeholderTextColor="#94A3B8"
               accessibilityLabel="امسح الباركود أو اكتب اسم الصنف" blurOnSubmit={false}
               style={{ flex: 1, minWidth: 0, height: '100%', fontFamily: F.regular, fontSize: 15, color: C.ink, textAlign: 'right', outlineStyle: 'none' }} />
           </View>
           <Pressable onPress={() => setScan(true)} accessibilityRole="button" accessibilityLabel="امسح بالكاميرا"
-            style={{ width: 58, height: 58, borderRadius: 18, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: small ? 50 : 58, height: small ? 50 : 58, borderRadius: 18, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
             <I d={ICON.cam} size={24} color="#fff" />
           </Pressable>
         </View>
@@ -279,7 +279,7 @@ export function MarketCashier({ goInventory }) {
 
         {/* فوق الفاتورة: عشان الأزرار ما تتحرك من تحت الإصبع مع كل صنف */}
         {quick.length || canFree ? <View style={{ gap: 8 }}>
-          <T style={{ fontSize: 13, color: C.muted }}>بدون باركود</T>
+          {small ? null : <T style={{ fontSize: 13, color: C.muted }}>بدون باركود</T>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {quick.map((p) => {
               const [bg, fg] = tint(p.name);
@@ -287,9 +287,9 @@ export function MarketCashier({ goInventory }) {
                 <Pressable key={p.id} onPress={() => tap(p)} accessibilityRole="button" accessibilityLabel={`${p.name} ${money(p.sell_price, cur)}`}
                   style={{ flexBasis: '21%', flexGrow: 1, maxWidth: '24%', minHeight: 44, justifyContent: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: C.lineSoft, borderRadius: 16, padding: 6, paddingBottom: 8, alignItems: 'center', gap: 5 }}>
                   {small ? null : <View style={{ alignSelf: 'stretch', height: 42, borderRadius: 11, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-                    <T weight="bold" style={{ fontSize: 20, color: fg }}>{p.name.slice(0, 1)}</T>
+                    <T weight="bold" style={{ fontSize: 20, color: fg }}>{initial(p.name)}</T>
                   </View>}
-                  <T weight="medium" style={{ fontSize: 12, textAlign: 'center' }} numberOfLines={1}>{p.name}</T>
+                  <T weight="medium" style={{ fontSize: 12, textAlign: 'center' }} numberOfLines={small ? 2 : 1}>{p.name}</T>
                 </Pressable>
               );
             })}

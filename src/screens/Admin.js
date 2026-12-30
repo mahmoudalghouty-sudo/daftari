@@ -6,7 +6,7 @@ import { money } from '../store';
 import { waNumber } from './Debts';
 import { TempPassword } from './Settings';
 import { TextInput } from '../Input';
-import { has } from '../text';
+import { has, initial } from '../text';
 import { Stage } from '../stage';
 
 const APP_LINK = 'https://mahmoudalghouty-sudo.github.io/daftari/';
@@ -94,7 +94,7 @@ export function AdminPanel({ close, standalone }) {
 
   const back = () => { setView('home'); load(); };
   const show = (el) => <Stage k={view} depth={view === 'home' ? 0 : view.startsWith('shop:') ? 2 : 1}>{el}</Stage>;
-  if (view === 'codes') return show(<Codes back={back} />);
+  if (view === 'codes') return show(<Codes back={back} shops={shops || []} />);
   if (view === 'bills') return show(<Bills back={back} shops={shops || []} />);
   if (view === 'shops') return show(<Shops back={back} shops={shops} open={(id) => setView('shop:' + id)} />);
   if (view.startsWith('shop:')) {
@@ -184,7 +184,7 @@ const CODE_TYPES = [
 const READY_TYPES = CODE_TYPES.filter((t) => ['market', 'clothes'].includes(t[0]));
 const CODE_TYPE_NAME = Object.fromEntries(CODE_TYPES.map((t) => [t[0], t[1]]));
 
-function Codes({ back }) {
+function Codes({ back, shops }) {
   const [phone, setPhone] = useState('');
   const [days, setDays] = useState('3');
   const [forAdmin, setForAdmin] = useState(false);
@@ -196,6 +196,7 @@ function Codes({ back }) {
   const [made, setMade] = useState(null);
   const [list, setList] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [sureNo, setSureNo] = useState('');
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('activation_codes').select('*').order('created_at', { ascending: false }).limit(50);
@@ -206,13 +207,15 @@ function Codes({ back }) {
   const make = async () => {
     setErr('');
     if (phoneKey(phone).length < 9) return setErr('اكتب رقم الجوال كامل');
+    const has1 = !forAdmin && shops.find((s) => phoneKey(s.phone) === phoneKey(phone));
+    if (has1 && sureNo !== phone) { setSureNo(phone); return setErr(`هاد الرقم إله محل عنا: «${has1.name}». إذا بدك كود ثاني إله، اكبس كمان مرة.`); }
     setBusy(true);
     const { data, error } = forAdmin
       ? await supabase.rpc('new_admin_code', { p_phone: phone.trim() })
       : await supabase.rpc('new_shop_code', { p_phone: phone.trim(), p_type: type, p_trial: Number(trial), p_price: Number(price) || 0 });
     setBusy(false);
     if (error) return setErr(niceError(error));
-    setMade({ code: data, phone: phone.trim(), admin: forAdmin, type, trial }); setCopied(false); setPhone(''); setForAdmin(false); load();
+    setMade({ code: data, phone: phone.trim(), admin: forAdmin, type, trial, price: Number(price) || 0 }); setCopied(false); setPhone(''); setPrice(''); setSureNo(''); setForAdmin(false); load();
   };
   const msg = (c) => `أهلاً فيك بمعلّم 👋\nهاد كود التفعيل تبعك: ${c.code}\nافتح الرابط وسجّل برقم جوالك نفسه:\n${APP_LINK}`;
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch (e) {} };
@@ -254,7 +257,7 @@ function Codes({ back }) {
       {made ? <Notice kind="ok" text={`طلع الكود ✓  \u2066${made.code}\u2069`} /> : null}
       {made ? (
         <Card style={{ alignItems: 'center', borderWidth: 1.5, borderColor: C.accent }}>
-          <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>{made.admin ? 'كود حساب إدارة لـ ' : 'الكود الجديد لـ '}{'\u2066' + made.phone + '\u2069'}{made.admin ? '' : ` · ${CODE_TYPE_NAME[made.type]} · ${made.trial === '0' ? 'بدون تجربة' : `تجربة ${{ 7: 'أسبوع', 14: 'أسبوعين', 30: 'شهر' }[made.trial]}`}`}</T>
+          <T style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>{made.admin ? 'كود حساب إدارة لـ ' : 'الكود الجديد لـ '}{'\u2066' + made.phone + '\u2069'}{made.admin ? '' : ` · ${CODE_TYPE_NAME[made.type]} · ${made.trial === '0' ? 'بدون تجربة' : `تجربة ${{ 7: 'أسبوع', 14: 'أسبوعين', 30: 'شهر' }[made.trial]}`}${made.price > 0 ? ` · ${money(made.price)} باليوم` : ''}`}</T>
           {made.admin ? null : <T style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>بيشتغل مرة وحدة بس، لتاجر واحد، خلال يومين</T>}
           <T weight="bold" selectable style={{ fontSize: 34, letterSpacing: 3, textAlign: 'center', writingDirection: 'ltr' }}>{made.code}</T>
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
@@ -273,7 +276,7 @@ function Codes({ back }) {
           return (
             <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#F1F4F9' }}>
               <View style={{ flex: 1, gap: 2 }}>
-                <T weight="semibold" style={{ fontSize: 15, letterSpacing: 1 }}>{c.code}</T>
+                <T weight="semibold" style={{ fontSize: 15, letterSpacing: 1 }}>{'\u2066' + c.code + '\u2069'}</T>
                 <T style={{ fontSize: 12, color: C.muted }}>{'\u2066' + c.phone + '\u2069'} · {dateAr(c.created_at)}{c.kind === 'admin' ? ' · إدارة' : c.shop_type ? ` · ${CODE_TYPE_NAME[c.shop_type] || ''}` : ''}</T>
               </View>
               {label === 'بستنى' ? <Small title={sureId === c.id ? 'متأكد؟' : 'ألغيه'} color={C.red} bg={C.redSoft} onPress={() => cancel(c.id, c.code)} label={`ألغي الكود ${c.code}`} /> : null}
@@ -287,13 +290,15 @@ function Codes({ back }) {
 }
 
 // ───────────────────────── قائمة التجار
+let lastQ = ''; // البحث بيضل لما يرجع من صفحة التاجر
 function Shops({ back, shops, open }) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(lastQ);
+  useEffect(() => { lastQ = q; }, [q]);
   const [f, setF] = useState('all');
   const list = useMemo(() => (shops || []).filter((s) => (f === 'all' || s.status === f) && (!q || has(s.name, q) || has(s.owner_name, q) || phoneKey(s.phone).includes(phoneKey(q) || '##'))), [shops, q, f]);
   return (
     <Screen bg={C.page}>
-      <Head title="التجار" sub={`${(shops || []).length} محل`} onBack={back} />
+      <Head title="التجار" sub={`${(shops || []).length} محل`} onBack={() => { lastQ = ''; back(); }} />
       <View style={{ backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: C.lineSoft, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 }}>
         <I d="M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-4.3-4.3" color={C.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder="اسم المحل أو صاحبه أو رقمه" placeholderTextColor="#98A2B3" accessibilityLabel="دوّر على تاجر"
@@ -307,11 +312,12 @@ function Shops({ back, shops, open }) {
           <Pressable key={s.id} onPress={() => open(s.id)} accessibilityRole="button" accessibilityLabel={s.name}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: '#F1F4F9' }}>
             <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <T weight="semibold" style={{ color: C.accent, fontSize: 16, textAlign: 'center' }}>{s.name.trim()[0]}</T>
+              <T weight="semibold" style={{ color: C.accent, fontSize: 16, textAlign: 'center' }}>{initial(s.name)}</T>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <T weight="medium" style={{ fontSize: 15 }}>{s.name}</T>
-              <T style={{ fontSize: 12, color: C.muted }}>{s.owner_name} · {TYPES[s.shop_type] || ''} · اشتغل {nDays(s.days_week)} هالأسبوع</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{s.owner_name} · {'\u2066' + s.phone + '\u2069'}</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{TYPES[s.shop_type] || ''} · اشتغل {nDays(s.days_week)} هالأسبوع</T>
               <T style={{ fontSize: 12, color: Number(s.inv_today) ? C.green : C.muted }}>اليوم: {nInv(s.inv_today)} · {seenAgo(s.last_seen)}</T>
             </View>
             <View style={{ alignItems: 'flex-start', gap: 4 }}>
@@ -450,7 +456,7 @@ function ShopPage({ shop: s, back, reload }) {
             const [label, fg, bg] = STATUS[st];
             const on = s.status === st;
             return (
-              <Pressable key={st} disabled={on || !!busy} onPress={() => (st !== 'active' && sure !== st ? setSure(st) : update({ status: st === 'active' && s.status === 'off' && s.trial_until && daysLeft(s.trial_until) >= 0 ? 'trial' : st }, st === 'off' ? 'انوقف الحساب، التاجر ما بقدر يستعمل التطبيق' : `صار الحساب ${label}`, st, 'status'))}
+              <Pressable key={st} disabled={on || !!busy} onPress={() => (st !== 'active' && sure !== st ? setSure(st) : update({ status: st === 'active' && s.status === 'off' && s.trial_until && daysLeft(s.trial_until) >= 0 ? 'trial' : st }, st === 'off' ? 'انوقف الحساب، التاجر ما بقدر يستعمل التطبيق' : st === 'active' && s.status === 'off' && s.trial_until && daysLeft(s.trial_until) >= 0 ? 'رجع الحساب للتجربة، لسا ضايل منها' : `صار الحساب ${label}`, st, 'status'))}
                 accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`خلّي الحساب ${label}`}
                 style={{ flex: 1, minWidth: 90, paddingVertical: 11, borderRadius: 12, backgroundColor: on ? bg : '#fff', borderWidth: 1.5, borderColor: on ? fg : C.lineSoft, alignItems: 'center' }}>
                 <T weight="semibold" style={{ fontSize: 13, color: on ? fg : sure === st ? C.red : C.ink, textAlign: 'center' }}>{on ? `${label} ✓` : sure === st ? 'متأكد؟ اكبس كمان' : label}</T>
@@ -550,7 +556,7 @@ function Bills({ back, shops }) {
     <Screen bg={C.page}>
       <Head title="الدفعات" sub="فواتير التجار كل أسبوع (من السبت للجمعة)" onBack={back} />
       <Card>
-        <T style={{ fontSize: 13, color: C.muted }}>كل سبت اكبس هون عشان تطلع فواتير الأسبوع اللي خلص ({dateAr(ymd(lastWeek))}). التاجر بيندفع بس عن الأيام اللي باع فيها.</T>
+        <T style={{ fontSize: 13, color: C.muted }}>كل سبت اكبس هون عشان تطلع فواتير الأسبوع اللي خلص (من {dateAr(ymd(lastWeek))} لـ{dateAr(ymd(new Date(lastWeek.getFullYear(), lastWeek.getMonth(), lastWeek.getDate() + 6)))}). التاجر بيندفع بس عن الأيام اللي باع فيها.</T>
         <Button title="طلّع فواتير الأسبوع الماضي" onPress={build} loading={busy === 'build'} />
         {msg ? <Notice text={msg} kind="ok" /> : null}
         {err ? <Notice text={err} /> : null}

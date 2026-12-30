@@ -8,6 +8,8 @@ export function latin(s) {
 // اللي بنكتبه بخانة أرقام: "٢٫٥" أو "2,5" ← "2.5"
 export const numText = (s) => latin(s).replace(/[,،\u066B\u066C]/g, '.');
 
+// أول حرف للأيقونة: بيتخطّى الإيموجي (نص الإيموجي بيطلع مربع مكسور)
+export const initial = (s) => { const t = String(s || '').trim(); return (t.match(/[\p{L}\p{N}]/u) || Array.from(t))[0] || ''; };
 export function toNum(s) {
   let t = latin(s).replace(/[^\d.,،\u066B\-]/g, '');
   // 1,500 أو 12,000.50 (ملزوقة من برا): الفاصلة هون للآلاف
@@ -50,4 +52,4 @@ export function parseDate(s) {
 export const showDate = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${+m[3]}/${+m[2]}/${m[1]}` : ''; };
 export const longDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('ar-JO-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
 // بنحبس الاتجاه عشان التاريخ ما ينقلب جوّا الجملة العربية
-export const DATE_HINT = 'اكتب التاريخ زي هيك: \u206615/6/2027\u2069';
+export const DATE_HINT = 'اكتب التاريخ زي هيك: \u206615/' + (new Date().getMonth() || 12) + '/' + (new Date().getFullYear() - (new Date().getMonth() ? 0 : 1)) + '\u2069';

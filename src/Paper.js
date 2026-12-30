@@ -50,7 +50,8 @@ export function PrintedReceipt({ sale, shopName, cur }) {
             ))}
             {more > 0 ? <T style={{ fontSize: 12, color: C.muted }}>+ {more} كمان</T> : null}
             <Dash />
-            {Number(sale.discount) > 0 ? <Row a="خصم" b={money(-Number(sale.discount), cur)} /> : null}
+            {Number(sale.discount) - Number(sale.pointsOff || 0) > 0.004 ? <Row a="خصم" b={money(-(Number(sale.discount) - Number(sale.pointsOff || 0)), cur)} /> : null}
+            {Number(sale.pointsOff) > 0 ? <Row a="نقاط الزبون" b={money(-Number(sale.pointsOff), cur)} /> : null}
             <Row strong a="المجموع" b={money(sale.total, cur)} />
           </View>
           <Svg width="100%" height={9} viewBox="0 0 240 9" preserveAspectRatio="none"><Path d={`M0 0H240V1${Array.from({ length: 20 }, (_, i) => `L${234 - i * 12} 9L${228 - i * 12} 1`).join('')}Z`} fill="#fff" /></Svg>

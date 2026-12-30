@@ -5,7 +5,7 @@ import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count } from '../store';
 import { SearchBox, Card } from './Inventory';
 import { TextInput } from '../Input';
-import { has } from '../text';
+import { has, initial } from '../text';
 
 export const canSuppliers = (can) => can('stock') || can('expense') || can('reports');
 
@@ -68,7 +68,7 @@ export function SuppliersList({ openSupplier, newSupplier, toCustomers }) {
               <Pressable key={s.supplier_id} onPress={() => openSupplier(s.supplier_id)} accessibilityRole="button" accessibilityLabel={`${s.name} ${b}`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < shown.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
                 <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: b > 0 ? '#FFEDD5' : C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <T weight="semibold" style={{ color: b > 0 ? '#C2410C' : C.accent }}>{s.name.slice(0, 1)}</T>
+                  <T weight="semibold" style={{ color: b > 0 ? '#C2410C' : C.accent }}>{initial(s.name)}</T>
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{s.name}</T>

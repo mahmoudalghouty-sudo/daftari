@@ -177,7 +177,7 @@ function ShopEdit({ back }) {
               <T style={{ fontSize: 14 }}>بتبيع كراتين كاملة كمان؟</T>
               <T style={{ fontSize: 12, color: C.muted }}>شغّلها لو بتبيع جملة، بيطلعلك سعر الكرتونة وزرها بالكاشير</T>
             </View>
-            <View style={{ width: 50, height: 30, borderRadius: 99, backgroundColor: sellPack ? C.brand : '#CBD3E1', justifyContent: 'center', paddingHorizontal: 3, alignItems: sellPack ? 'flex-start' : 'flex-end' }}><View style={{ width: 24, height: 24, borderRadius: 99, backgroundColor: '#fff' }} /></View>
+            <View style={{ width: 50, height: 30, borderRadius: 99, backgroundColor: sellPack ? C.brand : '#CBD3E1', justifyContent: 'center', paddingHorizontal: 3, alignItems: sellPack ? 'flex-end' : 'flex-start' }}><View style={{ width: 24, height: 24, borderRadius: 99, backgroundColor: '#fff' }} /></View>
           </Pressable>
         ) : null}
       </Card>
@@ -527,7 +527,7 @@ function Billing({ back }) {
         )}
         <T style={{ fontSize: 13, color: '#D9D9EC' }}>
           {price > 0 ? `السعر ${money(price)} عن كل يوم بتبيع فيه` : 'السعر اليومي بتتفق عليه مع إدارة معلّم'}
-          {week ? ` · هالأسبوع بعت ${nDays(week.days)}` : ''}
+          {week ? (Number(week.days) > 0 ? ` · هالأسبوع بعت ${nDays(week.days)}` : ' · هالأسبوع لسا ما بعت') : ''}
           {week && price > 0 && shop.status !== 'trial' ? ` = ${money(week.days * price)}` : ''}
         </T>
       </View>

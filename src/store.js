@@ -197,3 +197,12 @@ export function offerLabel(o, cur, products) {
   if (o.kind === 'second') return Number(o.percent) === 50 ? 'التانية بنص السعر' : `التانية بخصم ${Number(o.percent)}%`;
   return `خصم ${Number(o.percent)}%`;
 }
+
+// كم بيرجع للزبون: حصة اللي رجع من المدفوع، ولو رجّع الفاتورة كلها بيطلع المدفوع بالضبط (نفس حساب السيرفر)
+export function returnMoney(sale, items, returnedOf, before, ret) {
+  if (!items.some((it) => ret[it.id] > 0)) return 0;
+  const line = (it) => Math.round((it.unit_price != null && it.unit_qty != null ? Number(it.unit_qty) * Number(it.unit_price) : Number(it.qty) * Number(it.price)) * 100 + 1e-6) / 100;
+  const part = items.reduce((a, it) => a + (line(it) * (returnedOf(it.id) + (ret[it.id] || 0))) / Number(it.qty), 0);
+  const ratio = Number(sale.subtotal) > 0 ? Number(sale.total) / Number(sale.subtotal) : 1;
+  return Math.max(0, Math.round((part * ratio - before) * 100 + 1e-6) / 100);
+}

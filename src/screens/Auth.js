@@ -1,5 +1,5 @@
 import { CurrencyPicker } from '../CurrencyPicker';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
 import { C, T, Screen, BackButton, Title, Steps, Field, Button, LinkText, Notice, Svg, Path } from '../ui';
 import { Logo } from '../Logo';
@@ -44,11 +44,13 @@ export function Welcome({ go }) {
   );
 }
 
-export function Login({ go }) {
+const BLOCKED = 'حسابك مش مربوط بمحل هلأ. لو إنت كاشير، صاحب المحل وقّف حسابك؛ احكي معه.';
+export function Login({ go, blocked }) {
   const [phone, setPhone] = useState('');
   const [pass, setPass] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  useEffect(() => { if (blocked && Date.now() - blocked < 60000) setErr(BLOCKED); }, [blocked]);
 
   async function submit() {
     setErr('');
@@ -63,7 +65,7 @@ export function Login({ go }) {
     setBusy(false);
     if ((!m || !m.length) && !(adm && adm.length)) {
       await supabase.auth.signOut();
-      setErr('حسابك مش مربوط بمحل هلأ. لو إنت كاشير، صاحب المحل وقّف حسابك؛ احكي معه.');
+      setErr(BLOCKED);
     }
   }
 
@@ -192,7 +194,7 @@ export function ShopInfo({ go, draft, setDraft }) {
   }
   return (
     <Screen narrow>
-      <Steps n={1} onBack={() => go('signup')} />
+      <Steps n={1} of={draft.codeType ? 2 : 3} onBack={() => go('signup')} />
       <Title title="عرّفنا على محلك" sub="الاسم رح يطلع على الفواتير" />
       {draft.codeType ? <CodeTypeCard type={draft.codeType} /> : null}
       <View style={{ gap: 14 }}>
@@ -284,7 +286,7 @@ export function Currency({ go, draft, setDraft, onRegistered }) {
 
   return (
     <Screen narrow>
-      <Steps n={3} onBack={() => go(draft.codeType ? 'shopInfo' : 'shopType')} />
+      <Steps n={draft.codeType ? 2 : 3} of={draft.codeType ? 2 : 3} onBack={() => go(draft.codeType ? 'shopInfo' : 'shopType')} />
       <Title title="العملة" sub="بتقدر تغيّرها بعدين من الإعدادات" />
       <View style={{ gap: 10 }}>
         <T weight="semibold" style={{ fontSize: 14 }}>بأي عملة بتبيع؟</T>

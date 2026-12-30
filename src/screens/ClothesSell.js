@@ -210,7 +210,7 @@ export function ModelSheet({ p, close, onAdd, addLabel = 'ضيف للفاتور�
 
   async function saveNotify() {
     setErr('');
-    if (!cust) return setErr('اختار الزبون');
+    if (!cust) return setErr('اختار الزبون من القائمة، ولو جديد اكبس «+ زبون جديد» وبعدها «ضيفه»');
     const { error } = await supabase.from('size_requests').insert({ shop_id: shop.id, customer_id: cust.customer_id, product_id: p.id, variant_id: v ? v.id : null, wanted: vName(color, size) });
     if (error) return setErr(niceError(error));
     play('success');
@@ -579,7 +579,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
     const extra = { change: m === 'cash' && given ? change : null, customerName: m === 'debt' ? cust.name : null, customerPhone: cust ? cust.phone : null, gift,
-      items: lines.map((l) => ({ name: l.name, qty: l.n, price: l.price })), discount: Math.round((d + offerSaved + pt.off) * 100) / 100, credit_used: cr };
+      items: lines.map((l) => ({ name: l.name, qty: l.n, price: l.price })), discount: Math.round((d + offerSaved + pt.off) * 100) / 100, pointsOff: pt.off, credit_used: cr };
     if (res.offline) { takeStock(items); return onPaid({ offline: true, total, method: m, transfer_status: arrived ? 'confirmed' : 'pending', ...extra }); }
     let sale = null;
     try { ({ data: sale } = await supabase.from('sales').select('*').eq('id', res.id).single()); } catch (e) {}

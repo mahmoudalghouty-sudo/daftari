@@ -62,6 +62,7 @@ export default function App() {
   const [draft, setDraft] = useState(EMPTY);
   const [shop, setShop] = useState(null);
   const [member, setMember] = useState(null);
+  const [blocked, setBlocked] = useState(0); // كاشير وقّفه صاحب المحل وحسابه لسا محفوظ على الجهاز
   const [askOut, setAskOut] = useState(false);
   const [outBusy, setOutBusy] = useState(false);
 
@@ -82,6 +83,7 @@ export default function App() {
         // حساب إدارة بس (بدون محل)
         const { data: a } = await supabase.from('admins').select('user_id').eq('user_id', user.id).limit(1);
         if (a && a.length) { setScreen('admin'); return { admin: true }; }
+        if (saved && !error) { setBlocked(Date.now()); setScreen('login'); await supabase.auth.signOut(); }
       }
       return m;
     } catch (e) { markOffline(); return saved; }
@@ -128,7 +130,7 @@ export default function App() {
   const p = { go: setScreen, draft, setDraft, shop, member };
   const screens = {
     welcome: <Welcome {...p} />,
-    login: <Login {...p} />,
+    login: <Login {...p} blocked={blocked} />,
     signup: <Signup {...p} onRegistered={async () => { await supabase.rpc('accept_terms'); await loadShop(); setDraft(EMPTY); }} />,
     shopInfo: <ShopInfo {...p} />,
     shopType: <ShopType {...p} />,

@@ -289,7 +289,7 @@ export function ModelEditor({ item, close }) {
             <SizeCells sizes={sizes} render={(s) => <TextInput value={sizePrice[s] ?? ''} onChangeText={(t) => setSizePrice({ ...sizePrice, [s]: t.replace(/[^\d.]/g, '') })} keyboardType="decimal-pad" placeholder={sell || '0'} placeholderTextColor="#B4BFD0" accessibilityLabel={`سعر مقاس ${s}`} style={[cell, { borderColor: C.lineSoft }]} />} />
           </View>
         ) : null}
-        <Field label="نبّهني لما يضل من الموديل كله" value={alert} onChangeText={setAlert} ltr keyboardType="number-pad" />
+        <Field label="نبّهني لما يضل من الموديل كله" value={alert} onChangeText={(t) => setAlert(t.replace(/\D/g, ''))} ltr keyboardType="number-pad" />
       </View>
       <Notice text={err} />
       <Button title={item ? 'احفظ التعديل' : 'احفظ الموديل'} onPress={save} loading={busy} />

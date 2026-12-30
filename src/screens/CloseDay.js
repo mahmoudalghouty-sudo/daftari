@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Pressable, ActivityIndicator, Linking } from 'react-native';
-import { C, F, T, Screen, BackButton, Button, Notice, Field } from '../ui';
+import { C, F, T, Screen, BackButton, Button, Notice, Field, useClear } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, count, fit } from '../store';
 import { Stage } from '../stage';
@@ -17,7 +17,7 @@ const Line = ({ label, value, strong }) => (
 const Box = ({ children, style }) => <View style={[{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, padding: 16, gap: 10 }, style]}>{children}</View>;
 
 // تسكير اليوم: عدّ الدرج ومقارنته باللي المفروض يكون
-export function CloseDay({ close }) {
+export function CloseDay({ close, home }) {
   const { shop, member, cur } = useShop();
   const [st, setSt] = useState(null);
   const [err, setErr] = useState('');
@@ -26,6 +26,7 @@ export function CloseDay({ close }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
+  useClear(setErr, [counted, left]);
 
   const load = useCallback(async () => {
     setErr('');
@@ -79,7 +80,7 @@ export function CloseDay({ close }) {
           <T style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>بتشيل معك {money(done.take, cur)} · وتركت {money(done.left, cur)} لبكرا</T>
         </View>
         <Button title="ابعت الملخص واتساب" kind="secondary" onPress={() => Linking.openURL(`https://wa.me/?text=${encodeURIComponent(msg)}`)} />
-        <Button title="رجوع للرئيسية" onPress={close} />
+        <Button title="رجوع للرئيسية" onPress={home || close} />
       </Screen>
     ));
   }
@@ -96,7 +97,7 @@ export function CloseDay({ close }) {
               <Chip label="كاش" value={money(st.cash_sales, cur)} fg={C.green} bg={C.greenSoft} />
               <Chip label="دين" value={money(st.debt_sales, cur)} fg="#B45309" bg="#FFF4E5" />
             </View>
-            <Line label={`المجموع${Number(st.returns_cash) > 0 ? ' قبل المرتجعات' : ''} · ${count(st.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')}`} value={money(Number(st.cash_sales) + Number(st.transfer_sales) + Number(st.debt_sales), cur)} />
+            <Line label={`${shop.shop_type === 'clothes' ? 'المجموع بدون العربون والتبديل' : `المجموع${Number(st.returns_cash) > 0 ? ' قبل المرتجعات' : ''}`} · ${count(st.invoices, 'فاتورة وحدة', 'فاتورتين', 'فواتير', 'فاتورة')}`} value={money(Number(st.cash_sales) + Number(st.transfer_sales) + Number(st.debt_sales), cur)} />
           </Box>
           <Box>
             <T weight="semibold" style={{ fontSize: 16 }}>المفروض يكون بالدرج</T>
@@ -104,11 +105,13 @@ export function CloseDay({ close }) {
             <Line label="+ بيع كاش" value={money(st.cash_sales, cur)} />
             <Line label="+ دفعات ديون كاش" value={money(st.debt_cash, cur)} />
             {Number(st.deposits_cash) > 0 ? <Line label="+ عربون كاش" value={money(st.deposits_cash, cur)} /> : null}
+            {Number(st.supplier_refund_cash) > 0 ? <Line label="+ مصاري رجعت من مورد" value={money(st.supplier_refund_cash, cur)} /> : null}
             <Line label="− مصاريف من الدرج" value={money(st.expenses_cash, cur)} />
             {Number(st.supplier_cash) > 0 ? <Line label="− دفعات للموردين" value={money(st.supplier_cash, cur)} /> : null}
             <Line label="− مرتجعات كاش" value={money(st.returns_cash, cur)} />
             {Number(st.credit_refunds_cash) > 0 ? <Line label="− عربون ورصيد رجّعته كاش" value={money(st.credit_refunds_cash, cur)} /> : null}
             <Line label="المفروض" value={money(expected, cur)} strong />
+            {expected < 0 ? <T style={{ fontSize: 12, color: '#9A3412', lineHeight: 19 }}>طلع من الدرج أكتر من اللي انسجّل فيه. يا إما في دفعة كانت من جيبك، يا إما في كاش ما انسجّل.</T> : null}
           </Box>
           <Box>
             <T weight="semibold" style={{ fontSize: 16 }}>كم عدّيت بالدرج؟</T>
@@ -124,7 +127,7 @@ export function CloseDay({ close }) {
           </Box>
           <Box>
             <Field label="كم بتترك بالدرج لبكرا؟" value={left} onChangeText={setLeft} amount={cur} placeholder="0" keyboardType="decimal-pad" ltr />
-            {take !== null ? <Line label="بتشيل معك" value={money(take, cur)} /> : null}
+            {take !== null ? (take < 0 ? <T style={{ fontSize: 13, color: C.red }}>هاد أكتر من اللي عدّيته</T> : <Line label="بتشيل معك" value={money(take, cur)} />) : null}
           </Box>
           <Notice text={err} />
           <Button title="سكّر اليوم" onPress={save} loading={busy} />

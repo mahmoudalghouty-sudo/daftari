@@ -9,6 +9,7 @@ const METHOD = { cash: 'كاش', transfer: 'تحويل', debt: 'دين' };
 const methodOf = (s) => (Number(s.credit_used) > 0 && Number(s.credit_used) >= Number(s.total) ? 'من الرصيد' : METHOD[s.method] || '');
 const when = (s) => new Date(s || Date.now()).toLocaleString('ar-JO-u-nu-latn', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
+const disc = (s) => Math.round((Number(s.discount || 0) - Number(s.pointsOff || 0)) * 100) / 100; // بدون قيمة النقاط
 const xDays = (shop) => (shop.shop_type === 'clothes' && Number(shop.exchange_days) > 0 ? `التبديل خلال ${shop.exchange_days} أيام مع الفاتورة` : '');
 export function receiptText(shop, sale, items) {
   const cur = shop.currency;
@@ -24,7 +25,8 @@ export function receiptText(shop, sale, items) {
     ...items.map((it) => `${it.name}\n   ${qtyTxt(it)} × ${money(it.price, cur)} = ${money(lineT(it), cur)}`),
     '────────────',
   ];
-  if (Number(sale.discount) > 0) lines.push(`خصم: ${money(sale.discount, cur)}`);
+  if (disc(sale) > 0) lines.push(`خصم: ${money(disc(sale), cur)}`);
+  if (Number(sale.pointsOff) > 0) lines.push(`نقاط الزبون: ${money(sale.pointsOff, cur)}`);
   lines.push(`المجموع: ${money(sale.total, cur)}`);
   if (Number(sale.credit_used) > 0) lines.push(`من الرصيد: ${money(sale.credit_used, cur)} · دفع ${money(Number(sale.total) - Number(sale.credit_used), cur)}`);
   lines.push(`الدفع: ${methodOf(sale)}`);
@@ -54,7 +56,7 @@ h1{font-size:17px;text-align:center;margin:4px 0}.c{text-align:center}.s{font-si
 td{padding:4px 0;border-bottom:1px dashed #999;vertical-align:top}.n{text-align:left;white-space:nowrap}.t{font-size:16px;font-weight:bold}hr{border:0;border-top:1px dashed #000}</style></head>
 <body><h1>${esc(shop.name)}</h1><div class="c">${sale.invoice_no ? 'فاتورة رقم ' + esc(sale.invoice_no) : ''}<br>${esc(when(sale.created_at))}</div><hr>
 <table>${rows}</table>
-${gift ? '<p class="c t">فاتورة هدية</p>' : `${Number(sale.discount) > 0 ? `<p>خصم: ${esc(money(sale.discount, cur))}</p>` : ''}
+${gift ? '<p class="c t">فاتورة هدية</p>' : `${disc(sale) > 0 ? `<p>خصم: ${esc(money(disc(sale), cur))}</p>` : ''}${Number(sale.pointsOff) > 0 ? `<p>نقاط الزبون: ${esc(money(sale.pointsOff, cur))}</p>` : ''}
 <p class="t">المجموع: ${esc(money(sale.total, cur))}</p>${Number(sale.credit_used) > 0 ? `<p>من الرصيد: ${esc(money(sale.credit_used, cur))}</p>` : ''}<p>الدفع: ${esc(methodOf(sale))}</p>`}
 ${xDays(shop) ? `<p class="c s">${esc(xDays(shop))}</p>` : ''}
 <hr><p class="c">${gift ? 'هدية حلوة' : 'شكراً لزيارتكم'}</p><script>window.onload=function(){window.print();setTimeout(function(){window.close()},500)}</script></body></html>`;

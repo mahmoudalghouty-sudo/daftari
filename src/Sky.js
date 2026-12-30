@@ -13,7 +13,8 @@ const LOOK = {
   sunset: ['linear-gradient(200deg,#1B1B3A 30%,#46305F 72%,#8A4A5C 100%)', 'rgba(240,134,72,.62)', '#FFB26B'],
   night: ['linear-gradient(200deg,#15152F 25%,#1F1F48 70%,#2C2C63 100%)', 'rgba(170,176,240,.30)', '#F4EFD9'],
 };
-const STARS = [[8, 14, 3], [17, 40, 2], [30, 10, 2], [38, 30, 3], [46, 14, 2], [25, 58, 2], [55, 26, 2], [6, 66, 2]];
+// بس بالزاوية الفاضية فوق: نجمة جنب رقم بتنقرا فاصلة
+const STARS = [[8, 9, 3], [17, 20, 2], [30, 7, 2], [37, 19, 3], [46, 9, 2], [25, 14, 2], [5, 24, 2]];
 
 export function Sky() {
   const k = skyNow(); const [bg, glow, disc] = LOOK[k]; const night = k === 'night';

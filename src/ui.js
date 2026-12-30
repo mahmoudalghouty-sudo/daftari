@@ -54,6 +54,15 @@ export function Split({ a, b, bWidth }) {
     </View>
   );
 }
+// إشي طلع جديد تحت: الصفحة بتنزل لحالها لحد ما يبين
+export function Reveal({ children, on }) {
+  const box = useRef(null);
+  useEffect(() => {
+    const t = setTimeout(() => { const el = box.current; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: motionOn() ? 'smooth' : 'auto' }); }, 60);
+    return () => clearTimeout(t);
+  }, [on]);
+  return <View ref={box}>{children}</View>;
+}
 // رسالة الخطأ بتروح أول ما التاجر يصلّح اللي كاتبه
 export const useClear = (set, on) => useEffect(() => { set(''); }, on);
 
@@ -106,14 +115,14 @@ export function Title({ title, sub }) {
   );
 }
 
-export function Steps({ n, onBack }) {
+export function Steps({ n, of = 3, onBack }) {
   return (
     <View style={s.rowCenter}>
       <BackButton onPress={onBack} />
       <View style={{ flex: 1, gap: 6, marginEnd: 14 }}>
-        <T style={{ fontSize: 12, color: C.muted }}>خطوة {n} من 3</T>
+        <T style={{ fontSize: 12, color: C.muted }}>خطوة {n} من {of}</T>
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          {[1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 99, backgroundColor: i <= n ? C.brand : C.lineSoft }} />)}
+          {Array.from({ length: of }, (_, i) => i + 1).map((i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 99, backgroundColor: i <= n ? C.brand : C.lineSoft }} />)}
         </View>
       </View>
     </View>

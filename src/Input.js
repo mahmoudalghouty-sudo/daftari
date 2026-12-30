@@ -15,7 +15,7 @@ export function TextInput({ onChangeText, amount, ...p }) {
   const change = (t) => {
     let v = fix(t);
     if (p.keyboardType === 'phone-pad') v = v.replace(/[^\d+\s()-]/g, '');
-    else if (p.keyboardType === 'decimal-pad' || p.keyboardType === 'numeric') v = v.replace(/-/g, '');
+    else if (p.keyboardType === 'decimal-pad' || p.keyboardType === 'numeric') v = v.replace(/[^\d.]/g, '');
     if (amount && !MILS.includes(amount)) {
       if (/[,،\u066C]/.test(t)) comma.current = true;
       if (!v.includes('.')) comma.current = false;

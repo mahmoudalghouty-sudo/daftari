@@ -300,7 +300,7 @@ export function Damaged({ close }) {
         {p ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.page, borderRadius: 14, padding: 12, gap: 10 }}>
             <View style={{ flex: 1 }}><T weight="semibold">{p.name}</T><Muted>ضايل {fmtQty(p, p.qty)}</Muted></View>
-            <Pressable onPress={() => setP(null)} accessibilityRole="button"><T style={{ color: C.accent, fontSize: 13 }}>غيّر</T></Pressable>
+            <Pressable onPress={() => setP(null)} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 10, marginVertical: -10, justifyContent: 'center' }}><T style={{ color: C.accent, fontSize: 13 }}>غيّر</T></Pressable>
           </View>
         ) : <ProductFind onPick={setP} />}
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -403,7 +403,7 @@ export function Reorder({ close }) {
                   </Pressable>
                   <View style={{ flex: 1 }}>
                     <T weight="medium" style={{ fontSize: 14 }}>{r.name}</T>
-                    <Muted>ضايل {fmtQty(r, r.qty)}{r.perWeek > 0 ? ` · بينباع ${Math.round(r.perWeek * 10) / 10} بالأسبوع` : ' · قرّب يخلص'}</Muted>
+                    <Muted>ضايل {fmtQty(r, r.qty)}{r.perWeek > 0 ? ` · بينباع ${Math.round(r.perWeek * 10) / 10} بالأسبوع` : Number(r.qty) <= 0 ? ' · خلص' : ' · قرّب يخلص'}</Muted>
                   </View>
                   <TextInput value={st.n} onChangeText={(t) => setPick((x) => ({ ...x, [r.product_id]: { ...st, n: t } }))} keyboardType="decimal-pad" accessibilityLabel={`كمية ${r.name}`}
                     style={{ width: 54, height: 40, borderRadius: 11, borderWidth: 1, borderColor: C.line, textAlign: 'center', fontFamily: F.semibold, fontSize: 15, color: C.ink, outlineStyle: 'none' }} />
@@ -460,7 +460,7 @@ export function SupplierReturn({ close }) {
         <Head title="ترجيع للمورد" close={close} />
         <Box style={{ alignItems: 'center' }}>
           <T weight="bold" style={{ fontSize: 22 }}>رجّعت البضاعة ✓</T>
-          <T style={{ color: C.muted }}>{money(done, cur)} {refund === 'debt' ? `انخصمت من دينك لـ${s ? s.name : 'المورد'}` : 'رجعولك مصاري'}</T>
+          <T style={{ color: C.muted }}>{money(done, cur)} {refund === 'debt' ? `انخصمت من دينك لـ${s ? s.name : 'المورد'}` : refund === 'cash' ? 'رجعولك كاش، وانضافوا على الدرج' : 'رجعولك تحويل'}</T>
         </Box>
         <Button title="تمام" onPress={close} />
       </Screen>
@@ -484,7 +484,7 @@ export function SupplierReturn({ close }) {
                 <Muted style={num(it.q) > Number(it.p.qty) ? { color: '#B45309' } : null}>الموجود عندك {Number(it.p.qty) > 0 ? fmtQty(it.p, it.p.qty) : 'صفر'}{num(it.q) > Number(it.p.qty) ? ' بس، تأكد من العدد' : ''}</Muted>
               </View>
               <T weight="bold">{money(num(it.q) * num(it.cost), cur)}</T>
-              <Pressable onPress={() => setItems((l) => l.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`شيل ${it.p.name}`} style={{ paddingHorizontal: 8 }}><T style={{ color: C.red }}>×</T></Pressable>
+              <Pressable onPress={() => setItems((l) => l.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`شيل ${it.p.name}`} style={{ width: 44, height: 44, marginVertical: -8, alignItems: 'center', justifyContent: 'center' }}><T style={{ color: C.red, fontSize: 18 }}>×</T></Pressable>
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}><Field label="كم؟" value={it.q} onChangeText={(t) => setItems((l) => l.map((x, j) => (j === i ? { ...x, q: t } : x)))} ltr keyboardType="decimal-pad" /></View>
@@ -498,7 +498,7 @@ export function SupplierReturn({ close }) {
       </Box>
       <Box>
         <H>كيف بيرجعلك حقها؟</H>
-        <Pills items={[['debt', 'من الدين اللي عليك'], ['cash', 'رجّعلي مصاري']]} value={refund} onChange={setRefund} />
+        <Pills items={[['debt', 'من الدين اللي عليك'], ['cash', 'كاش للدرج'], ['transfer', 'تحويل']]} value={refund} onChange={setRefund} />
         {refund === 'debt' && s ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: C.greenSoft, borderRadius: 12, padding: 12 }}><T style={{ color: '#166534' }}>دينك عنده بيصير</T><T weight="bold" style={{ color: C.green }}>{money(Number(s.balance) - total, cur)}</T></View> : null}
       </Box>
       <Notice text={err} />
@@ -558,8 +558,8 @@ export function Prices({ close }) {
           <Pills items={[['', 'كل الأصناف'], ...categories.map((c) => [c.id, c.name])]} value={cat} onChange={setCat} />
           <Pills items={[['up', 'زيد'], ['down', 'نزّل']]} value={up ? 'up' : 'down'} onChange={(x) => setUp(x === 'up')} />
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
-            <View style={{ flex: 1 }}><Field label="بكم؟" value={v} onChangeText={setV} ltr keyboardType="decimal-pad" /></View>
-            <View style={{ flex: 1 }}><Pills items={[['pct', 'نسبة %'], ['abs', 'مبلغ']]} value={pct ? 'pct' : 'abs'} onChange={(x) => setPct(x === 'pct')} /></View>
+            <View style={{ flex: 1, minWidth: 80 }}><Field label="بكم؟" value={v} onChangeText={setV} ltr keyboardType="decimal-pad" /></View>
+            <View style={{ flexShrink: 0 }}><Pills items={[['pct', 'نسبة %'], ['abs', 'مبلغ']]} value={pct ? 'pct' : 'abs'} onChange={(x) => setPct(x === 'pct')} /></View>
           </View>
           <View style={{ backgroundColor: C.page, borderRadius: 14, paddingHorizontal: 12 }}>
             {(applied ? done.rows : affected.map((p) => ({ id: p.id, name: p.name, old: Number(p.sell_price), now: calc(p) }))).slice(0, allRows ? 999 : 4).map((p) => (
@@ -573,7 +573,7 @@ export function Prices({ close }) {
           </View>
           <Pressable onPress={() => setRnd(!rnd)} accessibilityRole="checkbox" accessibilityState={{ checked: rnd }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: rnd ? C.brand : '#fff', borderWidth: rnd ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>{rnd ? <I d="M5 12l5 5 9-10" size={14} color="#fff" w={3} /> : null}</View>
-            <T style={{ fontSize: 14 }}>دوّر السعر لأقرب نص (زي 8 بدل 7.7). بالأصناف الرخيصة الفرق ببين أكتر.</T>
+            <T style={{ fontSize: 14 }}>دوّر السعر {up ? 'لفوق' : 'لتحت'} لأقرب نص ({up ? 'زي 8 بدل 7.7' : 'زي 7.5 بدل 7.7'}). بالأصناف الرخيصة الفرق ببين أكتر.</T>
           </Pressable>
           <Notice text={err} /><Notice kind="ok" text={ok} />
           <Button title={applied ? 'تطبّق ✓' : sure === key ? `متأكد؟ اكبس كمان مرة وبتتغيّر الأسعار` : `طبّق على ${count(affected.length, 'صنف واحد', 'صنفين', 'أصناف', 'صنف')}`} onPress={apply} loading={busy} disabled={!affected.length || applied} />

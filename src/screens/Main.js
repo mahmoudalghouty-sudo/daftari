@@ -195,7 +195,7 @@ function Tabs({ onSignOut, openAdmin }) {
   else if (tool === 'loyalty') body = <Loyalty close={back} />;
   else if (tool === 'activity') body = <Activity close={back} />;
   else if (tool === 'export') body = <Export close={back} />;
-  else if (closeDay) body = <CloseDay close={() => go(tab === 'more' ? 'more' : 'home')} />;
+  else if (closeDay) body = <CloseDay close={() => go(tab === 'more' ? 'more' : 'home')} home={() => go('home')} />;
   else if (offersView) body = <Offers close={() => setOffersView(false)} />;
   else if (tab === 'more' && reports) body = <Reports close={() => setReports(false)} />;
   else if (tab === 'more' && settings) body = <Settings close={() => setSettings(false)} onSignOut={onSignOut} />;

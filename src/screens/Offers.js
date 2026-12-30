@@ -5,7 +5,7 @@ import { C, F, T, Screen, BackButton, Button, Notice, Field } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, isWeight, offerLabel } from '../store';
 import { TextInput } from '../Input';
-import { has, best, parseDate, longDate, DATE_HINT } from '../text';
+import { has, best, parseDate, showDate, longDate, DATE_HINT } from '../text';
 
 const Box = ({ children, style }) => <View style={[{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 1, borderColor: C.lineSoft, padding: 16, gap: 12 }, style]}>{children}</View>;
 const TYPES = [['bundle', 'كمية بسعر', '3 بـ10'], ['second', 'التانية أرخص', 'بنص السعر'], ['percent', 'خصم %', 'صنف أو قسم']];
@@ -64,6 +64,7 @@ export function Offers({ close }) {
     if (kind !== 'percent' && target.type !== 'product') return setErr('هاد النوع على صنف واحد بس');
     if ((kind === 'bundle' || kind === 'second') && prod && isWeight(prod)) return setErr('هاد العرض للأصناف اللي بتنباع بالحبة');
     if (kind === 'bundle' && (num(qty) < 2 || !(num(price) > 0))) return setErr(W('اكتب كم حبة وبكم مع بعض'));
+    if (kind === 'bundle' && prod && num(price) >= num(qty) * sp) return setErr('هيك العرض مش أرخص من السعر العادي، نزّل السعر');
     if (kind !== 'bundle' && !(num(pct) > 0 && num(pct) <= 100)) return setErr(num(pct) > 100 ? 'نسبة الخصم ما بتزيد عن 100' : 'اكتب نسبة الخصم');
     if (ends.trim() && !parseDate(ends)) return setErr(DATE_HINT);
     if (ends.trim() && new Date(parseDate(ends) + 'T23:59:59') < new Date()) return setErr('هاد التاريخ راح، اختار يوم جاي');
@@ -82,6 +83,7 @@ export function Offers({ close }) {
   }
   useEffect(() => { setErr(''); if (target || q || price) setOk(''); }, [kind, target, q, price, pct, qty, ends]);
   const [stopping, setStopping] = useState(null);
+  useEffect(() => { if (!stopping) return undefined; const t = setTimeout(() => setStopping(null), 5000); return () => clearTimeout(t); }, [stopping]);
   async function stop(o) {
     if (stopping !== o.id) return setStopping(o.id);
     await supabase.from('offers').update({ active: false }).eq('id', o.id);
@@ -130,7 +132,7 @@ export function Offers({ close }) {
             {TYPES.map(([id, label, sub]) => {
               const on = kind === id;
               return (
-                <Pressable key={id} onPress={() => { setKind(id); if (id !== 'percent' && target && target.type === 'category') setTarget(null); if (id === 'second') setPct('50'); if (id === 'percent') setPct('10'); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                <Pressable key={id} onPress={() => { setKind(id); setOk(''); if (id !== 'percent' && target && target.type === 'category') setTarget(null); if (id === 'second') setPct('50'); if (id === 'percent') setPct('10'); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
                   style={{ flex: 1, minHeight: 72, borderRadius: 16, borderWidth: 1.5, borderColor: on ? C.accent : C.lineSoft, backgroundColor: on ? C.accentSoft : '#fff', alignItems: 'center', justifyContent: 'center', gap: 2, padding: 6 }}>
                   <T weight="semibold" style={{ fontSize: 14, color: on ? C.accent : C.ink, textAlign: 'center' }}>{label}</T>
                   <T style={{ fontSize: 11, color: on ? C.accent : C.muted, textAlign: 'center' }}>{sub}</T>
@@ -143,7 +145,7 @@ export function Offers({ close }) {
           {target ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.accentSoft, borderRadius: 14, padding: 12 }}>
               <T weight="semibold" style={{ flex: 1, fontSize: 15, color: C.accent }}>{target.type === 'category' ? `قسم ${target.name}` : target.name}{prod ? ` · ${money(sp, cur)}` : ''}</T>
-              <Pressable onPress={() => setTarget(null)} accessibilityRole="button"><T style={{ fontSize: 13, color: C.accent }}>غيّر</T></Pressable>
+              <Pressable onPress={() => setTarget(null)} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 10, marginVertical: -12, justifyContent: 'center' }}><T style={{ fontSize: 13, color: C.accent }}>غيّر</T></Pressable>
             </View>
           ) : (
             <>
@@ -175,7 +177,7 @@ export function Offers({ close }) {
             <Field label={kind === 'second' ? W('خصم كم % على الحبة التانية؟') : 'كم % الخصم؟'} value={pct} onChangeText={setPct} ltr keyboardType="decimal-pad" />
           )}
           {hint ? <Notice kind={hint[0] === 'ok' ? 'ok' : 'error'} text={W(hint[1])} /> : null}
-          <Field label="لحد إمتى؟ (اختياري)" value={ends} onChangeText={setEnds} placeholder="31/12/2026" ltr keyboardType="numbers-and-punctuation" />
+          <Field label="لحد إمتى؟ (اختياري)" value={ends} onChangeText={setEnds} placeholder={showDate(new Date(Date.now() + 7 * 86400000).toISOString())} ltr keyboardType="numbers-and-punctuation" />
           <Notice text={err} />
           <Notice kind="ok" text={ok} />
           <Button title="شغّل العرض" onPress={save} loading={busy} />

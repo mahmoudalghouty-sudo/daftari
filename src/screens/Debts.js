@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, Linking } from 'react-native';
-import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path, useClear, CountUp } from '../ui';
+import { C, F, T, Screen, BackButton, Field, Button, Notice, Svg, Path, useClear, CountUp, Reveal } from '../ui';
 import { Empty } from '../Empty';
 import { supabase, niceError } from '../supabase';
 import { useShop, money, num, fit } from '../store';
@@ -8,7 +8,7 @@ import { SearchBox, Chips, Card } from './Inventory';
 import { DebtSwitch, canSuppliers } from './Suppliers';
 import { cacheGet, cacheSet, saveRow, isNetErr, markOffline, onSynced, isOnline } from '../offline';
 import { TextInput } from '../Input';
-import { has, latin, norm } from '../text';
+import { has, latin, norm, initial } from '../text';
 
 // تعديل رصيد زبون على الجهاز (لما نشتغل بدون نت)
 export async function bumpCustomer(shopId, cust, delta, isPay) {
@@ -116,7 +116,7 @@ export function Debts({ openCustomer, newDebt, toSuppliers }) {
               <Pressable key={c.customer_id} onPress={() => openCustomer(c.customer_id)} accessibilityRole="button"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < shown.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: late ? C.redSoft : C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <T weight="semibold" style={{ color: late ? C.red : C.accent }}>{c.name.slice(0, 1)}</T>
+                  <T weight="semibold" style={{ color: late ? C.red : C.accent }}>{initial(c.name)}</T>
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{c.name}{c.phone && (list || []).some((x) => x !== c && norm(x.name) === norm(c.name)) ? <T style={{ fontSize: 12, color: C.muted }}>{' \u2066' + c.phone + '\u2069'}</T> : null}</T>
@@ -184,7 +184,7 @@ export function CustomerPicker({ value, onChange }) {
 
   if (adding) {
     return (
-      <View style={{ gap: 10 }}>
+      <Reveal><View style={{ gap: 10 }}>
         <Field label="اسم الزبون" value={name} onChangeText={setName} placeholder="مثلاً: أبو أحمد" autoCapitalize="words" />
         <Field label="رقم جواله (اختياري)" value={phone} onChangeText={setPhone} placeholder="059x xxx xxx" ltr keyboardType="phone-pad" />
         <Notice text={err} />
@@ -192,7 +192,7 @@ export function CustomerPicker({ value, onChange }) {
           <View style={{ flex: 1 }}><Button title="ضيفه" onPress={add} loading={saving} /></View>
           <View style={{ flex: 1 }}><Button title="إلغاء" kind="ghost" onPress={() => setAdding(false)} /></View>
         </View>
-      </View>
+      </View></Reveal>
     );
   }
   return (
@@ -230,7 +230,7 @@ export function NewDebt({ close }) {
   const [busy, setBusy] = useState(false);
   useClear(setErr, [cust, amount]);
   async function save() {
-    if (!cust) return setErr('اختار الزبون');
+    if (!cust) return setErr('اختار الزبون من القائمة، ولو جديد اكبس «+ زبون جديد» وبعدها «ضيفه»');
     if (num(amount) <= 0) return setErr('اكتب المبلغ');
     setBusy(true);
     const r = await saveRow('debt_moves', { shop_id: shop.id, customer_id: cust.customer_id, kind: 'take', amount: num(amount), note: note.trim() || null, created_at: new Date().toISOString() });
@@ -317,7 +317,7 @@ export function CustomerPage({ id, close }) {
 
   if (!c) return <Screen><BackButton onPress={close} /><T style={{ color: C.muted }}>لحظة…</T></Screen>;
   const bal = Number(c.balance);
-  const msg = `مرحبا ${c.name}، بنذكّرك إنه في عليك ${money(bal, cur)} لمحل ${shop.name}. بتقدر تحوّلهم وقت ما يناسبك. شكراً إلك.`;
+  const msg = `مرحبا ${c.name}، بنذكّرك إنه في عليك ${money(bal, cur)} عند ${shop.name}. بتقدر تحوّلهم وقت ما يناسبك. شكراً إلك.`;
 
   return (
     <Screen bg={C.page}>
@@ -341,7 +341,7 @@ export function CustomerPage({ id, close }) {
 
       {paying ? (
         <Card title={paying === 'back' ? 'رجّعتله مصاري' : 'سجّل دفعة'}>
-          <TextInput value={amount} onChangeText={setAmount} amount={cur} keyboardType="decimal-pad" placeholder={String(Math.abs(bal))} autoFocus accessibilityLabel={paying === 'back' ? 'المبلغ اللي رجّعته' : 'المبلغ اللي دفعه'}
+          <TextInput value={amount} onChangeText={setAmount} amount={cur} keyboardType="decimal-pad" placeholder="0" placeholderTextColor="#B4BFD0" autoFocus accessibilityLabel={paying === 'back' ? 'المبلغ اللي رجّعته' : 'المبلغ اللي دفعه'}
             style={{ height: 56, borderRadius: 16, borderWidth: 2, borderColor: C.accent, fontFamily: F.semibold, fontSize: 22, color: C.ink, textAlign: 'center', outlineStyle: 'none' }} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pill on={amount === String(Math.abs(bal))} label={paying === 'back' ? 'كل اللي إله' : 'كل الدين'} onPress={() => setAmount(String(Math.abs(bal)))} />
@@ -378,7 +378,7 @@ export function CustomerPage({ id, close }) {
         {moves.length === 0 ? <T style={{ color: C.muted }}>ما في حركات</T> : moves.map((m, i) => {
           const pay = m.kind === 'pay' || m.kind === 'return';
           const when = new Date(m.created_at).toLocaleDateString('ar-JO-u-nu-latn', { day: 'numeric', month: 'long' });
-          const sub = m.kind === 'return' ? (m.note || 'إرجاع') : m.kind === 'pay' ? `${m.method === 'cash' ? 'كاش' : m.method === 'transfer' ? 'تحويل' : ''}${m.note ? ' · ' + m.note : ''}` : (m.sales ? `فاتورة ${m.sales.invoice_no}` : m.method ? (m.method === 'cash' ? 'كاش' : 'تحويل') : (m.note || 'دين'));
+          const sub = m.kind === 'return' ? (m.note || 'إرجاع') : m.kind === 'pay' ? `${m.method === 'cash' ? 'كاش' : m.method === 'transfer' ? 'تحويل' : ''}${m.note ? ' · ' + m.note : ''}` : (m.sales ? `فاتورة ${m.sales.invoice_no}` : m.method ? (m.method === 'cash' ? 'كاش' : 'تحويل') : m.note || '');
           const canDel = isOwner && !m.sale_id && !m.offline;
           return (
             <View key={m.id} style={{ borderBottomWidth: i < moves.length - 1 ? 1 : 0, borderBottomColor: '#EEF1F6' }}>
@@ -389,7 +389,7 @@ export function CustomerPage({ id, close }) {
                 </View>
                 <View style={{ flex: 1 }}>
                   <T weight="medium" style={{ fontSize: 14 }}>{m.kind === 'return' ? 'رجّع بضاعة' : pay ? 'دفع' : m.method ? 'رجّعتله مصاري' : m.sale_id || m.sales ? 'أخد بضاعة' : 'دين'}</T>
-                  <T style={{ fontSize: 12, color: C.muted }}>{when} · {sub}</T>
+                  <T style={{ fontSize: 12, color: C.muted }}>{when}{sub ? ` · ${sub}` : ''}</T>
                 </View>
                 <T weight="semibold" style={{ fontSize: 15, color: pay ? C.green : C.red }}>{pay ? '−' : '+'} {money(m.amount, cur)}</T>
               </Pressable>

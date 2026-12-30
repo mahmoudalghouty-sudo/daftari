@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { anim, play, fly } from '../fx';
 import { Stage } from '../stage';
 import { PrintedReceipt, Opening } from '../Paper';
 import { View, Pressable, Platform } from 'react-native';
-import { Overlay, C, F, T, Screen, Button, Notice, Field, Svg, Path, useClear } from '../ui';
+import { Overlay, C, F, T, Screen, Button, Notice, Field, Svg, Path, useClear, Reveal } from '../ui';
 import { supabase, niceError } from '../supabase';
 import { feat } from '../features';
 import { useShop, money, num, count, isWeight, kg, fmtQty, packPrice, baseQty, parseScale, sameScaleCode } from '../store';
@@ -13,7 +13,7 @@ import { sendSale, isOnline } from '../offline';
 import { shareReceipt, printReceipt } from '../receipt';
 import { BarcodeScanner, ScanButton } from '../Scanner';
 import { TextInput } from '../Input';
-import { has, latin, best } from '../text';
+import { has, latin, best, initial } from '../text';
 import { useBack } from '../back';
 import { useKept } from '../kept';
 
@@ -168,7 +168,7 @@ export function Cashier({ goInventory }) {
                 style={{ width: '31%', flexGrow: 1, maxWidth: '33%', backgroundColor: '#fff', borderRadius: 16, padding: 10, gap: 6, borderWidth: n ? 2 : 1, borderColor: n ? C.accent : C.lineSoft, opacity: out ? 0.55 : 1 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <T weight="semibold" style={{ color: C.accent }}>{p.name.slice(0, 1)}</T>
+                    <T weight="semibold" style={{ color: C.accent }}>{initial(p.name)}</T>
                   </View>
                   {n ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T weight="semibold" style={{ color: '#fff', fontSize: 12 }}>{n}</T></View> : null}
                 </View>
@@ -375,8 +375,8 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
     setErr('');
     if (withDiscount && num(discTxt) > subtotal) return setErr(`الخصم أكبر من الفاتورة (${money(subtotal, cur)})`);
     if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
-    if (method === 'debt' && !cust) return setErr('اختار الزبون اللي رح ينسجل عليه الدين');
-    if (method !== 'debt' && shop.loyalty_on && pointsOn && !cust) return setErr('اختار الزبون اللي بدك تسجّله النقاط');
+    if (method === 'debt' && !cust) return setErr('اختار الزبون اللي رح ينسجل عليه الدين، ولو جديد اكبس «ضيفه» تحت اسمه');
+    if (method !== 'debt' && shop.loyalty_on && pointsOn && !cust) return setErr('اختار الزبون اللي بدك تسجّله النقاط، ولو جديد اكبس «ضيفه» تحت اسمه');
     if (!lines.length) return setErr('الفاتورة فاضية');
     setBusy(true);
     const items = lines.filter((l) => l.n > 0).map((l) => (l.custom ? { product_id: null, name: l.name, price: l.price, qty: l.n } : { product_id: l.p.id, qty: l.n, ...(l.vid ? { variant_id: l.vid } : {}), ...(l.unit === 'pack' ? { unit: 'pack' } : {}) }));
@@ -395,7 +395,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
     const extra = { change: method === 'cash' && given ? change : null, customerName: method === 'debt' ? cust.name : null, customerPhone: method === 'debt' ? cust.phone : null,
-      items: lines.filter((l) => l.n > 0).map((l) => ({ name: l.name, qty: l.n, price: l.price, weight: !l.custom && isWeight(l.p) && l.unit !== 'pack' })), discount: Math.round((disc + offerSaved + pt.off) * 100) / 100 };
+      items: lines.filter((l) => l.n > 0).map((l) => ({ name: l.name, qty: l.n, price: l.price, weight: !l.custom && isWeight(l.p) && l.unit !== 'pack' })), discount: Math.round((disc + offerSaved + pt.off) * 100) / 100, pointsOff: pt.off };
     if (res.offline) {
       takeStock(items);
       if (method === 'debt') await bumpCustomer(shop.id, cust, total, false);
@@ -447,7 +447,7 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
       {method === 'debt' ? (
         <View style={{ gap: 10 }}>
           <T weight="semibold" style={{ fontSize: 14 }}>على حساب مين؟</T>
-          <CustomerPicker value={cust} onChange={setCust} />
+          <Reveal on={err}><CustomerPicker value={cust} onChange={setCust} /></Reveal>
           <PointsUse pt={pt} cur={cur} />
         </View>
       ) : method === 'transfer' ? (
@@ -483,10 +483,10 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
             ))}
           </View>
           {given ? (
-            <View style={{ backgroundColor: change >= 0 ? C.greenSoft : C.redSoft, borderRadius: 16, padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Reveal><View style={{ backgroundColor: change >= 0 ? C.greenSoft : C.redSoft, borderRadius: 16, padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <T style={{ fontSize: 14, color: change >= 0 ? '#166534' : C.red }}>{change >= 0 ? 'الباقي للزبون' : 'ناقص'}</T>
               <T weight="bold" style={{ fontSize: 24, color: change >= 0 ? C.green : C.red }}>{money(Math.abs(change), cur)}</T>
-            </View>
+            </View></Reveal>
           ) : null}
         </View>
       )}
@@ -498,17 +498,17 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
             </View>
             <T style={{ fontSize: 14 }}>نقاط الزبون{Math.floor(total / Number(shop.loyalty_every || 10)) > 0 ? ` · بياخد ${count(Math.floor(total / Number(shop.loyalty_every || 10)), 'نقطة وحدة', 'نقطتين', 'نقاط', 'نقطة')}` : ''}</T>
           </Pressable>
-          {pointsOn ? <CustomerPicker value={cust} onChange={setCust} /> : null}
-          {pointsOn ? <PointsUse pt={pt} cur={cur} /> : null}
+          {pointsOn ? <Reveal on={err}><CustomerPicker value={cust} onChange={setCust} /></Reveal> : null}
+          {pointsOn && pt.have > 0 ? <Reveal key={cust && cust.customer_id}><PointsUse pt={pt} cur={cur} /></Reveal> : null}
         </View>
       ) : null}
     </Screen>
   );
 }
 
-// أزرار الكاش: المبلغ مظبوط، وأقرب أوراق فوقه
+// أزرار الكاش: المبلغ مزبوط، وأقرب أوراق فوقه
 export function cashChips(total) {
-  const out = [['مظبوط', total]];
+  const out = [['مزبوط', total]];
   for (const step of [10, 20, 50, 100, 200]) {
     const v = Math.ceil(total / step) * step;
     if (v > total && !out.some((x) => x[1] === v)) out.push([String(v), v]);
@@ -525,13 +525,19 @@ function Choice({ on, onPress, label, color, soft }) {
   );
 }
 
-export function Done({ sale, onNew }) {
+export function Done({ sale, onNew: next }) {
   const { cur, shop } = useShop();
-  useBack(onNew);
+  // كبستين ورا بعض على «تأكيد البيع»: التانية ما لازم تسكّر شاشة الباقي قبل ما الكاشير يشوفها
+  const born = useRef(Date.now());
+  const onNew = () => { if (Date.now() - born.current > 900) next(); };
+  useBack(next);
   const items = sale.items || [];
   const rs = { ...sale, discount: sale.discount != null ? sale.discount : 0, cash_given: sale.change != null ? Number(sale.total) + Number(sale.change) : sale.cash_given };
   return (
-    <Screen bg={C.page}>
+    <Screen bg={C.page} footer={<>
+      {sale.change != null ? <T weight="bold" style={{ fontSize: 20, color: C.green, textAlign: 'center' }}>الباقي للزبون: {money(sale.change, cur)}</T> : null}
+      <Button title="بيع جديد" onPress={onNew} />
+    </>}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
         <PrintedReceipt sale={sale} shopName={shop.name} cur={cur} />
         <T weight="bold" style={[{ fontSize: 24, textAlign: 'center' }, anim.enter, anim.delay(250)]}>انباعت!</T>
@@ -539,7 +545,6 @@ export function Done({ sale, onNew }) {
         <T style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>{sale.offline ? money(sale.total, cur) : `فاتورة رقم ${sale.invoice_no || ''} · ${money(sale.total, cur)}`}</T>
         {sale.offline ? <T style={{ fontSize: 13, color: '#B45309', backgroundColor: '#FFF7ED', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' }}>انحفظت على الجهاز (ما في نت). رح تنبعت لحالها لما يرجع النت وتاخد رقم فاتورة.</T> : null}
  {Number(sale.credit_used) > 0 ? <T style={{ fontSize: 14, color: C.green, textAlign: 'center' }}>من رصيد الزبون {money(sale.credit_used, cur)} · دفع {money(Number(sale.total) - Number(sale.credit_used), cur)}</T> : null}
-        {sale.change != null ? <T weight="semibold" style={{ fontSize: 18, color: C.green, textAlign: 'center' }}>الباقي للزبون: {money(sale.change, cur)}</T> : null}
         {sale.customerName ? <T style={{ fontSize: 14, color: C.red, textAlign: 'center' }}>انسجل دين على {sale.customerName}</T> : null}
         {sale.method === 'transfer' && sale.transfer_status === 'pending' ? <T style={{ fontSize: 13, color: '#B45309', textAlign: 'center' }}>التحويل بانتظار التأكيد</T> : null}
       </View>
@@ -549,7 +554,6 @@ export function Done({ sale, onNew }) {
           {Platform.OS === 'web' ? <View style={{ flex: 1 }}><Button title="اطبع" kind="secondary" onPress={() => printReceipt(shop, rs, items)} /></View> : null}
         </View>
       ) : null}
-      <Button title="بيع جديد" onPress={onNew} />
     </Screen>
   );
 }

@@ -163,7 +163,7 @@ export function Loyalty({ close }) {
             <T weight="semibold" style={{ fontSize: 15 }}>شغّل نقاط الزباين</T>
             <Muted>كل ما يشتري زبون مسجّل بياخد نقاط، وبعدين بيستبدلها بخصم</Muted>
           </View>
-          <View style={{ width: 50, height: 30, borderRadius: 99, backgroundColor: on ? C.green : '#CBD5E1', padding: 3, alignItems: on ? 'flex-start' : 'flex-end' }}>
+          <View style={{ width: 50, height: 30, borderRadius: 99, backgroundColor: on ? C.green : '#CBD5E1', padding: 3, alignItems: on ? 'flex-end' : 'flex-start' }}>
             <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff' }} />
           </View>
         </Pressable>
