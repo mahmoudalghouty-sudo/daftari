@@ -1,4 +1,5 @@
 // لمستين خاصات بمعلّم: الفاتورة بتنطبع وبتنختم، وباب المحل بينزل آخر النهار
+import { paidBy, isSplit } from './SplitPay';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { C, T, Svg, Path } from './ui';
@@ -25,8 +26,8 @@ export function Stamp({ text, color, style, delay = 560 }) {
 
 export function PrintedReceipt({ sale, shopName, cur }) {
   const items = sale.items || []; const top = items.slice(0, 4); const more = items.length - top.length;
-  const wait = sale.method === 'transfer' && sale.transfer_status === 'pending';
-  const [text, color] = sale.method === 'debt' ? ['دين', C.red] : wait ? ['بانتظار التحويل', '#B45309'] : ['مدفوع', C.green];
+  const wait = paidBy(sale, 'transfer') && sale.transfer_status === 'pending';
+  const [text, color] = paidBy(sale, 'debt') ? [isSplit(sale) ? 'جزء دين' : 'دين', C.red] : wait ? ['بانتظار التحويل', '#B45309'] : ['مدفوع', C.green];
   useEffect(() => {
     const ring = () => play(sale.method === 'cash' ? 'cash' : 'success');
     if (!motionOn()) { ring(); return undefined; }

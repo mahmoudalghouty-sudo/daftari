@@ -88,9 +88,10 @@ export async function enqueue(job) {
   await save();
 }
 
+const saleFn = (a) => (a.p_split_method ? 'make_sale_split' : a.p_points ? 'make_sale_points' : 'make_sale');
 async function runJob(j) {
   if (j.type === 'sale') {
-    const { error } = await supabase.rpc(j.args.p_points ? 'make_sale_points' : 'make_sale', j.args);
+    const { error } = await supabase.rpc(saleFn(j.args), j.args);
     return error;
   }
   if (j.type === 'insert') {
@@ -129,7 +130,7 @@ export async function sendSale(args, meta = {}) {
   const full = { ...args, p_client_id: args.p_client_id || uuid(), p_at: args.p_at || new Date().toISOString() };
   if (online) {
     try {
-      const { data, error } = await supabase.rpc(full.p_points ? 'make_sale_points' : 'make_sale', full);
+      const { data, error } = await supabase.rpc(saleFn(full), full);
       if (!error) return { id: data, offline: false };
       if (!isNetErr(error)) return { error };
       setOnline(false);

@@ -9,9 +9,10 @@ import { isOnline } from '../offline';
 import { shareReceipt, printReceipt } from '../receipt';
 import { TextInput } from '../Input';
 import { has } from '../text';
+import { payLabel, paidBy, partOf, isSplit } from '../SplitPay';
 
-const METHOD = { cash: 'كاش', transfer: 'تحويل', debt: 'دين' };
-const methodOf = (s) => (Number(s.credit_used) > 0 && Number(s.credit_used) >= Number(s.total) ? 'من الرصيد' : METHOD[s.method]);
+// شو رجع من فاتورة مقسومة
+const backText = (b, cur) => [Number(b.debt) > 0 ? `نزل ${money(b.debt, cur)} من دين الزبون.` : '', Number(b.transfer) > 0 ? `رجّعله ${money(b.transfer, cur)} تحويل.` : '', Number(b.cash) > 0 ? `رجّعله ${money(b.cash, cur)} كاش.` : ''].filter(Boolean).join(' ');
 const REASONS = ['الكاشير غلط', 'الزبون رجّع البضاعة', 'البيعة تسجلت مرتين', 'غير هيك'];
 const time = (s) => new Date(s).toLocaleTimeString('ar-JO-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
 const day = (s) => new Date(s).toLocaleDateString('ar-JO-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -52,12 +53,12 @@ export function SalesList({ close, openSale, initial = 'all' }) {
     if (!isOnline()) { setRows([]); return setErr('صفحة المبيعات بدها نت. البيع نفسه بيشتغل بدون نت.'); }
     setErr(''); setRows(null);
     const from = startOf(range).toISOString(); const to = endOf(range).toISOString();
-    let query = supabase.from('sales').select('id, invoice_no, total, credit_used, method, transfer_status, created_at, voided_at, customers(name), shop_members!sales_member_id_fkey(name)')
+    let query = supabase.from('sales').select('id, invoice_no, total, credit_used, method, split_method, split_amount, transfer_status, created_at, voided_at, customers(name), shop_members!sales_member_id_fkey(name)')
       .eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(300);
     // التحويلات اللي ما تأكدت بتطلع كلها، مهما كان يومها
     if (kind !== 'pending') query = query.gte('created_at', from).lt('created_at', to);
-    if (kind === 'pending') query = query.eq('method', 'transfer').eq('transfer_status', 'pending').is('voided_at', null);
-    if (kind === 'debt') query = query.eq('method', 'debt').is('voided_at', null);
+    if (kind === 'pending') query = query.eq('transfer_status', 'pending').is('voided_at', null);
+    if (kind === 'debt') query = query.or('method.eq.debt,split_method.eq.debt').is('voided_at', null);
     if (kind === 'voided') query = query.not('voided_at', 'is', null);
     const [a, b] = await Promise.all([query, supabase.rpc('sales_summary', { p_shop: shop.id, p_from: from, p_to: to })]);
     if (a.error) { setRows([]); return setErr(niceError(a.error)); }
@@ -109,7 +110,7 @@ export function SalesList({ close, openSale, initial = 'all' }) {
           <View style={{ backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 16 }}>
             {g.items.map((s, i) => {
               const voided = !!s.voided_at;
-              const pending = s.method === 'transfer' && s.transfer_status === 'pending' && !voided;
+              const pending = paidBy(s, 'transfer') && s.transfer_status === 'pending' && !voided;
               return (
                 <Pressable key={s.id} onPress={() => openSale(s.id)} accessibilityRole="button" accessibilityLabel={`فاتورة ${s.invoice_no}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: '#F1F4F9' }}>
@@ -119,7 +120,7 @@ export function SalesList({ close, openSale, initial = 'all' }) {
                       {voided ? <Tag label="ملغية" fg={C.red} bg={C.redSoft} /> : pending ? <Tag label="بستنى تأكيد" fg="#B45309" bg="#FFF7ED" /> : null}
                     </View>
                     <T style={{ fontSize: 12, color: C.muted }}>
-                      {methodOf(s)}{s.customers ? ` · ${s.customers.name}` : ''} · {time(s.created_at)}{s.shop_members ? ` · ${s.shop_members.name}` : ''}
+                      {payLabel(s, cur)}{s.customers ? ` · ${s.customers.name}` : ''} · {time(s.created_at)}{s.shop_members ? ` · ${s.shop_members.name}` : ''}
                     </T>
                   </View>
                   <T weight="semibold" style={{ fontSize: 15, color: voided ? C.muted : C.ink, textDecorationLine: voided ? 'line-through' : 'none' }}>{money(s.total, cur)}</T>
@@ -161,7 +162,7 @@ export function SaleDetail({ id, close, onExchange }) {
   const returnedOf = (itemId) => returns.reduce((a, r) => a + (r.sale_return_items || []).filter((x) => x.sale_item_id === itemId).reduce((b, x) => b + Number(x.qty), 0), 0);
   const returnedTotal = returns.reduce((a, r) => a + Number(r.total), 0);
   const voided = !!s.voided_at;
-  const pending = s.method === 'transfer' && s.transfer_status === 'pending' && !voided;
+  const pending = paidBy(s, 'transfer') && s.transfer_status === 'pending' && !voided;
   const mine = member && s.member_id === member.id;
   const fresh = Date.now() - new Date(s.created_at).getTime() < 15 * 60000;
   const canChange = !voided && (isOwner || (mine && fresh));
@@ -174,11 +175,17 @@ export function SaleDetail({ id, close, onExchange }) {
     if (!items.length) return setErr('اختار شو بدك ترجّع');
     if (!reason) return setErr('اختار ليش الزبون رجّعها');
     setBusy('ret');
-    const { error } = await supabase.rpc('return_items', { p_sale: s.id, p_items: items, p_reason: reason });
+    const { data: rid, error } = await supabase.rpc('return_items', { p_sale: s.id, p_items: items, p_reason: reason });
     setBusy('');
     if (error) return setErr(niceError(error));
+    // فاتورة مقسومة: السيرفر بيحكيلنا قديش نزل من الدين وقديش بيرجع بإيد الزبون
+    let how = '';
+    if (isSplit(s)) {
+      const { data: b } = await supabase.from('sale_returns').select('back').eq('id', rid).maybeSingle();
+      how = backText((b && b.back) || {}, cur);
+    }
     setReturning(false); setRet({}); setReason('');
-    setMsg(`رجعت البضاعة للمخزون. ${s.method === 'debt' ? `نزل ${money(retSum, cur)} من حساب الزبون.` : `رجّع للزبون ${money(retSum, cur)}.`}`);
+    setMsg(`رجعت البضاعة للمخزون. ${how ? how : s.method === 'debt' ? `نزل ${money(retSum, cur)} من حساب الزبون.` : `رجّع للزبون ${money(retSum, cur)}.`}`);
     refresh(); load();
   }
   const receiptItems = (s.sale_items || []).map((it) => ({ name: it.name, qty: it.unit_qty != null ? it.unit_qty : it.qty, price: it.unit_price != null ? it.unit_price : it.price, weight: it.unit === 'weight' }));
@@ -197,7 +204,7 @@ export function SaleDetail({ id, close, onExchange }) {
     const { error } = await supabase.rpc('void_sale', { p_sale: s.id, p_reason: reason });
     setBusy('');
     if (error) return setErr(niceError(error));
-    setVoiding(false); setMsg('انلغت الفاتورة، والبضاعة رجعت للمخزون' + (s.method === 'debt' ? ' والدين انشال عن الزبون' : '') + '.');
+    setVoiding(false); setMsg('انلغت الفاتورة، والبضاعة رجعت للمخزون' + (paidBy(s, 'debt') ? ' والدين انشال عن الزبون' : '') + (isSplit(s) ? `. رجّعله ${money(partOf(s, 'transfer') + partOf(s, 'cash'), cur)}` : '') + '.');
     refresh(); load();
   }
 
@@ -260,8 +267,8 @@ export function SaleDetail({ id, close, onExchange }) {
       ) : null}
 
       <Card title="الدفع">
-        <Row k="طريقة الدفع" v={methodOf(s)} />
-        {s.method === 'transfer' ? <Row k="الحالة" v={pending ? 'بستنى تأكيد' : 'وصل ✓'} color={pending ? '#B45309' : C.green} /> : null}
+        <Row k="طريقة الدفع" v={payLabel(s, cur)} />
+        {paidBy(s, 'transfer') ? <Row k={isSplit(s) ? 'التحويل' : 'الحالة'} v={pending ? 'بستنى تأكيد' : 'وصل ✓'} color={pending ? '#B45309' : C.green} /> : null}
         {s.payment_accounts ? <Row k="الحساب" v={s.payment_accounts.label} /> : null}
         {s.method === 'cash' && s.cash_given != null ? <Row k="الزبون دفع" v={money(s.cash_given, cur)} /> : null}
         {s.method === 'cash' && s.cash_given != null ? <Row k="الباقي" v={money(Number(s.cash_given) - Number(s.total) + Number(s.credit_used || 0), cur)} /> : null}
@@ -322,7 +329,8 @@ export function SaleDetail({ id, close, onExchange }) {
             ))}
           </View>
           <View style={{ backgroundColor: C.page, borderRadius: 14, padding: 12 }}>
-            <T weight="semibold" style={{ fontSize: 15 }}>{s.method === 'debt' ? 'بينزل من حسابه: ' : 'بترجّعله: '}{money(retSum, cur)}</T>
+            <T weight="semibold" style={{ fontSize: 15 }}>{isSplit(s) ? 'قيمة اللي رجع: ' : s.method === 'debt' ? 'بينزل من حسابه: ' : 'بترجّعله: '}{money(retSum, cur)}</T>
+            {isSplit(s) ? <T style={{ fontSize: 13 }}>{paidBy(s, 'debt') ? 'بينزل من دينه أول، وإذا زاد إشي بترجّعله ياه' : 'بترجع تحويل أول، وإذا زاد إشي كاش'}</T> : null}
             <T style={{ fontSize: 12, color: C.muted }}>البضاعة بترجع للمخزون.{['انتهت صلاحيتها', 'البضاعة فيها عيب'].includes(reason) ? ' وإذا ما بتنباع، سجّلها بعدها بـ«التالف».' : ''}{s.method === 'debt' ? ' وإذا كان مسكّر دينه، بيصير إله رصيد عندك وبتقدر ترجّعله ياه من صفحته.' : ''}</T>
           </View>
           <Button title="أكّد الإرجاع" onPress={doReturn} loading={busy === 'ret'} />
@@ -344,7 +352,7 @@ export function SaleDetail({ id, close, onExchange }) {
             ))}
           </View>
           <T style={{ fontSize: 13, color: C.muted, lineHeight: 21 }}>
-            لما تلغيها: البضاعة بترجع للمخزون{s.method === 'debt' ? '، والدين بينشال عن الزبون' : ''}، وما بتنحسب بالمبيعات. الفاتورة بتضل ظاهرة إنها ملغية.
+            لما تلغيها: البضاعة بترجع للمخزون{paidBy(s, 'debt') ? '، والدين بينشال عن الزبون' : ''}، وما بتنحسب بالمبيعات. الفاتورة بتضل ظاهرة إنها ملغية.
           </T>
           <Pressable onPress={doVoid} disabled={busy === 'void'} accessibilityRole="button"
             style={{ height: 52, borderRadius: 16, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', opacity: busy === 'void' ? 0.6 : 1 }}>

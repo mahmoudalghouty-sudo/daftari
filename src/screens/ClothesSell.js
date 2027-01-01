@@ -15,6 +15,7 @@ import { TextInput } from '../Input';
 import { has, latin, best } from '../text';
 import { useBack } from '../back';
 import { useKept } from '../kept';
+import { useSplit, SplitToggle, SplitBox } from '../SplitPay';
 
 export const I = ({ d, size = 20, color = C.ink, w = 2 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>
@@ -544,17 +545,20 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
   const [given, setGiven] = useState('');
   const [gift, setGift] = useState(false);
   const [err, setErr] = useState('');
-  useEffect(() => { setErr(''); }, [cust, method, disc, given]);
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
   const d = Math.min(num(disc), sub);
   const pt = usePoints(cust, Math.round((sub - d) * 100) / 100);
   const total = Math.round((sub - d - pt.off) * 100) / 100;
   const cr = useCredit ? Math.min(credit, total) : 0;
   const pay = Math.round((total - cr) * 100) / 100;
   const change = num(given) - pay;
+  const sp = useSplit(pay, can('debt'));
+  const debt = pay > 0 && (sp.on ? sp.uses('debt') : method === 'debt');
+  const wire = pay > 0 && (sp.on ? sp.uses('transfer') : method === 'transfer');
   const leave = busy ? () => {} : close;
   useBack(leave);
   const online = isOnline();
+  useEffect(() => { setErr(''); }, [cust, method, disc, given, sp.on, sp.amt, sp.first, sp.second]);
 
   useEffect(() => {
     setCredit(0); setUseCredit(false);
@@ -564,26 +568,28 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
   async function confirm() {
     setErr('');
     if (num(disc) > sub) return setErr(`الخصم أكبر من الفاتورة (${money(sub, cur)})`);
-    if (method === 'debt' && !cust) { setCustOpen(true); return setErr('اختار الزبون اللي رح ينسجل عليه الدين'); }
-    if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
+    if (sp.problem()) return setErr(sp.problem());
+    if (debt && !cust) { setCustOpen(true); return setErr('اختار الزبون اللي رح ينسجل عليه الدين'); }
+    const cashOnly = !sp.on && method === 'cash';
+    if (cashOnly && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
     if (!lines.length) return setErr('الفاتورة فاضية');
     setBusy(true);
     const items = lines.map((l) => ({ product_id: l.p.id, qty: l.n, ...(l.vid ? { variant_id: l.vid } : {}) }));
     const m = pay <= 0 ? 'cash' : method;
     const res = await sendSale({
-      p_shop: shop.id, p_items: items, p_method: m, p_discount: d, ...(pt.points > 0 ? { p_points: pt.points } : {}),
-      p_account: m === 'transfer' ? account : null, p_transfer_status: arrived ? 'confirmed' : 'pending', p_receipt_url: null,
-      p_cash_given: m === 'cash' && given ? num(given) : null,
+      p_shop: shop.id, p_items: items, p_method: m, ...sp.args(), p_discount: d, ...(pt.points > 0 ? { p_points: pt.points } : {}),
+      p_account: wire ? account : null, p_transfer_status: arrived ? 'confirmed' : 'pending', p_receipt_url: null,
+      p_cash_given: cashOnly && given ? num(given) : null,
       p_customer: cust ? cust.customer_id : null, p_seller: seller, p_gift: gift, p_credit: cr,
     }, { total, label: `بيعة ${money(total, cur)}` });
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
-    const extra = { change: m === 'cash' && given ? change : null, customerName: m === 'debt' ? cust.name : null, customerPhone: cust ? cust.phone : null, gift,
+    const extra = { change: cashOnly && given ? change : null, customerName: debt ? cust.name : null, customerPhone: cust ? cust.phone : null, gift,
       items: lines.map((l) => ({ name: l.name, qty: l.n, price: l.price })), discount: Math.round((d + offerSaved + pt.off) * 100) / 100, pointsOff: pt.off, credit_used: cr };
-    if (res.offline) { takeStock(items); return onPaid({ offline: true, total, method: m, transfer_status: arrived ? 'confirmed' : 'pending', ...extra }); }
+    if (res.offline) { takeStock(items); return onPaid({ offline: true, total, method: m, ...sp.sale(), transfer_status: arrived ? 'confirmed' : 'pending', ...extra }); }
     let sale = null;
     try { ({ data: sale } = await supabase.from('sales').select('*').eq('id', res.id).single()); } catch (e) {}
-    onPaid({ ...(sale || { total, method: m }), ...extra });
+    onPaid({ ...(sale || { total, method: m, ...sp.sale() }), ...extra });
   }
 
   const tab = (id, label) => {
@@ -622,7 +628,7 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
 
       <View style={box}>
         <Pressable onPress={() => setCustOpen(!custOpen)} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T weight="medium" style={{ fontSize: 13, color: C.muted }}>الزبون {method === 'debt' ? '' : '(اختياري)'}</T>
+          <T weight="medium" style={{ fontSize: 13, color: C.muted }}>الزبون {debt ? '' : '(اختياري)'}</T>
           <T weight="semibold" style={{ fontSize: 14, color: cust ? C.ink : C.accent }}>{cust ? cust.name : custOpen ? 'سكّر' : 'اختار'}</T>
         </Pressable>
         {custOpen ? <CustomerPicker value={cust} onChange={(c) => { setCust(c); setCustOpen(false); }} /> : null}
@@ -643,10 +649,13 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
 
       {pay > 0 ? (
         <>
-          <View style={{ flexDirection: 'row', gap: 4, backgroundColor: '#E7EBF3', borderRadius: 16, padding: 4 }}>
-            {tab('transfer', 'تحويل')}{tab('cash', 'كاش')}{can('debt') ? tab('debt', 'دين') : null}
-          </View>
-          {method === 'transfer' ? (
+          <View style={{ marginVertical: -4 }}><SplitToggle sp={sp} canDebt={can('debt')} /></View>
+          {sp.on ? <SplitBox sp={sp} cur={cur} /> : (
+            <View style={{ flexDirection: 'row', gap: 4, backgroundColor: '#E7EBF3', borderRadius: 16, padding: 4 }}>
+              {tab('transfer', 'تحويل')}{tab('cash', 'كاش')}{can('debt') ? tab('debt', 'دين') : null}
+            </View>
+          )}
+          {wire ? (
             <View style={box}>
               {accounts.length ? (
                 <>
@@ -663,7 +672,8 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
                 ))}
               </View>
             </View>
-          ) : method === 'cash' ? (
+          ) : null}
+          {!sp.on && method === 'cash' ? (
             <View style={box}>
               <T weight="medium" style={{ fontSize: 13, color: C.muted }}>الزبون دفع قديش؟</T>
               <TextInput value={given} onChangeText={setGiven} amount={cur} keyboardType="decimal-pad" placeholder={String(pay)} placeholderTextColor="#B4BFD0" accessibilityLabel="المبلغ اللي دفعه الزبون"
@@ -675,9 +685,10 @@ export function ClothesPay({ lines, total: sub, offerSaved = 0, close, onPaid, o
               </View>
               {given ? <T weight="bold" style={{ fontSize: 18, color: change >= 0 ? C.green : C.red }}>{change >= 0 ? `الباقي للزبون ${money(change, cur)}` : `ناقص ${money(-change, cur)}`}</T> : null}
             </View>
-          ) : (
-            <View style={box}><T style={{ fontSize: 14 }}>{cust ? `رح ينسجل ${money(pay, cur)} دين على ${cust.name}` : 'اختار الزبون فوق'}</T></View>
-          )}
+          ) : null}
+          {debt ? (
+            <View style={box}><T style={{ fontSize: 14 }}>{cust ? `رح ينسجل ${money(sp.on ? Math.max(0, sp.part('debt')) : pay, cur)} دين على ${cust.name}` : 'اختار الزبون فوق'}</T></View>
+          ) : null}
         </>
       ) : null}
 

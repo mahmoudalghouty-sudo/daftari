@@ -12,6 +12,7 @@ import { printReceipt, shareReceipt } from '../receipt';
 import { I, IC, Photo, Dot, hexOf, effPrice, ModelSheet, ModelGrid, Sheet, CloseX, Pills, Check, sizeOf, useSellers, creditOf, missingOf, PriceTag } from './ClothesSell';
 import { TextInput } from '../Input';
 import { has, initial } from '../text';
+import { PAY, isSplit, paidBy, partOf } from '../SplitPay';
 
 const box = { backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: C.lineSoft, padding: 14, gap: 10 };
 const Muted = ({ children, style }) => <T style={[{ fontSize: 12, color: C.muted }, style]}>{children}</T>;
@@ -89,7 +90,7 @@ export function Exchange({ close, saleId }) {
   async function open(id) {
     setErr('');
     const [s, it] = await Promise.all([
-      supabase.from('sales').select('*, customers(name, phone), sale_returns!sale_returns_sale_id_fkey(total)').eq('id', id).single(),
+      supabase.from('sales').select('*, customers(name, phone), sale_returns!sale_returns_sale_id_fkey(total, back)').eq('id', id).single(),
       supabase.from('sale_items').select('*, sale_return_items(qty)').eq('sale_id', id),
     ]);
     if (s.error) return setErr(niceError(s.error));
@@ -110,8 +111,10 @@ export function Exchange({ close, saleId }) {
   const R = sale ? returnMoney(sale, items, (k) => { const x = items.find((i) => i.id === k); return Number(x.qty) - x.left; }, (sale.sale_returns || []).reduce((a, r) => a + Number(r.total), 0), back) : 0;
   const gross = fresh.reduce((a, l) => a + effPrice(l.p, l.v) * l.n, 0);
   const N = Math.round((gross - Math.min(gross, offerSavings(fresh.map((l) => ({ ...l, price: effPrice(l.p, l.v) })), offers).total)) * 100) / 100;
-  const debtSale = sale && sale.method === 'debt';
-  const diff = Math.round((N - R) * 100) / 100;
+  const debtSale = sale && sale.method === 'debt' && !isSplit(sale);
+  // فاتورة مقسومة وفيها دين: اللي رجع بينزل من دينها أول
+  const cut = sale && isSplit(sale) ? Math.min(R, Math.max(0, Math.round((partOf(sale, 'debt') - (sale.sale_returns || []).reduce((a, r) => a + Number((r.back || {}).debt || 0), 0)) * 100) / 100)) : 0;
+  const diff = Math.round((N - (R - cut)) * 100) / 100;
   const age = sale ? Math.floor((Date.now() - new Date(sale.created_at)) / DAY) : 0;
   const late = sale && days >= 0 && age > days;
   const customer = sale && sale.customers ? { customer_id: sale.customer_id, name: sale.customers.name, phone: sale.customers.phone } : cust;
@@ -146,7 +149,10 @@ export function Exchange({ close, saleId }) {
             {res.sale_id ? <Row a={`أخد (فاتورة ${res.invoice_no})`} b={money(res.new_total, cur)} /> : null}
             {Number(res.pay) > 0 ? <Row a="دفع الفرق" b={money(res.pay, cur)} strong color={C.accent} /> : null}
             {left > 0 && res.to === 'credit' ? <Row a="صار رصيد إله بالمحل" b={money(left, cur)} strong color={C.green} /> : null}
-            {left > 0 && res.to !== 'credit' && !debtSale ? <Row a="رجّعله مصاري" b={money(left, cur)} strong color={C.red} /> : null}
+            {left > 0 && res.to !== 'credit' && !debtSale ? (res.back
+              ? ['transfer', 'cash'].filter((k) => Number(res.back[k]) > 0).map((k) => <Row key={k} a={`رجّعله ${PAY[k]}`} b={money(res.back[k], cur)} strong color={C.red} />)
+              : <Row a="رجّعله مصاري" b={money(left, cur)} strong color={C.red} />) : null}
+            {Number(res.debt_cut) > 0 ? <Row a="نزل من دينه" b={money(res.debt_cut, cur)} strong color={C.green} /> : null}
             {debtSale ? <Row a="نزل من دينه" b={money(res.returned, cur)} strong color={C.green} /> : null}
             {Number(res.pay) === 0 && left === 0 && res.sale_id ? <Row a="الفرق" b="ولا إشي · تبديل مزبوط" strong color={C.green} /> : null}
           </View>
@@ -245,17 +251,18 @@ export function Exchange({ close, saleId }) {
       {R > 0 ? (
         <View style={box}>
           <Row a="رجّع" b={money(R, cur)} />
+          {cut > 0 ? <Row a="بينزل من دينه" b={money(cut, cur)} color={C.green} /> : null}
           {fresh.length ? <Row a="أخد" b={money(N, cur)} /> : null}
           <View style={{ borderTopWidth: 1, borderTopColor: '#EEF1F6', paddingTop: 8 }}>
             {debtSale ? <Row a={`فاتورة دين: بينزل ${money(R, cur)} من دينه`} b="" strong color={C.green} />
               : diff > 0 ? <Row a="الفرق عليه" b={money(diff, cur)} strong color={C.accent} />
                 : diff < 0 ? <Row a="الفرق إله" b={money(-diff, cur)} strong color={C.green} />
-                  : <Row a="الفرق" b="ولا إشي · تبديل مزبوط" strong color={C.green} />}
+                  : <Row a="الفرق" b={cut > 0 && !fresh.length ? 'ولا إشي' : 'ولا إشي · تبديل مزبوط'} strong color={C.green} />}
           </View>
           {!debtSale && diff < 0 ? (
             <View style={{ gap: 8 }}>
               <Lbl>الفرق بيروح:</Lbl>
-              <Pills small items={[['credit', 'رصيد إله بالمحل'], ...(isOwner || !fresh.length ? [['money', sale.method === 'transfer' ? 'رجّعله تحويل' : 'رجّعله كاش']] : [])]} value={extra} onChange={setExtra} />
+              <Pills small items={[['credit', 'رصيد إله بالمحل'], ...(isOwner || !fresh.length ? [['money', isSplit(sale) && paidBy(sale, 'transfer') && paidBy(sale, 'cash') ? 'رجّعله مصاري' : paidBy(sale, 'transfer') ? 'رجّعله تحويل' : 'رجّعله كاش']] : [])]} value={extra} onChange={setExtra} />
               {extra === 'credit' ? <Muted>الرصيد بيضل على رقمه، وبيستخدمه بأي شرية جاية</Muted> : null}
               {extra === 'credit' && !customer ? <CustomerPicker value={cust} onChange={setCust} /> : null}
             </View>

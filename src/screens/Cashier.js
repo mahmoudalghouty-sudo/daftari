@@ -16,6 +16,7 @@ import { TextInput } from '../Input';
 import { has, latin, best, initial } from '../text';
 import { useBack } from '../back';
 import { useKept } from '../kept';
+import { useSplit, SplitToggle, SplitBox, isSplit, partOf, payLabel } from '../SplitPay';
 
 const EMPTY = {};
 export function Cashier({ goInventory }) {
@@ -359,8 +360,13 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
   const [method, setMethod] = useState('transfer');
   const [cust, setCust] = useState(null);
   const [pointsOn, setPointsOn] = useState(false);
-  const pt = usePoints(method === 'debt' || pointsOn ? cust : null, before);
+  const [needCust, setNeedCust] = useState(false); // في جزء دين
+  const pt = usePoints(needCust || pointsOn ? cust : null, before);
   const total = Math.round((before - pt.off) * 100) / 100;
+  const sp = useSplit(total, can('debt'));
+  const debt = sp.on ? sp.uses('debt') : method === 'debt';
+  const wire = sp.on ? sp.uses('transfer') : method === 'transfer';
+  useEffect(() => { setNeedCust(debt); }, [debt]);
   const [account, setAccount] = useState(accounts[0] ? accounts[0].id : null);
   const [arrived, setArrived] = useState(true);
   const [given, setGiven] = useState('');
@@ -369,14 +375,16 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
   const change = num(given) - total;
   const leave = busy ? () => {} : close;
   useBack(leave);
-  useClear(setErr, [method, cust, given, discTxt, pointsOn]);
+  useClear(setErr, [method, cust, given, discTxt, pointsOn, sp.on, sp.amt, sp.first, sp.second]);
 
   async function confirm() {
     setErr('');
     if (withDiscount && num(discTxt) > subtotal) return setErr(`الخصم أكبر من الفاتورة (${money(subtotal, cur)})`);
-    if (method === 'cash' && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
-    if (method === 'debt' && !cust) return setErr('اختار الزبون اللي رح ينسجل عليه الدين، ولو جديد اكبس «ضيفه» تحت اسمه');
-    if (method !== 'debt' && shop.loyalty_on && pointsOn && !cust) return setErr('اختار الزبون اللي بدك تسجّله النقاط، ولو جديد اكبس «ضيفه» تحت اسمه');
+    if (sp.problem()) return setErr(sp.problem());
+    const cashOnly = !sp.on && method === 'cash';
+    if (cashOnly && given && change < 0) return setErr('المبلغ اللي دفعه الزبون أقل من المطلوب');
+    if (debt && !cust) return setErr('اختار الزبون اللي رح ينسجل عليه الدين، ولو جديد اكبس «ضيفه» تحت اسمه');
+    if (!debt && shop.loyalty_on && pointsOn && !cust) return setErr('اختار الزبون اللي بدك تسجّله النقاط، ولو جديد اكبس «ضيفه» تحت اسمه');
     if (!lines.length) return setErr('الفاتورة فاضية');
     setBusy(true);
     const items = lines.filter((l) => l.n > 0).map((l) => (l.custom ? { product_id: null, name: l.name, price: l.price, qty: l.n } : { product_id: l.p.id, qty: l.n, ...(l.vid ? { variant_id: l.vid } : {}), ...(l.unit === 'pack' ? { unit: 'pack' } : {}) }));
@@ -384,26 +392,27 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
       p_shop: shop.id,
       p_items: items,
       p_method: method,
+      ...sp.args(),
       p_discount: disc,
       ...(pt.points > 0 ? { p_points: pt.points } : {}),
-      p_account: method === 'transfer' ? account : null,
+      p_account: wire ? account : null,
       p_transfer_status: arrived ? 'confirmed' : 'pending',
       p_receipt_url: null,
-      p_cash_given: method === 'cash' && given ? num(given) : null,
-      p_customer: method === 'debt' ? cust.customer_id : (shop.loyalty_on && pointsOn && cust ? cust.customer_id : null),
+      p_cash_given: cashOnly && given ? num(given) : null,
+      p_customer: debt ? cust.customer_id : (shop.loyalty_on && pointsOn && cust ? cust.customer_id : null),
     }, { total, label: `بيعة ${money(total, cur)}` });
     setBusy(false);
     if (res.error) return setErr(niceError(res.error));
-    const extra = { change: method === 'cash' && given ? change : null, customerName: method === 'debt' ? cust.name : null, customerPhone: method === 'debt' ? cust.phone : null,
+    const extra = { change: cashOnly && given ? change : null, customerName: debt ? cust.name : null, customerPhone: debt ? cust.phone : null,
       items: lines.filter((l) => l.n > 0).map((l) => ({ name: l.name, qty: l.n, price: l.price, weight: !l.custom && isWeight(l.p) && l.unit !== 'pack' })), discount: Math.round((disc + offerSaved + pt.off) * 100) / 100, pointsOff: pt.off };
     if (res.offline) {
       takeStock(items);
-      if (method === 'debt') await bumpCustomer(shop.id, cust, total, false);
-      return onPaid({ offline: true, total, method, transfer_status: arrived ? 'confirmed' : 'pending', ...extra });
+      if (debt) await bumpCustomer(shop.id, cust, sp.on ? sp.part('debt') : total, false);
+      return onPaid({ offline: true, total, method, ...sp.sale(), transfer_status: arrived ? 'confirmed' : 'pending', ...extra });
     }
     let sale = null;
     try { ({ data: sale } = await supabase.from('sales').select('*').eq('id', res.id).single()); } catch (e) {}
-    onPaid({ ...(sale || { total, method }), ...extra });
+    onPaid({ ...(sale || { total, method, ...sp.sale() }), ...extra });
   }
 
   const tab = (id, label) => {
@@ -440,17 +449,14 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
         )
       ) : null}
       {withDiscount && (disc > 0 || offerSaved > 0) ? <T style={{ fontSize: 13, color: C.green, marginTop: -8 }}>{offerSaved > 0 ? `وفّر ${money(offerSaved, cur)} من العروض` : ''}{offerSaved > 0 && disc > 0 ? ' · ' : ''}{disc > 0 ? `خصم ${money(disc, cur)}` : ''}</T> : null}
-      <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.page, borderRadius: 16, padding: 4 }}>
-        {tab('transfer', 'تحويل')}{tab('cash', 'كاش')}{can('debt') ? tab('debt', 'دين') : null}
-      </View>
-
-      {method === 'debt' ? (
-        <View style={{ gap: 10 }}>
-          <T weight="semibold" style={{ fontSize: 14 }}>على حساب مين؟</T>
-          <Reveal on={err}><CustomerPicker value={cust} onChange={setCust} /></Reveal>
-          <PointsUse pt={pt} cur={cur} />
+      {total > 0 ? <View style={{ marginVertical: -8 }}><SplitToggle sp={sp} canDebt={can('debt')} /></View> : null}
+      {sp.on ? <SplitBox sp={sp} cur={cur} /> : (
+        <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.page, borderRadius: 16, padding: 4 }}>
+          {tab('transfer', 'تحويل')}{tab('cash', 'كاش')}{can('debt') ? tab('debt', 'دين') : null}
         </View>
-      ) : method === 'transfer' ? (
+      )}
+
+      {wire ? (
         <View style={{ gap: 12 }}>
           {accounts.length ? (
             <>
@@ -470,7 +476,15 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
             <Choice on={!arrived} onPress={() => setArrived(false)} label="بانتظار التأكيد" color="#B45309" soft="#FFF7ED" />
           </View>
         </View>
-      ) : (
+      ) : null}
+      {debt ? (
+        <View style={{ gap: 10 }}>
+          <T weight="semibold" style={{ fontSize: 14 }}>على حساب مين؟</T>
+          <Reveal on={err}><CustomerPicker value={cust} onChange={setCust} /></Reveal>
+          <PointsUse pt={pt} cur={cur} />
+        </View>
+      ) : null}
+      {!sp.on && method === 'cash' ? (
         <View style={{ gap: 12 }}>
           <T weight="semibold" style={{ fontSize: 14 }}>الزبون دفع قديش؟</T>
           <TextInput value={given} onChangeText={setGiven} amount={cur} keyboardType="decimal-pad" placeholder={String(total)} placeholderTextColor="#B4BFD0" accessibilityLabel="المبلغ اللي دفعه الزبون"
@@ -489,8 +503,8 @@ export function Payment({ total: total0, lines, disc: disc0, close, onPaid, subt
             </View></Reveal>
           ) : null}
         </View>
-      )}
-      {shop.loyalty_on && method !== 'debt' ? (
+      ) : null}
+      {shop.loyalty_on && !debt ? (
         <View style={{ gap: 10 }}>
           <Pressable onPress={() => setPointsOn(!pointsOn)} accessibilityRole="checkbox" accessibilityState={{ checked: pointsOn }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: pointsOn ? C.brand : '#fff', borderWidth: pointsOn ? 0 : 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
@@ -545,8 +559,9 @@ export function Done({ sale, onNew: next }) {
         <T style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>{sale.offline ? money(sale.total, cur) : `فاتورة رقم ${sale.invoice_no || ''} · ${money(sale.total, cur)}`}</T>
         {sale.offline ? <T style={{ fontSize: 13, color: '#B45309', backgroundColor: '#FFF7ED', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, overflow: 'hidden', textAlign: 'center' }}>انحفظت على الجهاز (ما في نت). رح تنبعت لحالها لما يرجع النت وتاخد رقم فاتورة.</T> : null}
  {Number(sale.credit_used) > 0 ? <T style={{ fontSize: 14, color: C.green, textAlign: 'center' }}>من رصيد الزبون {money(sale.credit_used, cur)} · دفع {money(Number(sale.total) - Number(sale.credit_used), cur)}</T> : null}
-        {sale.customerName ? <T style={{ fontSize: 14, color: C.red, textAlign: 'center' }}>انسجل دين على {sale.customerName}</T> : null}
-        {sale.method === 'transfer' && sale.transfer_status === 'pending' ? <T style={{ fontSize: 13, color: '#B45309', textAlign: 'center' }}>التحويل بانتظار التأكيد</T> : null}
+        {sale.customerName ? <T style={{ fontSize: 14, color: C.red, textAlign: 'center' }}>انسجل {isSplit(sale) ? `${money(partOf(sale, 'debt'), cur)} ` : ''}دين على {sale.customerName}</T> : null}
+        {isSplit(sale) ? <T style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>{payLabel(sale, cur)}</T> : null}
+        {(sale.method === 'transfer' || sale.split_method === 'transfer') && sale.transfer_status === 'pending' ? <T style={{ fontSize: 13, color: '#B45309', textAlign: 'center' }}>التحويل بانتظار التأكيد</T> : null}
       </View>
       {items.length ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
